@@ -21,10 +21,23 @@ jobs:
             name: Lumen-mac
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: figma-opensource
     steps:
+      # The app and craft-libs sit side by side, the same as on the dev machine.
       - uses: actions/checkout@v4
+        with:
+          path: figma-opensource
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-libs
+          ref: d45308b704a4c60e3538c38294b911ba6fa514f0
+          path: craft-libs
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: figma-opensource -> target
 
       - name: Linux libraries
         if: runner.os == 'Linux'
@@ -117,6 +130,6 @@ jobs:
         with:
           name: ${{ matrix.name }}
           path: |
-            dist/*.zip
-            dist/*.tar.gz
+            figma-opensource/dist/*.zip
+            figma-opensource/dist/*.tar.gz
           retention-days: 7
