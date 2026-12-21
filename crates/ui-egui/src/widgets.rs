@@ -21,7 +21,7 @@ pub const FIELD_H: f32 = 24.0;
 pub const PAD: f32 = 16.0;
 /// A section's right margin: 8. The panel's grid is `16 | 88 | 8 | 88 | 8 | 24 | 8`: a 240 pt
 /// panel, its content 16 in from the left and 8 from the right, two 88 pt columns, an 8 pt gutter
-/// between them and 8 + 24 + 8 for the buttons at a row's end. Frameforge's own: the columns are
+/// between them and 8 + 24 + 8 for the buttons at a row's end. Lumen's own: the columns are
 /// equal, and the buttons sit on the same 24 pt rhythm as the icon buttons the panel already has.
 pub const PAD_RIGHT: f32 = 8.0;
 /// Between the panel's grid columns.
@@ -313,11 +313,11 @@ fn cancel_retargeted_field_save(ui: &mut Ui, id: Id) {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub(crate) struct SelectionSnapshot {
     pub(crate) doc_uid: Option<u64>,
-    pub(crate) selection: Vec<frameforge_doc::NodeId>,
+    pub(crate) selection: Vec<lumen_doc::NodeId>,
     pub(crate) generation: u64,
 }
 
-pub(crate) fn update_selection_snapshot(ctx: &egui::Context, doc_uid: Option<u64>, selection: Vec<frameforge_doc::NodeId>) {
+pub(crate) fn update_selection_snapshot(ctx: &egui::Context, doc_uid: Option<u64>, selection: Vec<lumen_doc::NodeId>) {
     let sel_id = egui::Id::unique("app_current_selection");
     let prev: Option<SelectionSnapshot> = ctx.data(|d| d.get_temp(sel_id));
     let generation = match prev {
@@ -1438,7 +1438,7 @@ pub fn paint_field(
     ui: &mut Ui,
     id: Id,
     opacity_id: Id,
-    paint: &frameforge_color::Paint,
+    paint: &lumen_color::Paint,
     width: f32,
     content: impl FnOnce(&mut Ui, Rect),
 ) -> (Response, Option<FieldEdit>) {
@@ -1461,7 +1461,7 @@ pub fn paint_field(
 }
 
 /// A paint swatch (with checkerboard under transparent colours).
-pub fn swatch(ui: &mut Ui, paint: &frameforge_color::Paint, size: f32) -> Response {
+pub fn swatch(ui: &mut Ui, paint: &lumen_color::Paint, size: f32) -> Response {
     swatch_named(ui, paint, size, tr("Color"))
 }
 
@@ -1515,7 +1515,7 @@ pub fn slider(
 
 /// [`swatch`] with the screen reader's name for the field it belongs to, so a panel's swatches
 /// are told apart from every other colour control (and from each other).
-pub fn swatch_named(ui: &mut Ui, paint: &frameforge_color::Paint, size: f32, label: &str) -> Response {
+pub fn swatch_named(ui: &mut Ui, paint: &lumen_color::Paint, size: f32, label: &str) -> Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
     // The value is only spelled out while a screen reader reads the tree.
     let value = if a11y::active(&resp.ctx) { paint_name(paint) } else { String::new() };
@@ -1525,8 +1525,8 @@ pub fn swatch_named(ui: &mut Ui, paint: &frameforge_color::Paint, size: f32, lab
 }
 
 /// A paint as a screen reader says it: "#FF0000", "#FF0000 50%", "Gradient", "Image", "Pattern".
-pub fn paint_name(paint: &frameforge_color::Paint) -> String {
-    use frameforge_color::PaintKind;
+pub fn paint_name(paint: &lumen_color::Paint) -> String {
+    use lumen_color::PaintKind;
     match &paint.kind {
         PaintKind::Solid { color } => {
             let hex = color.to_hex();
@@ -1539,9 +1539,9 @@ pub fn paint_name(paint: &frameforge_color::Paint) -> String {
     }
 }
 
-pub fn paint_swatch(painter: &egui::Painter, rect: Rect, paint: &frameforge_color::Paint) {
+pub fn paint_swatch(painter: &egui::Painter, rect: Rect, paint: &lumen_color::Paint) {
     let t = Tokens::get(painter.ctx());
-    use frameforge_color::PaintKind;
+    use lumen_color::PaintKind;
     let clip = painter.with_clip_rect(rect);
     checker(&clip, rect, rect.width() / 4.0);
     match &paint.kind {

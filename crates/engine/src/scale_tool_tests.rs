@@ -6,8 +6,8 @@ use serde_json::{Value, json};
 use crate::Session;
 use crate::params::id_of;
 use crate::tools::{Handle, PointerEvent, PointerKind, ToolId, anchor_name, anchor_of, scale_factor};
-use frameforge_doc::{Effect, EffectKind, NodeId, NodeKind};
-use frameforge_geom::{Point, Rect};
+use lumen_doc::{Effect, EffectKind, NodeId, NodeKind};
+use lumen_geom::{Point, Rect};
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd}: {e}"))

@@ -67,7 +67,7 @@ pub fn normalize(doc: &mut Document, before: &Document) {
     // 0b. Fill and hug only where they can apply (a layer moved out of auto layout, a parent that
     // started to hug or lost auto layout): the rest becomes fixed at its current size.
     for id in live(doc, &touched) {
-        frameforge_layout::coherent_sizing(doc, id);
+        lumen_layout::coherent_sizing(doc, id);
     }
     touched.extend(doc.take_dirty());
     // 1. Text auto-size (a sticky's note first takes the size its length calls for).
@@ -75,16 +75,16 @@ pub fn normalize(doc: &mut Document, before: &Document) {
     touched.extend(doc.take_dirty());
     for id in live(doc, &touched) {
         let Some(n) = doc.node(id) else { continue };
-        if let Some((w, h)) = frameforge_text::auto_size(n)
+        if let Some((w, h)) = lumen_text::auto_size(n)
             && ((w - n.width).abs() > 1e-6 || (h - n.height).abs() > 1e-6)
         {
             let dw = w - n.width;
             let left_share = share_of_growth_to_the_left(doc, before, n);
-            frameforge_layout::set_size(doc, id, w, h);
+            lumen_layout::set_size(doc, id, w, h);
             if left_share > 0.0
                 && let Some(n) = doc.node_mut(id)
             {
-                n.transform *= frameforge_geom::kurbo::Affine::translate((-dw * left_share, 0.0));
+                n.transform *= lumen_geom::kurbo::Affine::translate((-dw * left_share, 0.0));
             }
         }
     }
@@ -156,7 +156,7 @@ pub fn normalize(doc: &mut Document, before: &Document) {
             .into_iter()
             .filter_map(|i| doc.node_arc(i).map(|a| (a.clone(), doc.dirty().contains(&i))))
             .collect();
-        frameforge_layout::layout_frame(doc, f, &m);
+        lumen_layout::layout_frame(doc, f, &m);
         for (a, was_dirty) in kept {
             doc.keep_if_unchanged(a, was_dirty);
         }
@@ -199,7 +199,7 @@ pub(crate) fn only_moved_layers(doc: &mut Document, before: &Document, touched: 
         if Arc::ptr_eq(b, n) || b.transform == n.transform {
             continue;
         }
-        let copied = |n: &Node| matches!(n.kind, frameforge_doc::NodeKind::Component { .. } | frameforge_doc::NodeKind::Instance { .. });
+        let copied = |n: &Node| matches!(n.kind, lumen_doc::NodeKind::Component { .. } | lumen_doc::NodeKind::Instance { .. });
         if std::iter::successors(Some(&**n), |n| n.parent.and_then(|p| doc.node(p))).any(copied) {
             continue;
         }
@@ -222,7 +222,7 @@ pub(crate) fn only_moved_layers(doc: &mut Document, before: &Document, touched: 
 /// Only when it had the same alignment as auto-width text before the edit and no auto layout
 /// flow places it.
 fn share_of_growth_to_the_left(doc: &Document, before: &Document, n: &Node) -> f64 {
-    use frameforge_doc::{TextAlignH, TextAutoResize};
+    use lumen_doc::{TextAlignH, TextAutoResize};
     let auto_width_align = |n: &Node| n.kind.text().filter(|t| t.auto_resize == TextAutoResize::WidthAndHeight).map(|t| t.align_h);
     let in_flow = !n.child_layout.absolute && n.parent.and_then(|p| doc.node(p)).is_some_and(|p| p.layout.is_some() && p.kind.is_frame_like());
     let align = auto_width_align(n);
@@ -272,7 +272,7 @@ fn reshaped(a: &Node, b: &Node) -> bool {
 pub(crate) fn binding_scope(doc: &Document, before: &Document, touched: &BTreeSet<NodeId>) -> Option<BTreeSet<NodeId>> {
     let revalued = if doc.variables == before.variables { BTreeSet::new() } else { revalued_variables(&doc.variables, &before.variables)? };
     let main = |n: &Node| match n.kind {
-        frameforge_doc::NodeKind::Instance { component, .. } => Some(component),
+        lumen_doc::NodeKind::Instance { component, .. } => Some(component),
         _ => None,
     };
     let mut out = BTreeSet::new();
@@ -288,7 +288,7 @@ pub(crate) fn binding_scope(doc: &Document, before: &Document, touched: &BTreeSe
         } else {
             out.insert(id);
         }
-        if modes && matches!(n.kind, frameforge_doc::NodeKind::Component { .. }) {
+        if modes && matches!(n.kind, lumen_doc::NodeKind::Component { .. }) {
             for i in components::instances_of(doc, id) {
                 out.extend(doc.subtree(i));
             }
@@ -327,12 +327,12 @@ pub(crate) fn binding_scope(doc: &Document, before: &Document, touched: &BTreeSe
 /// The variables that may read differently in `now` than in `was`: those added, removed or
 /// changed, and those aliasing, calculating from or extending them. None when a collection
 /// changed: its modes decide every value read from it.
-pub(crate) fn revalued_variables(now: &frameforge_doc::Variables, was: &frameforge_doc::Variables) -> Option<BTreeSet<String>> {
+pub(crate) fn revalued_variables(now: &lumen_doc::Variables, was: &lumen_doc::Variables) -> Option<BTreeSet<String>> {
     if now.collections != was.collections {
         return None;
     }
     // The first of equal ids, as `get_by_id` finds it.
-    fn index(vars: &frameforge_doc::Variables) -> std::collections::HashMap<&str, &frameforge_doc::Variable> {
+    fn index(vars: &lumen_doc::Variables) -> std::collections::HashMap<&str, &lumen_doc::Variable> {
         let mut by_id = std::collections::HashMap::new();
         for v in &vars.variables {
             by_id.entry(v.id.as_str()).or_insert(v);
@@ -343,7 +343,7 @@ pub(crate) fn revalued_variables(now: &frameforge_doc::Variables, was: &framefor
     let mut out: BTreeSet<String> = by_now.iter().filter(|(id, v)| by_was.get(*id) != Some(*v)).map(|(id, _)| id.to_string()).collect();
     out.extend(by_was.keys().filter(|id| !by_now.contains_key(*id)).map(|id| id.to_string()));
     loop {
-        let reads = |v: &frameforge_doc::Variable| {
+        let reads = |v: &lumen_doc::Variable| {
             v.extends.as_ref().is_some_and(|e| out.contains(e)) || v.values.values().any(|x| x.references().into_iter().any(|r| out.contains(r)))
         };
         let more: Vec<String> = now.variables.iter().filter(|v| !out.contains(&v.id) && reads(v)).map(|v| v.id.clone()).collect();
@@ -358,7 +358,7 @@ pub(crate) fn revalued_variables(now: &frameforge_doc::Variables, was: &framefor
 /// design `touched` changed (added, removed or edited; the handoff status itself and hiding a
 /// section's contents don't count).
 fn mark_dev_changes(doc: &mut Document, before: &Document, touched: &BTreeSet<NodeId>) {
-    let ready = |d: &Document, id: NodeId| d.node(id).is_some_and(|n| n.dev_status == frameforge_doc::DevStatus::ReadyForDev);
+    let ready = |d: &Document, id: NodeId| d.node(id).is_some_and(|n| n.dev_status == lumen_doc::DevStatus::ReadyForDev);
     let mut changed: BTreeSet<NodeId> = BTreeSet::new();
     for &id in touched {
         // Ready-for-dev frames around it first (the cheap test).
@@ -390,7 +390,7 @@ fn mark_dev_changes(doc: &mut Document, before: &Document, touched: &BTreeSet<No
     }
     // Snapshots last until the change is resolved, the layer is marked again or it's deleted.
     if !doc.dev_snapshots.is_empty() {
-        let keep = |d: &Document, id: NodeId| d.node(id).is_some_and(|n| n.dev_status == frameforge_doc::DevStatus::ReadyForDev && n.dev_changed);
+        let keep = |d: &Document, id: NodeId| d.node(id).is_some_and(|n| n.dev_status == lumen_doc::DevStatus::ReadyForDev && n.dev_changed);
         let stale: Vec<NodeId> = doc.dev_snapshots.keys().copied().filter(|id| !keep(doc, *id)).collect();
         for id in stale {
             doc.dev_snapshots.remove(&id);

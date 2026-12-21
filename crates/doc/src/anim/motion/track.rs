@@ -337,7 +337,7 @@ mod tests {
                 Keyframe { time_ms: 500, value: s(1.0), easing: Ease::Linear },
                 Keyframe { time_ms: 0, value: s(0.0), easing: Ease::Linear },
                 Keyframe { time_ms: 500, value: s(0.5), easing: Ease::Linear },
-                Keyframe { time_ms: 700, value: AnimValue::Vec2(frameforge_geom::Vec2::ZERO), easing: Ease::Linear },
+                Keyframe { time_ms: 700, value: AnimValue::Vec2(lumen_geom::Vec2::ZERO), easing: Ease::Linear },
             ],
             visible: true,
         });

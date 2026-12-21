@@ -4,10 +4,10 @@
 
 use std::collections::BTreeMap;
 
-use frameforge_color::{ImageScaleMode, PaintKind};
-use frameforge_doc::geometry::select_target;
-use frameforge_doc::{Document, LayoutMode, Node, NodeId, NodeKind, Sizing, StrokeAlign, StrokeCap, TextAutoResize, TextData, TextPath, VectorNetwork};
-use frameforge_geom::{Affine, Point, Rect, Vec2};
+use lumen_color::{ImageScaleMode, PaintKind};
+use lumen_doc::geometry::select_target;
+use lumen_doc::{Document, LayoutMode, Node, NodeId, NodeKind, Sizing, StrokeAlign, StrokeCap, TextAutoResize, TextData, TextPath, VectorNetwork};
+use lumen_geom::{Affine, Point, Rect, Vec2};
 use serde::Serialize;
 use serde_json::json;
 
@@ -384,7 +384,7 @@ pub struct Overlay {
     pub pen_breaks: Vec<usize>,
     /// Pencil: the colour of the stroke in progress, for its preview (white over a dark page or
     /// frame); None outside a Pencil stroke.
-    pub pen_color: Option<frameforge_color::Color>,
+    pub pen_color: Option<lumen_color::Color>,
     pub rubber: Option<[f64; 4]>,
     /// Pen tool: the handles shaping the segments at the pen (anchor x, y, handle x, y): the last
     /// anchor's in and out handles and the one before's out handle.
@@ -567,7 +567,7 @@ pub(crate) enum Gesture {
     },
     /// The connector tool: dragging from `from` (pressed at `start`).
     Connect {
-        from: frameforge_doc::End,
+        from: lumen_doc::End,
         start: Point,
     },
     /// Dragging the selected connector `id`'s end (`from`: its start, pressed at `start`) to
@@ -704,7 +704,7 @@ pub struct ToolState {
     /// hover on one as on its frame.
     pub labels: Vec<(NodeId, [Point; 4])>,
     /// The brush the Pencil draws with (`tool.pencilBrush`; `None`: a plain stroke).
-    pub pencil_brush: Option<frameforge_doc::Brush>,
+    pub pencil_brush: Option<lumen_doc::Brush>,
     /// The ink new Pencil strokes get (`tool.ink`).
     pub pencil_ink: Ink,
     /// The board tools' colours and choices.
@@ -716,7 +716,7 @@ pub struct ToolState {
     /// colour goes to `picked`, for the picker to write to the paint it edits, not to the fill.
     pub pick_only: bool,
     /// The colour the eyedropper sampled for a colour picker, until the picker takes it.
-    pub picked: Option<frameforge_color::Color>,
+    pub picked: Option<lumen_color::Color>,
     /// The widget layers whose hover styles show while the pointer is over them (a live preview).
     pub(crate) widget_hover: Vec<NodeId>,
     /// The placement crosshair: where Enter puts the next shape or frame once the arrows have
@@ -736,7 +736,7 @@ pub struct ToolState {
 /// of `None` is the Pencil's own: black, or white on a dark page or frame (#1741).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct Ink {
-    pub color: Option<frameforge_color::Color>,
+    pub color: Option<lumen_color::Color>,
     pub weight: f64,
 }
 

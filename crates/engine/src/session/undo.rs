@@ -1,6 +1,6 @@
 use super::{
     Arc, BatchScope, BatchStep, DocState, Document, EngineError, HistoryEntry, Interaction, NodeId, PREVIEW_READ_ONLY, Result, Session, UiRequest,
-    Value, cmd, frameforge_collab, json, normalize, textpreview,
+    Value, cmd, lumen_collab, json, normalize, textpreview,
 };
 
 struct GroupDocCheckpoint {
@@ -33,7 +33,7 @@ impl Session {
     /// How many undo and redo steps the active document has (the user's own in a live session).
     pub fn undo_depth(&self) -> (usize, usize) {
         match self.ds() {
-            Ok(ds) if self.live_doc(ds.uid) => self.live().client().map_or((0, 0), frameforge_collab::Client::history_len),
+            Ok(ds) if self.live_doc(ds.uid) => self.live().client().map_or((0, 0), lumen_collab::Client::history_len),
             Ok(ds) => (ds.history.undo.len(), ds.history.redo.len()),
             Err(_) => (0, 0),
         }
@@ -168,7 +168,7 @@ impl Session {
         if self.clipboard.source_doc == uid {
             self.clipboard.copied_components.retain(|id| {
                 doc.node(*id)
-                    .is_some_and(|n| matches!(n.kind, frameforge_doc::NodeKind::Component { .. } | frameforge_doc::NodeKind::ComponentSet { .. }))
+                    .is_some_and(|n| matches!(n.kind, lumen_doc::NodeKind::Component { .. } | lumen_doc::NodeKind::ComponentSet { .. }))
             });
         }
         Ok(true)

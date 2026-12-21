@@ -1,4 +1,4 @@
-//! Compact compressed storage and pass-through ZIP writing for `.frameforge` version snapshots.
+//! Compact compressed storage and pass-through ZIP writing for `.lumen` version snapshots.
 //!
 //! Historical `versions/*.json` entries are immutable once saved, yet inflating them into RAM and
 //! re-deflating them on every save multiplies both memory and save latency by the number of stored
@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufWriter, Cursor, Read, Seek, Write};
 use std::sync::{Arc, OnceLock};
 
-use frameforge_doc::{Document, ImageData, PublishedLibrary};
+use lumen_doc::{Document, ImageData, PublishedLibrary};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, DateTime, ZipArchive, ZipWriter};
 
@@ -246,7 +246,7 @@ pub(crate) fn write_versions<W: Write + Seek>(
     write_deflated_bytes(writer, &format!("{dir}/index.json"), &index_bytes)
 }
 
-/// Every member of a `.frameforge` archive except the ZIP trailer, in the one order both the
+/// Every member of a `.lumen` archive except the ZIP trailer, in the one order both the
 /// in-memory and the streaming file save use: document, each image once (whether the document,
 /// a version or a branch uses it), thumbnail, versions, branches, published library.
 pub(crate) fn write_archive<W: Write + Seek>(

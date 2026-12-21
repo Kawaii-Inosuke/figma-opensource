@@ -5,8 +5,8 @@ use egui::Color32;
 
 use crate::theme::{self, Tokens};
 
-fn color(x: Color32) -> frameforge_color::Color {
-    frameforge_color::Color::new(f32::from(x.r()) / 255.0, f32::from(x.g()) / 255.0, f32::from(x.b()) / 255.0, 1.0)
+fn color(x: Color32) -> lumen_color::Color {
+    lumen_color::Color::new(f32::from(x.r()) / 255.0, f32::from(x.g()) / 255.0, f32::from(x.b()) / 255.0, 1.0)
 }
 
 /// Premultiplied `src` painted over the opaque `bg`.

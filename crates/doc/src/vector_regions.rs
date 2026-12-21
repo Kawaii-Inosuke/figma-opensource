@@ -8,7 +8,7 @@
 
 use std::hash::{Hash, Hasher};
 
-use frameforge_geom::{BezPath, Point, Shape};
+use lumen_geom::{BezPath, Point, Shape};
 
 use crate::vector::{VectorNetwork, WindingRule};
 

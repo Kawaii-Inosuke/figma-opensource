@@ -3,8 +3,8 @@
 //! the segments whose other ends stay sharp, as Figma draws it.
 
 use egui::Key;
-use frameforge_geom::Point;
-use frameforge_geom::kurbo::{ParamCurve, PathSeg};
+use lumen_geom::Point;
+use lumen_geom::kurbo::{ParamCurve, PathSeg};
 use serde_json::json;
 
 use crate::field_tests::{field, type_into};
@@ -18,7 +18,7 @@ fn a_typed_radius_is_kept_shown_and_drawn_across_the_sharp_neighbours_segments()
     type_into(&mut u, "Corner radius", "100", Key::Enter);
     assert_eq!(field(&mut u, "Corner radius").1, "100", "the field shows the radius as typed");
     let doc = u.app.session.doc().unwrap();
-    let net = frameforge_engine::vectoredit::network(doc, id).unwrap();
+    let net = lumen_engine::vectoredit::network(doc, id).unwrap();
     assert_eq!(net.vertices.iter().map(|v| v.radius).collect::<Vec<_>>(), vec![0.0, 0.0, 100.0, 0.0], "only point 2 stores it, unclamped");
     assert_eq!(net.vertices[2].point(), Point::new(100.0, 60.0));
     // Both neighbours are sharp, so the arc reaches the whole 60 of the shorter side: from the top

@@ -76,7 +76,7 @@ fn a_handle_shows_an_arrow_and_alt_drags_it_alone() {
     let [(s0, st0), (s1, st1)] = n.incident(v)[..] else { panic!("two handles: {n:?}") };
     let end = |n: &VectorNetwork, sg: usize, st: bool| {
         let h = n.handle(sg, st).unwrap();
-        w * frameforge_geom::Point::new(n.vertices[v].x + h.0, n.vertices[v].y + h.1)
+        w * lumen_geom::Point::new(n.vertices[v].x + h.0, n.vertices[v].y + h.1)
     };
     let e0 = end(&n, s0, st0);
     assert_eq!(hover(&mut s, e0.x, e0.y, false), Cursor::Handle { one: false });
@@ -130,7 +130,7 @@ fn the_pen_drags_a_handle_too() {
     let n = net(&s, id);
     let (sg, st) = n.incident(1)[0];
     let h = n.handle(sg, st).unwrap();
-    let e = w * frameforge_geom::Point::new(n.vertices[1].x + h.0, n.vertices[1].y + h.1);
+    let e = w * lumen_geom::Point::new(n.vertices[1].x + h.0, n.vertices[1].y + h.1);
     assert_eq!(hover(&mut s, e.x, e.y, false), Cursor::Handle { one: false }, "the pen over a handle");
     assert_eq!(hover(&mut s, e.x, e.y, true), Cursor::Handle { one: true });
     drag(&mut s, (e.x, e.y), (e.x, e.y - 20.0), false);

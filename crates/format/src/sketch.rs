@@ -42,10 +42,10 @@ mod tree_tests;
 
 use std::collections::BTreeSet;
 
-use frameforge_doc::Document;
+use lumen_doc::Document;
 use serde_json::Value;
 
-// Container parsing is shared; Frameforge document projection remains in this module.
+// Container parsing is shared; Lumen document projection remains in this module.
 pub(crate) use craft_sketch::Archive;
 
 use crate::FormatError;
@@ -83,7 +83,7 @@ fn import_parts(
         return Err(FormatError::Io(TOO_OLD.into()));
     }
     let archive =
-        Archive::open_with(bytes, craft_sketch::Limits { max_page: max_member, max_image: frameforge_doc::ImageData::MAX_BYTES, ..Default::default() })
+        Archive::open_with(bytes, craft_sketch::Limits { max_page: max_member, max_image: lumen_doc::ImageData::MAX_BYTES, ..Default::default() })
             .map_err(|error| match error {
                 craft_sketch::Error::TooOld => FormatError::Io(TOO_OLD.into()),
                 craft_sketch::Error::Corrupt(message) => FormatError::Corrupt(format!("Sketch file: {message}")),
@@ -100,15 +100,15 @@ fn import_parts(
     let images = |r: &str| archive.image(r);
     let (mut doc, more) = crate::rest::import_with_networks_plain(&map.json, &images, map.networks, max_nodes)?;
     if archive.document.get("colorSpace").and_then(Value::as_i64) == Some(2) {
-        doc.color_profile = frameforge_doc::color::ColorProfile::DisplayP3;
+        doc.color_profile = lumen_doc::color::ColorProfile::DisplayP3;
     }
     warnings.extend(more);
     Ok((doc, warnings))
 }
 
 /// The note about fonts the file carries (Sketch 7x and newer can embed them, as `fontReferences`
-/// with `fontData`): Frameforge doesn't use fonts from inside documents, so their text shows in
-/// installed fonts. To do once `.frameforge` documents can carry fonts (loading them only for the
+/// with `fontData`): Lumen doesn't use fonts from inside documents, so their text shows in
+/// installed fonts. To do once `.lumen` documents can carry fonts (loading them only for the
 /// session would lose them on the first save and reopen).
 fn embedded_fonts(document: &Value) -> Option<String> {
     let refs = document.get("fontReferences").and_then(Value::as_array)?;
@@ -124,5 +124,5 @@ fn embedded_fonts(document: &Value) -> Option<String> {
         return None;
     }
     let list: Vec<&str> = families.iter().map(String::as_str).collect();
-    Some(format!("the file has embedded fonts Frameforge doesn't use ({}); install them to see the text as designed", list.join(", ")))
+    Some(format!("the file has embedded fonts Lumen doesn't use ({}); install them to see the text as designed", list.join(", ")))
 }

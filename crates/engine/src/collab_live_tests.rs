@@ -7,10 +7,10 @@
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
-use frameforge_collab::sim::Rng;
-use frameforge_collab::{Client, ClientMsg, Limits, Outgoing, Server, ServerMsg};
-use frameforge_doc::{Document, NodeId};
-use frameforge_geom::Affine;
+use lumen_collab::sim::Rng;
+use lumen_collab::{Client, ClientMsg, Limits, Outgoing, Server, ServerMsg};
+use lumen_doc::{Document, NodeId};
+use lumen_geom::Affine;
 use serde_json::json;
 
 use crate::Session;
@@ -18,7 +18,7 @@ use crate::collab_tests::{base, random_command};
 use crate::live::{Event, Role, Status};
 use crate::live_tests::{Mock, Script, info};
 
-const LINK: &str = "frameforge://join?host=127.0.0.1:47900&file=f&token=t";
+const LINK: &str = "lumen://join?host=127.0.0.1:47900&file=f&token=t";
 
 /// One person: an engine session with a scripted link, what it sent that the server hasn't had
 /// yet, and what the server sent that it hasn't taken in yet.
@@ -86,7 +86,7 @@ impl Room {
             let to: Vec<usize> = to.into_iter().filter(|i| self.people[*i].online).collect();
             for i in to {
                 // Through the binary encoding, like the network.
-                let m = frameforge_collab::message::decode(&frameforge_collab::message::encode(&msg).unwrap(), usize::MAX).unwrap();
+                let m = lumen_collab::message::decode(&lumen_collab::message::encode(&msg).unwrap(), usize::MAX).unwrap();
                 self.people[i].down.push_back(Event::Sync(m));
             }
         }
@@ -163,7 +163,7 @@ impl Room {
         for (i, p) in self.people.iter().enumerate() {
             let c = p.s.live().client().unwrap();
             assert_eq!(c.pending(), 0, "person {i}");
-            assert!(c.view() == self.server.replica(), "person {i}: {}", frameforge_collab::sim::describe(self.server.replica(), c.view()));
+            assert!(c.view() == self.server.replica(), "person {i}: {}", lumen_collab::sim::describe(self.server.replica(), c.view()));
             assert!(*p.s.doc().unwrap() == *self.server.document(), "person {i}: the canvas shows the session's document");
         }
     }
@@ -328,7 +328,7 @@ fn a_dropped_connection_keeps_editing_and_catches_up() {
 
 impl Room {
     /// Person `i` has been told to join again: the server takes them as `resume` says.
-    fn welcome_as(&mut self, i: usize, resume: Option<frameforge_collab::Resume>) {
+    fn welcome_as(&mut self, i: usize, resume: Option<lumen_collab::Resume>) {
         let ClientMsg::Hello(mut h) = Client::hello("f", "t", "Person", "") else { panic!("not a hello") };
         h.resume = resume;
         let (id, out) = self.server.join(h).unwrap();
@@ -361,12 +361,12 @@ fn reconnecting_can_be_told_to_try_now_and_shows_as_disconnected() {
 
 #[test]
 fn confined_reconnect_reaches_only_an_allowed_server() {
-    let dir = std::env::temp_dir().join(format!("frameforge-reconnect-allow-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-reconnect-allow-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let roots = |server: &str| {
         Arc::new(crate::file_access::Roots::new(&[], &[dir.to_string_lossy().into_owned()]).unwrap().with_allowed_servers(vec![server.into()]))
     };
-    let (allowed, other) = (roots("127.0.0.1:47900"), roots("frameforge.example.com"));
+    let (allowed, other) = (roots("127.0.0.1:47900"), roots("lumen.example.com"));
     let mut room = Room::new(base(), 1, 7);
     room.people[0].script.lock().unwrap().automation_join_allowed = true;
     room.disconnect(0);
@@ -507,7 +507,7 @@ fn a_session_out_of_step_joins_again_by_itself() {
     let joins = room.people[0].script.lock().unwrap().joined.len();
     let tabs = room.s(0).docs.len();
     // A batch from far in the future: it can't be applied.
-    room.event(0, Event::Sync(ServerMsg::Changes(frameforge_collab::Accepted { seq: 999, author: 42, batch_id: 1, changes: vec![] })));
+    room.event(0, Event::Sync(ServerMsg::Changes(lumen_collab::Accepted { seq: 999, author: 42, batch_id: 1, changes: vec![] })));
     assert_eq!(room.s(0).live().status, Status::Connecting);
     assert!(room.s(0).live().disconnected());
     assert_eq!(room.people[0].script.lock().unwrap().joined.len(), joins + 1);

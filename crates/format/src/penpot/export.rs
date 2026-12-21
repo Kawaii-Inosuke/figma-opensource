@@ -1,10 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_doc::color::{BlendMode, Color, Gradient, GradientKind, ImageScaleMode, Paint, PaintKind};
-use frameforge_doc::geom::kurbo::PathEl;
-use frameforge_doc::geom::{Affine, BezPath, Point};
-use frameforge_doc::proto::{Action, Direction, Easing, Interaction, OverlayPosition, Transition, Trigger};
-use frameforge_doc::{
+use lumen_doc::color::{BlendMode, Color, Gradient, GradientKind, ImageScaleMode, Paint, PaintKind};
+use lumen_doc::geom::kurbo::PathEl;
+use lumen_doc::geom::{Affine, BezPath, Point};
+use lumen_doc::proto::{Action, Direction, Easing, Interaction, OverlayPosition, Transition, Trigger};
+use lumen_doc::{
     BoolOp, CellAlign, ContentAlign, CrossAlign, Document, EffectKind, GridAlign, GridKind, GridTrack, HConstraint, LayoutMode, LetterSpacing,
     LineHeight, MainAlign, Node, NodeId, NodeKind, Sizing, StrokeAlign, StrokeCap, TextAlignH, TextAlignV, TextAutoResize, TextCase, TextDecoration,
     TextStyle, VConstraint, VariableType, VariableValue,
@@ -559,7 +559,7 @@ impl<'a> Exporter<'a> {
         let manifest = json!({
             "type": "penpot/export-files",
             "version": 1,
-            "generatedBy": format!("frameforge/{}", env!("CARGO_PKG_VERSION")),
+            "generatedBy": format!("lumen/{}", env!("CARGO_PKG_VERSION")),
             "refer": "penpot",
             "files": [{"id": self.file_id, "name": name, "features": file.get("features").cloned().unwrap_or(Value::Null)}],
             "relations": [],
@@ -689,10 +689,10 @@ impl<'a> Exporter<'a> {
                     .into_iter()
                     .map(|c| {
                         let child_op = self.node(c).and_then(|n| n.bool_op).unwrap_or(op);
-                        (frameforge_pathops::closed(&self.world_outline(c, depth + 1)), child_op)
+                        (lumen_pathops::closed(&self.world_outline(c, depth + 1)), child_op)
                     })
                     .collect();
-                match frameforge_pathops::boolean_ops(operands.iter().map(|(p, o)| (p, *o))) {
+                match lumen_pathops::boolean_ops(operands.iter().map(|(p, o)| (p, *o))) {
                     Ok(path) => path,
                     Err(_) => {
                         self.warn(format!("Boolean layer '{}' could not be flattened; its operands were exported as one path", node.name));
@@ -705,9 +705,9 @@ impl<'a> Exporter<'a> {
                 }
             }
             NodeKind::Vector { network } if node.fills.is_empty() || !node.strokes.is_empty() => {
-                self.doc.world_transform(id) * frameforge_doc::geometry::drawn_network(network, node.corners.smoothing).stroke_path()
+                self.doc.world_transform(id) * lumen_doc::geometry::drawn_network(network, node.corners.smoothing).stroke_path()
             }
-            _ => match frameforge_doc::geometry::shape_path(node) {
+            _ => match lumen_doc::geometry::shape_path(node) {
                 Some(p) => self.doc.world_transform(id) * p,
                 None => BezPath::new(),
             },
@@ -819,7 +819,7 @@ impl<'a> Exporter<'a> {
     /// A layer's fields as an auto layout child: its own, and the source's while its parent's layout
     /// is unchanged.
     fn item_fields(&mut self, node: &Node, parent_node: Option<&Node>, fields: &mut Map<String, Value>) {
-        if parent_node.and_then(|p| p.layout.as_ref()).is_some() || node.child_layout != frameforge_doc::ChildLayout::default() {
+        if parent_node.and_then(|p| p.layout.as_ref()).is_some() || node.child_layout != lumen_doc::ChildLayout::default() {
             self.child_layout(node, fields);
         }
         if let Some(parent) = parent_node
@@ -846,7 +846,7 @@ impl<'a> Exporter<'a> {
 
     /// A text layer's fields: its content (the source's while its text is unchanged) and how it grows;
     /// its fills are in the content.
-    fn text_fields(&mut self, node: &Node, text: &frameforge_doc::TextData, fields: &mut Map<String, Value>) {
+    fn text_fields(&mut self, node: &Node, text: &lumen_doc::TextData, fields: &mut Map<String, Value>) {
         fields.insert("fills".into(), json!([]));
         let unchanged = matches_fingerprint(node, "text", text_fingerprint(node));
         match (unchanged, source_value(node, "content")) {
@@ -1023,7 +1023,7 @@ impl<'a> Exporter<'a> {
             }
         };
         let open = typ == "path"
-            && frameforge_doc::geometry::stroke_geometry(node).is_some_and(|p| !p.elements().iter().any(|e| matches!(e, PathEl::ClosePath)));
+            && lumen_doc::geometry::stroke_geometry(node).is_some_and(|p| !p.elements().iter().any(|e| matches!(e, PathEl::ClosePath)));
         let alignment = match props.align {
             StrokeAlign::Inside => "inner",
             StrokeAlign::Center => "center",
@@ -1200,11 +1200,11 @@ impl<'a> Exporter<'a> {
         }
     }
 
-    fn grid_cells(&mut self, node: &Node, al: &frameforge_doc::AutoLayout, kids: &[NodeId], columns: usize) -> (Value, usize) {
+    fn grid_cells(&mut self, node: &Node, al: &lumen_doc::AutoLayout, kids: &[NodeId], columns: usize) -> (Value, usize) {
         let frame_id = self.ids.get(&node.id).cloned().unwrap_or_default();
         let flow: Vec<NodeId> =
             node.children.iter().copied().filter(|c| kids.contains(c) && self.node(*c).is_some_and(|n| !n.child_layout.absolute)).collect();
-        let (placed, rows) = frameforge_layout::grid_place(self.doc, al, &flow);
+        let (placed, rows) = lumen_layout::grid_place(self.doc, al, &flow);
         let mut taken = vec![vec![false; columns]; rows];
         let mut map = Map::new();
         let cell_align = |a: Option<CellAlign>| match a {
@@ -1323,7 +1323,7 @@ impl<'a> Exporter<'a> {
         out
     }
 
-    fn text_content(&mut self, node: &Node, text: &frameforge_doc::TextData) -> Value {
+    fn text_content(&mut self, node: &Node, text: &lumen_doc::TextData) -> Value {
         let align = match text.align_h {
             TextAlignH::Left => "left",
             TextAlignH::Center => "center",
@@ -1452,7 +1452,7 @@ impl<'a> Exporter<'a> {
                 out.insert("preserveScroll".into(), json!(preserve_scroll));
             }
             Action::OpenOverlay { dest, position, close_on_outside, background, offset, anchor } => {
-                if *anchor != frameforge_doc::proto::OverlayAnchor::Screen {
+                if *anchor != lumen_doc::proto::OverlayAnchor::Screen {
                     self.warn(format!("Overlay anchor on '{}' was approximated relative to the screen", node.name));
                 }
                 out.insert("actionType".into(), json!("open-overlay"));

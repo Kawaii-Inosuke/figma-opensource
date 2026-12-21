@@ -1,8 +1,8 @@
 //! Video fills: the first frame everywhere, the presenter plays the clip, and its clock says when
 //! the next frame is due.
 
-use frameforge_color::{ImageScaleMode, Paint};
-use frameforge_doc::{Document, NodeKind};
+use lumen_color::{ImageScaleMode, Paint};
+use lumen_doc::{Document, NodeKind};
 
 use crate::images;
 
@@ -16,8 +16,8 @@ fn a_video_fill_shows_its_first_frame_and_plays_in_the_presenter() {
     let mut d = Document::new("t");
     let page = d.add_page("Page 1");
     let id = d.create(page, NodeKind::Rectangle, "Video", 0.0, 0.0, 32.0, 32.0).unwrap();
-    let bytes = frameforge_format::video::test_clip(&[30, 220, 120]).unwrap();
-    let (hash, w, h) = frameforge_format::add_image(&mut d, bytes).unwrap();
+    let bytes = lumen_format::video::test_clip(&[30, 220, 120]).unwrap();
+    let (hash, w, h) = lumen_format::add_image(&mut d, bytes).unwrap();
     assert_eq!((w, h), (32, 32));
     d.get_mut(id).unwrap().fills = vec![Paint::image(hash, ImageScaleMode::Fill)];
 

@@ -1,8 +1,8 @@
 //! The pages list keeps its scroll position when the open page is deleted (#3022).
 
 use egui::{Event, Modifiers, Pos2};
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

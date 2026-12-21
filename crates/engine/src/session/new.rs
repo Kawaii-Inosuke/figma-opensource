@@ -41,8 +41,8 @@ impl Session {
     }
 
     /// The background a new file's page gets: the dark page colour while the interface is dark.
-    pub fn new_page_background(&self) -> frameforge_color::Color {
-        if self.ui_dark == Some(true) { frameforge_color::Color::DARK_PAGE } else { frameforge_color::Color::DEFAULT_PAGE }
+    pub fn new_page_background(&self) -> lumen_color::Color {
+        if self.ui_dark == Some(true) { lumen_color::Color::DARK_PAGE } else { lumen_color::Color::DEFAULT_PAGE }
     }
 
     /// Tell the engine the interface's theme (the UI does, every frame). The first time, a new
@@ -58,7 +58,7 @@ impl Session {
             let blank = pages.iter().all(|p| {
                 ds.doc.node(*p).is_some_and(|n| {
                     n.children.is_empty()
-                        && matches!(n.kind, frameforge_doc::NodeKind::Page { background, .. } if background == frameforge_color::Color::DEFAULT_PAGE)
+                        && matches!(n.kind, lumen_doc::NodeKind::Page { background, .. } if background == lumen_color::Color::DEFAULT_PAGE)
                 })
             });
             if !(untouched && blank) {
@@ -66,8 +66,8 @@ impl Session {
             }
             let mut doc = (*ds.doc).clone();
             for p in pages {
-                if let Some(frameforge_doc::NodeKind::Page { background, .. }) = doc.node_mut(p).map(|n| &mut n.kind) {
-                    *background = frameforge_color::Color::DARK_PAGE;
+                if let Some(lumen_doc::NodeKind::Page { background, .. }) = doc.node_mut(p).map(|n| &mut n.kind) {
+                    *background = lumen_color::Color::DARK_PAGE;
                 }
             }
             // Still a file without changes.

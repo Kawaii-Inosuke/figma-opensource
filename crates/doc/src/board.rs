@@ -7,9 +7,9 @@
 
 use std::f64::consts::FRAC_1_SQRT_2;
 
-use frameforge_color::Color;
-use frameforge_geom::kurbo::{Ellipse, RoundedRect};
-use frameforge_geom::{BezPath, Point, Rect, Shape, Vec2};
+use lumen_color::Color;
+use lumen_geom::kurbo::{Ellipse, RoundedRect};
+use lumen_geom::{BezPath, Point, Rect, Shape, Vec2};
 use serde::{Deserialize, Serialize};
 
 use crate::{CodeLanguage, NodeId};
@@ -766,7 +766,7 @@ impl Stamp {
         }
     }
 
-    /// The mark, drawn for Frameforge from lines, arcs and simple outlines.
+    /// The mark, drawn for Lumen from lines, arcs and simple outlines.
     pub fn mark(self) -> &'static [MarkPart] {
         match self {
             // A cuff and a raised hand with its thumb up.

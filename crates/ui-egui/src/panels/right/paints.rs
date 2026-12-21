@@ -1,4 +1,4 @@
-use frameforge_doc::geom::CornerStyle;
+use lumen_doc::geom::CornerStyle;
 
 use super::menu::{blend_menu, context_popup, menu_check, menu_item, menu_popup, preview_blend, row, row_context_menu, row_target};
 use super::stroke::settings_toggle;
@@ -312,7 +312,7 @@ fn range_fill(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: NodeId, start: 
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(text_r));
                     if let Some(h) =
                         widgets::text_field_inline(&mut child, Id::unique("range_hex"), &c.to_hex(), text_r.shrink2(vec2(0.0, 4.0)), regular(11.0))
-                        && let Some(nc) = frameforge_color::Color::from_hex_or_name(&h)
+                        && let Some(nc) = lumen_color::Color::from_hex_or_name(&h)
                     {
                         app.run("text.style", json!({"id": id, "start": start, "end": end, "textFills": [nc.to_css_hex()]}));
                     }
@@ -339,7 +339,7 @@ fn range_fill(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: NodeId, start: 
 /// then shows its colour at the playhead and carries a keyframe diamond. `None` in the Design panel.
 pub(crate) fn paints(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId], fills: bool, keyframe: Option<NodeId>) {
     if fills
-        && let Some((id, a, b)) = frameforge_engine::textedit::selected_range(&app.session)
+        && let Some((id, a, b)) = lumen_engine::textedit::selected_range(&app.session)
         && a < b
         && sel.contains(&id)
     {
@@ -350,7 +350,7 @@ pub(crate) fn paints(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeI
     let ids = sel.to_vec();
     // Regions selected in vector edit mode: their own fills (#1875); the fill commands edit those too.
     let region_list = match sel {
-        [id] if fills => frameforge_engine::vectoredit::selected_region_fills(&app.session, *id),
+        [id] if fills => lumen_engine::vectoredit::selected_region_fills(&app.session, *id),
         _ => None,
     };
     // The fill style, a variable bound to the layer's fill and the image crop are the layer's:
@@ -358,7 +358,7 @@ pub(crate) fn paints(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeI
     let region = region_list.is_some();
     // Else a text's fills are what its characters show: one list they share, or mixed (#1856).
     let list = region_list.unwrap_or_else(|| {
-        common(doc, sel, |n| if fills { frameforge_engine::cmd::lists::character_fills(n) } else { Some(n.strokes.clone()) }).flatten()
+        common(doc, sel, |n| if fills { lumen_engine::cmd::lists::character_fills(n) } else { Some(n.strokes.clone()) }).flatten()
     });
     let title = if fills { tr("Fill") } else { tr("Stroke") };
     let empty = list.as_ref().is_none_or(|l| l.is_empty());
@@ -490,7 +490,7 @@ pub(crate) fn paints(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeI
             && crate::selection_cache::every(doc, sel, |n| n.kind.has_independent_corners())
         {
             let col = widgets::col_width(ui.available_width());
-            let fields = ["T", "R", "B", "L"].into_iter().zip(frameforge_engine::cmd::props::STROKE_SIDES);
+            let fields = ["T", "R", "B", "L"].into_iter().zip(lumen_engine::cmd::props::STROKE_SIDES);
             for first in [0, 2] {
                 row(ui, 32.0, |ui| {
                     for (k, (label, field)) in fields.clone().enumerate().skip(first).take(2) {
@@ -526,12 +526,12 @@ fn paint_row(
     let highlight = crate::property_rows::fill(app, kind, i, t.selected_row);
     // Motion mode: the first solid paint shows its colour at the playhead and edits write a
     // keyframe there (`AnimProperty::FillColor` / `StrokeColor`).
-    let prop = if fills { frameforge_doc::anim::motion::AnimProperty::FillColor } else { frameforge_doc::anim::motion::AnimProperty::StrokeColor };
+    let prop = if fills { lumen_doc::anim::motion::AnimProperty::FillColor } else { lumen_doc::anim::motion::AnimProperty::StrokeColor };
     let node = keyframe.and_then(|layer| app.session.doc().ok().and_then(|d| d.node(layer).cloned()));
     let shown = node
         .as_ref()
         .filter(|_| animated)
-        .and_then(|n| frameforge_doc::anim::motion::value_at(n, prop, app.ui.motion.playhead_ms))
+        .and_then(|n| lumen_doc::anim::motion::value_at(n, prop, app.ui.motion.playhead_ms))
         .and_then(|v| v.color());
     // A tracked colour is edited by the diamond's field: the picker would write the static paint,
     // which the animation overrides.
@@ -545,7 +545,7 @@ fn paint_row(
             let r = child.max_rect();
             // The variable bound to this paint's colour (its key on the layers: `fill` or `fills/<i>/color`).
             let bound = app.session.doc().ok().filter(|_| !region).and_then(|d| {
-                let key = ids.first().and_then(|id| d.node(*id)).and_then(|n| frameforge_engine::cmd::lists::paint_binding_key(n, fills, i))?;
+                let key = ids.first().and_then(|id| d.node(*id)).and_then(|n| lumen_engine::cmd::lists::paint_binding_key(n, fills, i))?;
                 Some((key.to_string(), crate::variable_ui::bound_name(d, &ids, key)?))
             });
             match &display.kind {
@@ -568,12 +568,12 @@ fn paint_row(
                     let hex = shown.unwrap_or(*color).to_hex();
                     if let Some(h) =
                         widgets::text_field_inline(child, Id::unique(("hex", fills, i)), &hex, text_r.shrink2(vec2(0.0, 4.0)), regular(11.0))
-                        && let Some(c) = frameforge_color::Color::from_hex_or_name(&h)
+                        && let Some(c) = lumen_color::Color::from_hex_or_name(&h)
                     {
                         // Motion mode keys the colour at the playhead instead of writing the static paint.
                         match keyframe.filter(|_| animated) {
                             Some(layer) => {
-                                crate::motion::inspector::commit_anim_value(app, layer, prop, frameforge_doc::anim::motion::AnimValue::Color(c))
+                                crate::motion::inspector::commit_anim_value(app, layer, prop, lumen_doc::anim::motion::AnimValue::Color(c))
                             }
                             None => {
                                 app.run(cmd, json!({"ids": ids, "index": i, "color": c.to_css_hex()}));

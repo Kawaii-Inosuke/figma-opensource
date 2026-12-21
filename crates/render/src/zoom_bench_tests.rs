@@ -4,13 +4,13 @@
 //! where the browser took 16.6 s for one render and 2 s for each frame of an edit.
 //!
 //! Run in release, on one thread as the browser does:
-//! `RAYON_NUM_THREADS=1 cargo test --release -p frameforge-render --lib zoomed_card_timings -- --ignored --nocapture`.
+//! `RAYON_NUM_THREADS=1 cargo test --release -p lumen-render --lib zoomed_card_timings -- --ignored --nocapture`.
 
 use std::sync::Arc;
 use std::time::Instant;
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
 
 use crate::{Begun, Options, Retained, View, Work, render_view_single};
 

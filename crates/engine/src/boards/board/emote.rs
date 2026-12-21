@@ -1,7 +1,7 @@
 //! Emotes: short-lived reaction bursts at a point of a board, seen by everyone in a live session
 //! and kept nowhere (not in the document, not an undo step, not saved).
 
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::{Value, json};
 use web_time::Instant;
 

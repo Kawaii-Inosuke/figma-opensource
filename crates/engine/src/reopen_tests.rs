@@ -23,14 +23,14 @@ impl Drop for Folder {
 }
 
 fn folder(name: &str) -> Folder {
-    let dir = std::env::temp_dir().join(format!("frameforge-reopen-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-reopen-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     Folder(dir)
 }
 
 fn saved(s: &mut Session, dir: &Path, name: &str) -> String {
-    let path = dir.join(format!("{name}.frameforge")).to_string_lossy().into_owned();
+    let path = dir.join(format!("{name}.lumen")).to_string_lossy().into_owned();
     s.execute("file.new", &json!({"name": name})).unwrap();
     s.execute("file.save", &json!({"path": path})).unwrap();
     path
@@ -75,7 +75,7 @@ fn a_file_gone_since_is_skipped_and_one_that_wont_open_says_why() {
     let broken = saved(&mut s, &dir, "Broken");
     s.remember_open_files();
     std::fs::remove_file(&gone).unwrap();
-    std::fs::write(&broken, b"not a frameforge file").unwrap();
+    std::fs::write(&broken, b"not a lumen file").unwrap();
 
     let mut t = next_start(&s);
     let failed = t.reopen_files();

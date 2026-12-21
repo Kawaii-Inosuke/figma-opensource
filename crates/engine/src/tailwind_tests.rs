@@ -5,7 +5,7 @@
 use crate::Session;
 use crate::components::tests::{ex, idv};
 use crate::tailwind::{classes, merge};
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::json;
 
 fn code(s: &mut Session, id: NodeId, extra: serde_json::Value) -> String {
@@ -363,11 +363,11 @@ fn several_fills_are_one_layered_background_class() {
     let mut s = Session::new();
     let f = idv(&ex(&mut s, "frame.create", json!({"x": 0, "y": 0, "width": 200, "height": 120})));
     let mut g =
-        frameforge_color::Paint::gradient(frameforge_color::Gradient::default_for(frameforge_color::GradientKind::Linear, frameforge_color::Color::BLACK));
+        lumen_color::Paint::gradient(lumen_color::Gradient::default_for(lumen_color::GradientKind::Linear, lumen_color::Color::BLACK));
     g.opacity = 0.2;
-    let mut top = frameforge_color::Paint::solid(frameforge_color::Color::BLACK);
+    let mut top = lumen_color::Paint::solid(lumen_color::Color::BLACK);
     top.opacity = 0.5;
-    s.doc_mut().unwrap().get_mut(f).unwrap().fills = vec![frameforge_color::Paint::solid(frameforge_color::Color::WHITE), g, top];
+    s.doc_mut().unwrap().get_mut(f).unwrap().fills = vec![lumen_color::Paint::solid(lumen_color::Color::WHITE), g, top];
     let out = code(&mut s, f, json!({}));
     let class = out.split(['"', ' ']).find(|c| c.starts_with("[background:")).unwrap_or_default();
     assert!(class.starts_with("[background:linear-gradient(0deg,_rgba(0,_0,_0,_0.50),_rgba(0,_0,_0,_0.50)),_linear-gradient(180deg"), "{out}");

@@ -6,7 +6,7 @@
 
 use std::collections::BTreeSet;
 
-use frameforge_doc::{Annotation, AnnotationCategory, Document, Node, NodeId, NodeKind};
+use lumen_doc::{Annotation, AnnotationCategory, Document, Node, NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::annotations::{MAX_CATEGORIES, MAX_PER_LAYER, categories, category_of, find_category, free_category_id, parse_label, unused_color};
@@ -15,9 +15,9 @@ use crate::params::{get, req_targets};
 use crate::{Result, Session, bad, spec};
 
 /// Layer data key: which version of a design a frame is.
-pub const VIEWPORT_KEY: &str = "frameforge.viewport";
+pub const VIEWPORT_KEY: &str = "lumen.viewport";
 /// Layer data key: which design it is a version of.
-pub const GROUP_KEY: &str = "frameforge.viewportGroup";
+pub const GROUP_KEY: &str = "lumen.viewportGroup";
 /// The annotation category responsive rules go in.
 pub const RULES_CATEGORY: &str = "Responsive";
 /// The versions a frame can be.

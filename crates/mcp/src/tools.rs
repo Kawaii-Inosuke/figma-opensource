@@ -3,7 +3,7 @@
 //! behave the same.
 
 use base64::Engine as _;
-use frameforge_engine::params::normalize_paint;
+use lumen_engine::params::normalize_paint;
 use serde_json::{Map, Value, json};
 
 use crate::backend::{Backend, decode_data, page_children};
@@ -67,7 +67,7 @@ fn ids_schema(desc: &str) -> Value {
     json!({"type": "array", "description": desc, "items": {"anyOf": [{"type": "integer"}, {"type": "string"}]}})
 }
 fn fields_schema() -> Value {
-    json!({"type": "array", "items": {"type": "string", "enum": frameforge_engine::inspect::NODE_KEYS},
+    json!({"type": "array", "items": {"type": "string", "enum": lumen_engine::inspect::NODE_KEYS},
         "description": "Exact, case-sensitive top-level node keys to include at every level, pages too (e.g. name, type, x, fills, characters, pluginData). Omit for all properties; [] keeps only ids and structure. id, children, childCount and the transport's truncated marker are always kept. Selecting visible emits an explicit boolean for every node. Unknown keys are an error."})
 }
 fn outline_schema() -> Value {
@@ -147,7 +147,7 @@ const DOCUMENT_TOOLS: &[&str] = &[
 pub fn tool_definitions() -> Vec<Value> {
     let mut tools = tools();
     let document = id_schema(
-        "The open file to act on: its `id` (from run_command doc.list, or the `document` open_file and inspect_document return), its link as the user copies it from a tab (frameforge://file/{id}) or its path. Default: the file in front. Reads and edits keep the front tab; explicit file/tab switches and proto.present/proto.preview show the requested file. With an attached app, a screenshot of the window needs the file in front",
+        "The open file to act on: its `id` (from run_command doc.list, or the `document` open_file and inspect_document return), its link as the user copies it from a tab (lumen://file/{id}) or its path. Default: the file in front. Reads and edits keep the front tab; explicit file/tab switches and proto.present/proto.preview show the requested file. With an attached app, a screenshot of the window needs the file in front",
     );
     for t in &mut tools {
         if t.get("name").and_then(Value::as_str).is_some_and(|n| DOCUMENT_TOOLS.contains(&n))
@@ -165,7 +165,7 @@ fn tools() -> Vec<Value> {
         tool(
             "list_commands",
             "List commands",
-            "List Frameforge commands: id, label, menu path, shortcut, whether it is undoable, and a parameter description. Every menu item, panel action and shortcut is a command; run one with run_command (or several as one undo step with batch). Most commands act on `ids` when given, else on the selection. Use `filter` to narrow (e.g. \"align\", \"layout\", \"variable\", \"style\", \"component\", \"proto\"). `brief: true` leaves the parameter docs out (a fraction of the size) and matches `filter` against the id, label and menu path only; read one command's parameters from the frameforge://command/{id} resource or by filtering on its id.",
+            "List Lumen commands: id, label, menu path, shortcut, whether it is undoable, and a parameter description. Every menu item, panel action and shortcut is a command; run one with run_command (or several as one undo step with batch). Most commands act on `ids` when given, else on the selection. Use `filter` to narrow (e.g. \"align\", \"layout\", \"variable\", \"style\", \"component\", \"proto\"). `brief: true` leaves the parameter docs out (a fraction of the size) and matches `filter` against the id, label and menu path only; read one command's parameters from the lumen://command/{id} resource or by filtering on its id.",
             obj(
                 json!({
                     "filter": string("Case-insensitive substring matched against id, label, menu path and (unless brief) parameter docs"),
@@ -178,7 +178,7 @@ fn tools() -> Vec<Value> {
         tool(
             "run_command",
             "Run command",
-            "Execute one Frameforge command by id with JSON params (ids and params from list_commands). Mutating commands are one undo step each; a failing command leaves the document unchanged. Examples: {\"command\":\"align.left\",\"params\":{\"ids\":[3,4]}}, {\"command\":\"layout.add\",\"params\":{\"ids\":[2],\"direction\":\"vertical\"}}, {\"command\":\"style.create\",\"params\":{\"type\":\"paint\",\"name\":\"Brand/Primary\",\"from\":5}}. Returns the command's result (creation commands return {\"id\"}). Programmatic calls never open dialogs.",
+            "Execute one Lumen command by id with JSON params (ids and params from list_commands). Mutating commands are one undo step each; a failing command leaves the document unchanged. Examples: {\"command\":\"align.left\",\"params\":{\"ids\":[3,4]}}, {\"command\":\"layout.add\",\"params\":{\"ids\":[2],\"direction\":\"vertical\"}}, {\"command\":\"style.create\",\"params\":{\"type\":\"paint\",\"name\":\"Brand/Primary\",\"from\":5}}. Returns the command's result (creation commands return {\"id\"}). Programmatic calls never open dialogs.",
             obj(
                 json!({"command": string("Command id, e.g. node.create, align.left, component.create, file.export"), "params": {"type": "object", "description": "Command parameters (see list_commands)"}}),
                 &["command"],
@@ -341,11 +341,11 @@ fn tools() -> Vec<Value> {
         tool(
             "sync_mappings",
             "Sync mappings with a repository",
-            "Apply a code repository's frameforge.connect.json to the open design (`import`, one undo step), or write the design's mappings to it (`export`, keeping its other keys and the links of components this design doesn't have). Run `import` first when component_mappings shows less than the repository should have.",
+            "Apply a code repository's lumen.connect.json to the open design (`import`, one undo step), or write the design's mappings to it (`export`, keeping its other keys and the links of components this design doesn't have). Run `import` first when component_mappings shows less than the repository should have.",
             obj(
                 json!({
                     "direction": {"type": "string", "enum": ["import", "export"], "description": "import: file to design. export: design to file"},
-                    "path": string("The file (default frameforge.connect.json where this server runs)")
+                    "path": string("The file (default lumen.connect.json where this server runs)")
                 }),
                 &["direction"],
             ),
@@ -405,7 +405,7 @@ fn tools() -> Vec<Value> {
         tool(
             "open_file",
             "Open file",
-            "Open a .frameforge or .json document (Frameforge or REST API file JSON), a .fig, .sketch or .xd file (best effort, with `warnings` for what wasn't imported; .sketch from Sketch 48 or newer, .xd from Adobe XD), an .svg (becomes vectors) or an image (becomes an image layer) as the active document. Returns the new document's summary.",
+            "Open a .lumen or .json document (Lumen or REST API file JSON), a .fig, .sketch or .xd file (best effort, with `warnings` for what wasn't imported; .sketch from Sketch 48 or newer, .xd from Adobe XD), an .svg (becomes vectors) or an image (becomes an image layer) as the active document. Returns the new document's summary.",
             obj(
                 json!({
                     "path": string("File path"),
@@ -419,8 +419,8 @@ fn tools() -> Vec<Value> {
         tool(
             "save_file",
             "Save file",
-            "Save the active document as a .frameforge file. `path` is required the first time (an untitled document has no path); later saves reuse it. A `path` ending in .fig writes an experimental .fig export copy instead and leaves the document's own path and unsaved changes alone.",
-            obj(json!({"path": string("Output .frameforge path, or a .fig path for an experimental export copy")}), &[]),
+            "Save the active document as a .lumen file. `path` is required the first time (an untitled document has no path); later saves reuse it. A `path` ending in .fig writes an experimental .fig export copy instead and leaves the document's own path and unsaved changes alone.",
+            obj(json!({"path": string("Output .lumen path, or a .fig path for an experimental export copy")}), &[]),
             false,
         ),
         tool("undo", "Undo", "Undo the last change (one command, batch or gesture). Returns {undone: bool}.", empty(), false),
@@ -476,7 +476,7 @@ fn tools() -> Vec<Value> {
         tool(
             "wait_for_changes",
             "Wait for changes",
-            "Wait for new comment events in the attached Frameforge app. Returns pending events immediately; otherwise waits up to `timeoutMs` (default 20000, max 25000). Call it again with the returned `cursor` to keep watching. Headless returns immediately (no other writer). Events carry a sequence number, kind, document and a small payload (for comments, the thread id).",
+            "Wait for new comment events in the attached Lumen app. Returns pending events immediately; otherwise waits up to `timeoutMs` (default 20000, max 25000). Call it again with the returned `cursor` to keep watching. Headless returns immediately (no other writer). Events carry a sequence number, kind, document and a small payload (for comments, the thread id).",
             obj(
                 json!({
                     "after": int("Return events after this cursor (default 0)"),
@@ -588,7 +588,7 @@ fn sync_mappings(b: &mut dyn Backend, a: &Map<String, Value>) -> Result<ToolResu
         Some("export") => "codeConnect.export",
         _ => return Err("`direction`: import or export".into()),
     };
-    let path = std::path::absolute(s_arg(a, "path")?.unwrap_or("frameforge.connect.json")).map_err(|e| format!("path: {e}"))?;
+    let path = std::path::absolute(s_arg(a, "path")?.unwrap_or("lumen.connect.json")).map_err(|e| format!("path: {e}"))?;
     exec(b, command, json!({"path": path.to_string_lossy()})).map(|v| ToolResult::json(&v))
 }
 
@@ -619,12 +619,12 @@ fn req_s<'a>(a: &'a Map<String, Value>, k: &str) -> Result<&'a str, String> {
 fn n_arg(a: &Map<String, Value>, k: &str) -> Result<Option<f64>, String> {
     match a.get(k) {
         None | Some(Value::Null) => Ok(None),
-        Some(v) => frameforge_engine::params::f64_of(v).map(Some).ok_or_else(|| format!("`{k}` must be a finite number")),
+        Some(v) => lumen_engine::params::f64_of(v).map(Some).ok_or_else(|| format!("`{k}` must be a finite number")),
     }
 }
 
 fn id_arg(v: &Value) -> Result<u64, String> {
-    frameforge_engine::params::id_of(v).map(|i| i.0).ok_or_else(|| format!("{v} is not a layer id"))
+    lumen_engine::params::id_of(v).map(|i| i.0).ok_or_else(|| format!("{v} is not a layer id"))
 }
 
 fn ids_arg(a: &Map<String, Value>, k: &str) -> Result<Option<Vec<u64>>, String> {
@@ -656,7 +656,7 @@ fn bounds_of(b: &mut dyn Backend, ids: &[u64]) -> Option<(f64, f64, f64, f64)> {
 }
 
 /// Make paint/effect JSON friendlier than the engine's strict serde (see
-/// [`frameforge_engine::params::normalize_paint`]). The engine reads paints this way itself; effects
+/// [`lumen_engine::params::normalize_paint`]). The engine reads paints this way itself; effects
 /// still need it here.
 /// [`normalize_props`] on a `node.create` params object's `props` and its children's, all the way down.
 fn normalize_tree(params: &mut Map<String, Value>) {
@@ -998,7 +998,7 @@ fn node_at(b: &mut dyn Backend, id: u64, depth: u64, options: &Value) -> Result<
 
 fn inspection_options(a: &Map<String, Value>) -> Result<Value, String> {
     let options = Value::Object(a.iter().filter(|(k, _)| matches!(k.as_str(), "fields" | "outline")).map(|(k, v)| (k.clone(), v.clone())).collect());
-    frameforge_engine::inspect::InspectOptions::parse(&options)?;
+    lumen_engine::inspect::InspectOptions::parse(&options)?;
     Ok(options)
 }
 
@@ -1403,7 +1403,7 @@ fn pointer(b: &mut dyn Backend, a: &Map<String, Value>) -> Result<ToolResult, St
     p.insert("y".into(), json!(y));
     if let Some(to) = a.get("to").filter(|v| !v.is_null()) {
         let arr =
-            to.as_array().filter(|t| t.len() == 2 && t.iter().all(|v| frameforge_engine::params::f64_of(v).is_some())).ok_or("`to` must be [x, y]")?;
+            to.as_array().filter(|t| t.len() == 2 && t.iter().all(|v| lumen_engine::params::f64_of(v).is_some())).ok_or("`to` must be [x, y]")?;
         p.insert("to".into(), Value::Array(arr.clone()));
     }
     if let Some(s) = n_arg(a, "steps")? {

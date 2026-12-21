@@ -1,7 +1,7 @@
 //! Animatable properties and their typed values.
 
-use frameforge_color::Color;
-use frameforge_geom::Vec2;
+use lumen_color::Color;
+use lumen_geom::Vec2;
 use serde::{Deserialize, Serialize};
 
 /// A node property that keyframes can animate.

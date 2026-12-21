@@ -63,7 +63,7 @@ impl Session {
         match client.edit_with(&doc, label) {
             Ok(msg) => {
                 let batch_id = match &msg {
-                    Some(frameforge_collab::ClientMsg::Changes { batch_id, .. }) => {
+                    Some(lumen_collab::ClientMsg::Changes { batch_id, .. }) => {
                         live.last_batch = Some(*batch_id);
                         Some(*batch_id)
                     }
@@ -234,7 +234,7 @@ impl Session {
             let Some(client) = live.client.as_mut() else { return };
             let doc = super::events::with_own_library(&self.docs, uid, client.document().clone());
             // Edits the server refused were rolled back: say why (the UI's toast).
-            let notices: Vec<String> = client.take_notices().iter().map(frameforge_collab::Notice::message).collect();
+            let notices: Vec<String> = client.take_notices().iter().map(lumen_collab::Notice::message).collect();
             live.synced = Some(doc.clone());
             if !notices.is_empty() {
                 self.message = Some(notices.join("; "));

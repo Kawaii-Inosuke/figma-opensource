@@ -2,8 +2,8 @@
 //! the tools take the properties of the layer it was set from, and new text takes a text layer's;
 //! it no longer only copied them for Paste properties.
 
-use frameforge_color::Color;
-use frameforge_doc::{Node, NodeId, NodeKind};
+use lumen_color::Color;
+use lumen_doc::{Node, NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::Session;

@@ -6,8 +6,8 @@
 
 use egui::layers::ShapeIdx;
 use egui::{Align2, Color32, CornerRadius, Painter, Pos2, Rect, Shape, Vec2, emath::Rot2, pos2, vec2};
-use frameforge_doc::{Document, NodeId, NodeKind};
-use frameforge_geom::Point;
+use lumen_doc::{Document, NodeId, NodeKind};
+use lumen_geom::Point;
 
 use crate::FigApp;
 use crate::canvas::status_badge;

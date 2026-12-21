@@ -4,8 +4,8 @@
 use super::*;
 use crate::backdrop_tests::{pdf_vs_png, scene};
 use crate::tests::inflated;
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Blur, BlurType, Effect, EffectKind, NodeKind, Shadow, StrokeAlign};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Blur, BlurType, Effect, EffectKind, NodeKind, Shadow, StrokeAlign};
 
 const FILL: &str = "0.2 0.4 0.8 rg";
 const CHILD: &str = "1 0 0 rg";

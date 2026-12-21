@@ -39,7 +39,7 @@ export function findUp(rel, from = ROOT) {
 
 function defaultExe() {
   // canvas-mcp lives inside the app's repo (figma-opensource/canvas-mcp), so the build is in ../target.
-  const name = process.platform === "win32" ? "frameforge.exe" : "frameforge";
+  const name = process.platform === "win32" ? "lumen.exe" : "lumen";
   const target = findUp("target") || path.resolve(ROOT, "..", "target");
   for (const p of [path.join(target, "release", name), path.join(target, "debug", name)]) if (fs.existsSync(p)) return p;
   return path.join(target, "release", name);
@@ -64,9 +64,9 @@ export async function app({ launch = true } = {}) {
       throw new ControlError(`something on port ${cfg.port} refused our token: an app started by someone else is using it. Close it, or set DESIGN_CANVAS_PORT.`);
     }
   }
-  if (!fs.existsSync(cfg.exe)) throw new ControlError(`the app is not running and was not found at ${cfg.exe}. Build it (cargo build --release -p frameforge) or set DESIGN_CANVAS_APP.`);
+  if (!fs.existsSync(cfg.exe)) throw new ControlError(`the app is not running and was not found at ${cfg.exe}. Build it (cargo build --release -p lumen) or set DESIGN_CANVAS_APP.`);
   const child = spawn(cfg.exe, ["--control", String(cfg.port)], {
-    env: { ...process.env, FRAMEFORGE_CONTROL_TOKEN: cfg.token },
+    env: { ...process.env, LUMEN_CONTROL_TOKEN: cfg.token },
     detached: true,
     stdio: "ignore",
     windowsHide: false,

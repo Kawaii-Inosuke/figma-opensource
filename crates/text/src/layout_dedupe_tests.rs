@@ -2,15 +2,15 @@
 //! (blocks, alternation, pathological alternation), fields the fingerprint skips still split by
 //! equality, and −0.0 merges like `PartialEq` does.
 
-use frameforge_doc::{StyleRun, TextData, TextStyle};
+use lumen_doc::{StyleRun, TextData, TextStyle};
 
 use crate::layout::layout;
 
-fn solid(hex: &str) -> Option<Vec<frameforge_doc::color::Paint>> {
-    Some(vec![frameforge_doc::color::Paint::solid(frameforge_doc::color::Color::from_hex(hex).unwrap())])
+fn solid(hex: &str) -> Option<Vec<lumen_doc::color::Paint>> {
+    Some(vec![lumen_doc::color::Paint::solid(lumen_doc::color::Color::from_hex(hex).unwrap())])
 }
 
-fn style_with(fills: Option<Vec<frameforge_doc::color::Paint>>) -> TextStyle {
+fn style_with(fills: Option<Vec<lumen_doc::color::Paint>>) -> TextStyle {
     TextStyle { fills, ..Default::default() }
 }
 
@@ -59,9 +59,9 @@ fn fields_the_fingerprint_skips_still_split_by_equality() {
 
     // Two gradients hash to the same tag; their stops still split them.
     let grad = |base: &str| {
-        Some(vec![frameforge_doc::color::Paint::gradient(frameforge_doc::color::Gradient::default_for(
-            frameforge_doc::color::GradientKind::Linear,
-            frameforge_doc::color::Color::from_hex(base).unwrap(),
+        Some(vec![lumen_doc::color::Paint::gradient(lumen_doc::color::Gradient::default_for(
+            lumen_doc::color::GradientKind::Linear,
+            lumen_doc::color::Color::from_hex(base).unwrap(),
         ))])
     };
     let t = text_with_runs(vec![(0, 1, style_with(grad("#FF0000"))), (1, 2, style_with(grad("#00FF00")))]);

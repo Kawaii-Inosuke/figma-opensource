@@ -1,9 +1,9 @@
 //! Pattern tiles: drawn once per pattern and scale in an import, their layers counted in the
 //! import's layer budget.
 
-use frameforge_color::{Paint, PaintKind};
-use frameforge_doc::{Document, NodeKind};
-use frameforge_geom::Affine;
+use lumen_color::{Paint, PaintKind};
+use lumen_doc::{Document, NodeKind};
+use lumen_geom::Affine;
 
 use super::{Ctx, MAX_NODES, children, import_svg_with_notes};
 

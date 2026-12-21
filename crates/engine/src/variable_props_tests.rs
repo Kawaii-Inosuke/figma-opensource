@@ -1,7 +1,7 @@
 //! Top-level paint variable props share `variable.bind` behaviour in one transaction (#1000).
 
-use frameforge_color::Color;
-use frameforge_doc::NodeId;
+use lumen_color::Color;
+use lumen_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::{Session, params::id_of};

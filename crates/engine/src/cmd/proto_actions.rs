@@ -10,8 +10,8 @@
 
 use std::collections::BTreeMap;
 
-use frameforge_doc::proto::{Action, ConditionalBlock, Expr, ExprOp, MAX_ACTION_DEPTH, walk};
-use frameforge_doc::{Variable, VariableType, VariableValue, Variables};
+use lumen_doc::proto::{Action, ConditionalBlock, Expr, ExprOp, MAX_ACTION_DEPTH, walk};
+use lumen_doc::{Variable, VariableType, VariableValue, Variables};
 use serde_json::{Value, json};
 
 use super::CommandSpec;
@@ -140,7 +140,7 @@ pub fn placeholder(kind: VariableType) -> VariableValue {
         VariableType::Number => VariableValue::Number(0.0),
         VariableType::String => VariableValue::String(String::new()),
         VariableType::Boolean => VariableValue::Boolean(true),
-        VariableType::Color => VariableValue::Color(frameforge_color::Color::BLACK),
+        VariableType::Color => VariableValue::Color(lumen_color::Color::BLACK),
     }
 }
 

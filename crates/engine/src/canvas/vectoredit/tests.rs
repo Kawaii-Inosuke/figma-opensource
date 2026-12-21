@@ -223,13 +223,13 @@ fn a_handle_and_a_point_are_compared_on_the_page() {
     {
         let node = s.doc_mut().unwrap().get_mut(id).unwrap();
         let mut n = VectorNetwork::default();
-        n.vertices.push(frameforge_doc::Vertex::new(0.0, 0.0));
-        n.vertices.push(frameforge_doc::Vertex::new(5.0, 0.0));
-        let mut seg = frameforge_doc::Segment::line(0, 1);
+        n.vertices.push(lumen_doc::Vertex::new(0.0, 0.0));
+        n.vertices.push(lumen_doc::Vertex::new(5.0, 0.0));
+        let mut seg = lumen_doc::Segment::line(0, 1);
         seg.ta = (0.5, -0.9);
         n.segments.push(seg);
-        node.kind = frameforge_doc::NodeKind::Vector { network: n.into() };
-        node.transform = frameforge_geom::Affine::scale_non_uniform(10.0, 1.0);
+        node.kind = lumen_doc::NodeKind::Vector { network: n.into() };
+        node.transform = lumen_geom::Affine::scale_non_uniform(10.0, 1.0);
     }
     ex(&mut s, "vector.edit.begin", json!({"id": id}));
     ex(&mut s, "vector.edit.select", json!({"vertices": [0]}));
@@ -250,13 +250,13 @@ fn a_handle_on_another_point_is_still_the_handles() {
     {
         let node = s.doc_mut().unwrap().get_mut(id).unwrap();
         let mut n = VectorNetwork::default();
-        n.vertices.push(frameforge_doc::Vertex::new(0.0, 0.0));
-        n.vertices.push(frameforge_doc::Vertex::new(10.0, 0.0));
-        let mut seg = frameforge_doc::Segment::line(0, 1);
+        n.vertices.push(lumen_doc::Vertex::new(0.0, 0.0));
+        n.vertices.push(lumen_doc::Vertex::new(10.0, 0.0));
+        let mut seg = lumen_doc::Segment::line(0, 1);
         seg.ta = (10.0, 0.0);
         n.segments.push(seg);
-        node.kind = frameforge_doc::NodeKind::Vector { network: n.into() };
-        node.transform = frameforge_geom::Affine::IDENTITY;
+        node.kind = lumen_doc::NodeKind::Vector { network: n.into() };
+        node.transform = lumen_geom::Affine::IDENTITY;
     }
     ex(&mut s, "vector.edit.begin", json!({"id": id}));
     ex(&mut s, "vector.edit.select", json!({"vertices": [0]}));
@@ -428,12 +428,12 @@ fn a_rounded_open_loop_shows_no_edge_where_a_segment_joins_its_ends() {
     let edges = |s: &mut Session, radius: f64| {
         let corners = [pt(0.0, 0.0), pt(525.0, 525.0), pt(0.0, 525.0), pt(333.0, 0.0), pt(525.0, 183.0)];
         let mut n = VectorNetwork::from_points(&corners, false);
-        n.segments = [(0, 3), (1, 2), (2, 0), (4, 1), (3, 4)].iter().map(|&(a, b)| frameforge_doc::Segment::line(a, b)).collect();
-        n.regions.push(frameforge_doc::Region { loops: vec![vec![3, 1, 2, 0]], ..Default::default() });
+        n.segments = [(0, 3), (1, 2), (2, 0), (4, 1), (3, 4)].iter().map(|&(a, b)| lumen_doc::Segment::line(a, b)).collect();
+        n.regions.push(lumen_doc::Region { loops: vec![vec![3, 1, 2, 0]], ..Default::default() });
         for v in &mut n.vertices {
             v.radius = radius;
         }
-        s.doc_mut().unwrap().get_mut(id).unwrap().kind = frameforge_doc::NodeKind::Vector { network: n.into() };
+        s.doc_mut().unwrap().get_mut(id).unwrap().kind = lumen_doc::NodeKind::Vector { network: n.into() };
         ex(s, "vector.edit.begin", json!({"id": id}));
         overlay(s.doc().unwrap(), &ve(s)).unwrap().fill_edges
     };
@@ -446,28 +446,28 @@ fn a_rounded_open_loop_shows_no_edge_where_a_segment_joins_its_ends() {
 /// joins the fill's own ends there.
 #[test]
 fn a_smoothed_open_loops_fill_edge_meets_the_fill() {
-    use frameforge_geom::kurbo::PathEl;
+    use lumen_geom::kurbo::PathEl;
     let mut s = Session::new();
     let r = ex(&mut s, "vector.create", json!({"points": [[0, 0], [5, 0]], "closed": false}));
     let id = crate::params::id_of(&r["id"]).unwrap();
     let corners = [pt(0.0, 0.0), pt(200.0, 0.0), pt(200.0, 200.0), pt(0.0, 200.0), pt(0.0, -100.0), pt(0.0, 300.0)];
     let mut n = VectorNetwork::from_points(&corners, false);
-    n.segments = [(0, 1), (1, 2), (2, 3), (0, 4), (3, 5)].iter().map(|&(a, b)| frameforge_doc::Segment::line(a, b)).collect();
-    n.regions.push(frameforge_doc::Region { loops: vec![vec![0, 1, 2]], ..Default::default() });
+    n.segments = [(0, 1), (1, 2), (2, 3), (0, 4), (3, 5)].iter().map(|&(a, b)| lumen_doc::Segment::line(a, b)).collect();
+    n.regions.push(lumen_doc::Region { loops: vec![vec![0, 1, 2]], ..Default::default() });
     // The spurs bound a region too, so the loop's end points take smoothing.
-    n.regions.push(frameforge_doc::Region { loops: vec![vec![3], vec![4]], ..Default::default() });
+    n.regions.push(lumen_doc::Region { loops: vec![vec![3], vec![4]], ..Default::default() });
     for v in &mut n.vertices {
         v.radius = 40.0;
     }
     let node = s.doc_mut().unwrap().get_mut(id).unwrap();
-    node.kind = frameforge_doc::NodeKind::Vector { network: n.into() };
+    node.kind = lumen_doc::NodeKind::Vector { network: n.into() };
     node.corners.smoothing = 0.6;
     ex(&mut s, "vector.edit.begin", json!({"id": id}));
     let doc = s.doc().unwrap();
     let edges = overlay(doc, &ve(&s)).unwrap().fill_edges;
     // The first region's loop comes first (the spurs' own loops follow).
     let [from, to] = edges.first().unwrap_or_else(|| panic!("an edge across the open ends: {edges:?}"));
-    let (path, _) = frameforge_render::node_outline(doc, doc.node(id).unwrap()).unwrap();
+    let (path, _) = lumen_render::node_outline(doc, doc.node(id).unwrap()).unwrap();
     // The open loop's subpath: the first region's, up to its close.
     let els: Vec<PathEl> = path.elements().iter().copied().take_while(|e| !matches!(e, PathEl::ClosePath)).collect();
     let w = doc.world_transform(id);
@@ -800,7 +800,7 @@ fn a_rounded_chamfer_cut_in_the_editor_fills_along_its_arcs() {
         fill_traces_stroke(&s, id, &format!("top first {top_first}"));
         // A region with a fill of its own is drawn through the region path and the planar normaliser.
         if let NodeKind::Vector { network } = &mut s.doc_mut().unwrap().get_mut(id).unwrap().kind {
-            network.regions[0].fills = Some(vec![frameforge_color::Paint::solid(frameforge_color::Color::BLACK)]);
+            network.regions[0].fills = Some(vec![lumen_color::Paint::solid(lumen_color::Color::BLACK)]);
         }
         fill_traces_stroke(&s, id, &format!("top first {top_first}, region fill"));
     }
@@ -865,13 +865,13 @@ fn deleting_the_corner_behind_a_pen_bridge_closes_the_loop_through_the_bridge() 
 /// corner cut off between (50, 0) and (100, 50)): one region with every segment in its loop, and a
 /// fill that keeps off every sharp point and traces the same outline as the stroke.
 fn fill_traces_stroke(s: &Session, id: NodeId, why: &str) {
-    use frameforge_geom::BezPath;
-    use frameforge_geom::kurbo::{ParamCurveArclen, ParamCurveNearest};
+    use lumen_geom::BezPath;
+    use lumen_geom::kurbo::{ParamCurveArclen, ParamCurveNearest};
     let n = net(s, id);
     assert_eq!(n.regions.len(), 1, "{why}: one region, {:?}", n.regions);
     assert_eq!(n.regions[0].loops[0].len(), n.segments.len(), "{why}: every segment in the loop, {:?}", n.regions[0].loops);
     let doc = s.doc().unwrap();
-    let (fill, _) = frameforge_render::node_outline(doc, doc.node(id).unwrap()).unwrap();
+    let (fill, _) = lumen_render::node_outline(doc, doc.node(id).unwrap()).unwrap();
     let stroke = n.stroke_path();
     let keeps_off = |path: &BezPath, p: Point| path.segments().map(|s| s.nearest(p, 1e-9).distance_sq.sqrt()).fold(f64::INFINITY, f64::min);
     let length = |path: &BezPath| path.segments().map(|s| s.arclen(1e-9)).sum::<f64>();

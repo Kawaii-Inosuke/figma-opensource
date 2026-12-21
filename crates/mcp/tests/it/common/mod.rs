@@ -1,6 +1,6 @@
 //! An in-process MCP client: feeds JSON-RPC lines to `Server::handle_line`.
 
-use frameforge_mcp::Server;
+use lumen_mcp::Server;
 use serde_json::{Value, json};
 
 pub struct Client {
@@ -83,5 +83,5 @@ pub fn approx(v: &Value, want: f64) -> bool {
 pub fn png_dims(b64: &str) -> (u32, u32) {
     use base64::Engine as _;
     let bytes = base64::engine::general_purpose::STANDARD.decode(b64).unwrap();
-    frameforge_mcp::png_size(&bytes).unwrap()
+    lumen_mcp::png_size(&bytes).unwrap()
 }

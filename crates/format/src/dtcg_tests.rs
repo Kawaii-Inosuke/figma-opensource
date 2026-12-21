@@ -1,8 +1,8 @@
 //! Reading design tokens written by other tools (#1687): the 2025.10 shapes, inherited types,
 //! aliases, the older string values, and what variables can't hold.
 
-use frameforge_doc::color::{Color, ColorProfile};
-use frameforge_doc::{VariableType, VariableValue, Variables};
+use lumen_doc::color::{Color, ColorProfile};
+use lumen_doc::{VariableType, VariableValue, Variables};
 use serde_json::{Value, json};
 
 use crate::dtcg::{import, is_tokens};
@@ -96,7 +96,7 @@ fn junk_tokens_never_panic() {
         json!({"a": {"$value": "{a}"}}),
         json!({"a": {"$value": "{}"}, "b": {"$value": "{b.c}"}}),
         json!({"a": {"$type": 7, "$value": [1, 2]}, "$extensions": 3}),
-        json!({"a": {"$extensions": {"local.frameforge": {"modes": [1, "", "x", "x"]}}, "t": {"$value": 1}}}),
+        json!({"a": {"$extensions": {"local.lumen": {"modes": [1, "", "x", "x"]}}, "t": {"$value": 1}}}),
         json!({"g": {"$root": {"$value": 1}, "$root2": {"$value": 2}}}),
         deep,
     ] {

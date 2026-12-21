@@ -4,8 +4,8 @@
 //! network link ([`NetRequest::Web`]) and fills the card in. Without the network (the browser
 //! build, headless sessions) the preview fails with a reason and the card stays as it was made.
 
-use frameforge_color::{Color, ImageScaleMode, Paint};
-use frameforge_doc::{AutoLayout, BoardItem, LayoutMode, NodeId, NodeKind, Sizing, TextAlignH};
+use lumen_color::{Color, ImageScaleMode, Paint};
+use lumen_doc::{AutoLayout, BoardItem, LayoutMode, NodeId, NodeKind, Sizing, TextAlignH};
 use serde_json::{Value, json};
 
 use super::code::coord;
@@ -59,7 +59,7 @@ pub(super) fn link_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let parent = parent_of(cmd, s, p)?;
     let (vx, vy) = {
         let ds = s.ds()?;
-        let c = ds.doc.world_transform(parent).inverse() * frameforge_geom::Point::new(ds.view.cx, ds.view.cy);
+        let c = ds.doc.world_transform(parent).inverse() * lumen_geom::Point::new(ds.view.cx, ds.view.cy);
         (c.x, c.y)
     };
     let x = coord(cmd, p, "x", vx - LINK_W / 2.0)?;

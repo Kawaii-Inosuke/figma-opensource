@@ -11,9 +11,9 @@
 
 use std::collections::HashMap;
 
-use frameforge_color::{BlendMode, Color};
-use frameforge_doc::{Blur, Effect, EffectKind, Shadow};
-use frameforge_geom::{Affine, Vec2};
+use lumen_color::{BlendMode, Color};
+use lumen_doc::{Blur, Effect, EffectKind, Shadow};
+use lumen_geom::{Affine, Vec2};
 use usvg::filter::{ColorMatrixKind, CompositeOperator, Input, Kind, MorphologyOperator};
 
 use super::paint::color;

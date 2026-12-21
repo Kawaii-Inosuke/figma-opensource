@@ -1,7 +1,7 @@
 //! Variable width strokes: measuring paths and outlining strokes whose width follows a profile.
 
-use frameforge_doc::{StrokeAlign, StrokeCap, StrokeJoin, StrokeProps, WidthPreset, WidthProfile};
-use frameforge_geom::kurbo::{BezPath, Circle, Point, Rect, Shape};
+use lumen_doc::{StrokeAlign, StrokeCap, StrokeJoin, StrokeProps, WidthPreset, WidthProfile};
+use lumen_geom::kurbo::{BezPath, Circle, Point, Rect, Shape};
 
 use crate::stroke_outline;
 use crate::width::*;

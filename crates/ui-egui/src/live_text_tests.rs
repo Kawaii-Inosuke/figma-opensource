@@ -3,9 +3,9 @@
 //! `collab.peers` reports, and no frames while nothing moves.
 
 use egui::{Color32, Pos2, Shape};
-use frameforge_doc::NodeId;
-use frameforge_engine::frameforge_collab::EditingText;
-use frameforge_engine::live::{Event as LiveEvent, Presence, editing_hint};
+use lumen_doc::NodeId;
+use lumen_engine::lumen_collab::EditingText;
+use lumen_engine::live::{Event as LiveEvent, Presence, editing_hint};
 use serde_json::json;
 
 use crate::canvas::TextOnScreen;

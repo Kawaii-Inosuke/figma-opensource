@@ -2,7 +2,7 @@
 //! shows on a white frame and on the dark canvas alike, as in Figma.
 
 use egui::{Color32, RawInput, Shape, ViewportId, ViewportInfo};
-use frameforge_engine::Session;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::canvas::overlays::PIXEL_GRID;

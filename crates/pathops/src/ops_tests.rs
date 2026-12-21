@@ -1,9 +1,9 @@
 //! Boolean groups whose operands carry their own operations: the fold bottom to top, its
 //! agreement with a uniform operation, and single steps.
 
-use frameforge_doc::BoolOp;
-use frameforge_geom::kurbo::{BezPath, Shape};
-use frameforge_geom::{Point, Rect};
+use lumen_doc::BoolOp;
+use lumen_geom::kurbo::{BezPath, Shape};
+use lumen_geom::{Point, Rect};
 
 use crate::{boolean, boolean_ops, boolean_step, simplify_with_rule};
 
@@ -42,7 +42,7 @@ fn area_eo(p: &BezPath) -> f64 {
 }
 
 fn split(p: &BezPath) -> Vec<BezPath> {
-    use frameforge_geom::kurbo::PathEl;
+    use lumen_geom::kurbo::PathEl;
     let mut out: Vec<BezPath> = Vec::new();
     for el in p.elements() {
         if matches!(el, PathEl::MoveTo(_)) {

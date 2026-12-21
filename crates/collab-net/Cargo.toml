@@ -1,17 +1,17 @@
 [package]
-name = "frameforge-collab-net"
+name = "lumen-collab-net"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Frameforge live sessions over the network: the WebSocket transport, the session host the app embeds, invite links and presence relay (carries frameforge-collab's messages)"
+description = "Lumen live sessions over the network: the WebSocket transport, the session host the app embeds, invite links and presence relay (carries lumen-collab's messages)"
 
 [lints]
 workspace = true
 
 [dependencies]
-frameforge-engine = { workspace = true }
-frameforge-collab = { workspace = true }
-frameforge-doc = { workspace = true }
+lumen-engine = { workspace = true }
+lumen-collab = { workspace = true }
+lumen-doc = { workspace = true }
 log = { workspace = true }
 # `std::time::Instant` natively, the browser's clock in the web build.
 web-time = "1"

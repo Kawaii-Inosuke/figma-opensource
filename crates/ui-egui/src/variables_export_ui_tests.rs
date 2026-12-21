@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use frameforge_engine::Session;
+use lumen_engine::Session;
 use serde_json::{Value, json};
 
 use crate::variables_panel::export_dialog;

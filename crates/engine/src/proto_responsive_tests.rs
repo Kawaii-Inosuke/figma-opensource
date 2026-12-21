@@ -2,8 +2,8 @@
 //! respond), device colours and custom device sizes: the settings through `proto.settings`, saved
 //! in the file, and [`respond`] on a document.
 
-use frameforge_doc::proto::PrototypeSettings;
-use frameforge_doc::{Document, NodeId, NodeKind};
+use lumen_doc::proto::PrototypeSettings;
+use lumen_doc::{Document, NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -117,8 +117,8 @@ fn settings_are_saved_and_old_files_read_as_before() {
     ex(&mut s, "proto.settings", json!({"device": "Android Compact", "color": "Green", "responsive": true}));
     ex(&mut s, "proto.settings", json!({"width": 800, "height": 600}));
     ex(&mut s, "proto.settings", json!({"device": "Android Compact", "color": "Green"}));
-    let bytes = frameforge_format::save_bytes(s.doc().unwrap(), None).unwrap();
-    let (doc, _) = frameforge_format::load_bytes(&bytes).unwrap();
+    let bytes = lumen_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    let (doc, _) = lumen_format::load_bytes(&bytes).unwrap();
     let NodeKind::Page { prototype, .. } = &doc.node(doc.pages[0]).unwrap().kind else { panic!("not a page") };
     assert_eq!(prototype, &settings(&s));
     assert!(prototype.responsive);

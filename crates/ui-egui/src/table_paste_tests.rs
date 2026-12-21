@@ -2,8 +2,8 @@
 //! its top-left at the point); in a design file, or text that isn't a grid of cells, a text layer as
 //! before.
 
-use frameforge_doc::{BoardItem, Document, NodeKind};
-use frameforge_engine::Session;
+use lumen_doc::{BoardItem, Document, NodeKind};
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::{FigApp, NoServices};
@@ -18,7 +18,7 @@ fn app(board: bool) -> FigApp {
     FigApp::new(s, Box::new(NoServices))
 }
 
-fn tables(doc: &Document) -> Vec<frameforge_doc::NodeId> {
+fn tables(doc: &Document) -> Vec<lumen_doc::NodeId> {
     doc.ids().filter(|i| doc.node(*i).is_some_and(|n| n.board == Some(BoardItem::Table))).collect()
 }
 

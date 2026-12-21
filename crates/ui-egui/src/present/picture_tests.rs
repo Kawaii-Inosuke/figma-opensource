@@ -1,7 +1,7 @@
 //! When a frame keeps its texture: an edit that leaves the frame as it was keeps it, and one that
 //! changes what the frame shows, or a container it sits in, does not.
 
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::json;
 
 use super::actions::same_picture;
@@ -12,7 +12,7 @@ fn node(v: &serde_json::Value) -> NodeId {
 
 #[test]
 fn a_frame_draws_the_same_until_what_it_shows_changes() {
-    let mut s = frameforge_engine::Session::new();
+    let mut s = lumen_engine::Session::new();
     let a = node(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap());
     let b = node(&s.execute("frame.create", &json!({"x": 200, "y": 0, "width": 100, "height": 100})).unwrap());
     let before = s.doc().unwrap().clone();
@@ -35,7 +35,7 @@ fn a_frame_draws_the_same_until_what_it_shows_changes() {
 
 #[test]
 fn a_section_that_turns_or_fades_changes_the_frames_in_it() {
-    let mut s = frameforge_engine::Session::new();
+    let mut s = lumen_engine::Session::new();
     let section = node(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 300, "height": 300})).unwrap());
     let inside = node(&s.execute("frame.create", &json!({"x": 20, "y": 20, "width": 100, "height": 100, "parent": section.0})).unwrap());
     let other = node(&s.execute("frame.create", &json!({"x": 400, "y": 0, "width": 100, "height": 100})).unwrap());
@@ -52,7 +52,7 @@ fn a_section_that_turns_or_fades_changes_the_frames_in_it() {
 
 #[test]
 fn a_frame_filled_with_a_pattern_is_drawn_again_when_its_source_changes() {
-    let mut s = frameforge_engine::Session::new();
+    let mut s = lumen_engine::Session::new();
     let tile = node(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap());
     let a = node(&s.execute("frame.create", &json!({"x": 200, "y": 0, "width": 100, "height": 100})).unwrap());
     s.execute("fill.pattern", &json!({"ids": [a.0], "source": tile.0})).unwrap();
@@ -63,12 +63,12 @@ fn a_frame_filled_with_a_pattern_is_drawn_again_when_its_source_changes() {
 
 #[test]
 fn a_frame_that_snaps_to_a_sibling_is_drawn_again_when_the_sibling_moves_away() {
-    let mut s = frameforge_engine::Session::new();
+    let mut s = lumen_engine::Session::new();
     // Its right edge sits on 100.4, where the next frame's left edge does: at scale 1 the edge is
     // rounded to a whole pixel while they meet, and drawn at 100.4 once they don't.
     let a = node(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 100.4, "height": 50})).unwrap());
     let b = node(&s.execute("frame.create", &json!({"x": 100.4, "y": 0, "width": 50, "height": 50})).unwrap());
-    let pixels = |d: &frameforge_doc::Document| frameforge_render::render_node(d, a, 1.0).map(|p| (p.width(), p.height(), p.data().to_vec()));
+    let pixels = |d: &lumen_doc::Document| lumen_render::render_node(d, a, 1.0).map(|p| (p.width(), p.height(), p.data().to_vec()));
     let before = s.doc().unwrap().clone();
     s.execute("node.set", &json!({"id": b.0, "props": {"x": 300}})).unwrap();
     assert_ne!(pixels(&before), pixels(s.doc().unwrap()), "the sibling's move changes how the frame is drawn");
@@ -77,7 +77,7 @@ fn a_frame_that_snaps_to_a_sibling_is_drawn_again_when_the_sibling_moves_away() 
 
 #[test]
 fn a_frame_snaps_to_a_stack_of_neighbours_when_a_far_one_of_them_turns_translucent() {
-    let mut s = frameforge_engine::Session::new();
+    let mut s = lumen_engine::Session::new();
     // A frame whose right edge sits on 100.4, against three frames stacked on that edge. Their
     // left edges merge into one, which the top one alone would not make opaque-only: the bottom
     // one's opacity decides whether the frame's edge rounds outward, and it is too far from the frame to count as a neighbour.
@@ -85,7 +85,7 @@ fn a_frame_snaps_to_a_stack_of_neighbours_when_a_far_one_of_them_turns_transluce
     s.execute("frame.create", &json!({"x": 100.4, "y": 0, "width": 50, "height": 20})).unwrap();
     s.execute("frame.create", &json!({"x": 100.4, "y": 20, "width": 50, "height": 20})).unwrap();
     let low = node(&s.execute("frame.create", &json!({"x": 100.4, "y": 40, "width": 50, "height": 20})).unwrap());
-    let pixels = |d: &frameforge_doc::Document| frameforge_render::render_node(d, a, 1.0).map(|p| (p.width(), p.height(), p.data().to_vec()));
+    let pixels = |d: &lumen_doc::Document| lumen_render::render_node(d, a, 1.0).map(|p| (p.width(), p.height(), p.data().to_vec()));
     let before = s.doc().unwrap().clone();
     s.execute("node.set", &json!({"id": low.0, "props": {"opacity": 0.5}})).unwrap();
     assert_ne!(pixels(&before), pixels(s.doc().unwrap()), "the bottom neighbour's opacity changes how the frame's edge is drawn");
@@ -94,23 +94,23 @@ fn a_frame_snaps_to_a_stack_of_neighbours_when_a_far_one_of_them_turns_transluce
 
 #[test]
 fn a_frame_is_drawn_again_when_an_image_in_the_file_changes_size_under_the_same_key() {
-    let mut s = frameforge_engine::Session::new();
+    let mut s = lumen_engine::Session::new();
     let a = node(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap());
     let mut before = s.doc().unwrap().clone();
-    before.images.insert("pic".into(), frameforge_doc::ImageData::new(std::sync::Arc::new(vec![1, 2, 3]), 10, 10));
+    before.images.insert("pic".into(), lumen_doc::ImageData::new(std::sync::Arc::new(vec![1, 2, 3]), 10, 10));
     let mut after = before.clone();
-    after.images.insert("pic".into(), frameforge_doc::ImageData::new(std::sync::Arc::new(vec![1, 2, 3]), 20, 20));
+    after.images.insert("pic".into(), lumen_doc::ImageData::new(std::sync::Arc::new(vec![1, 2, 3]), 20, 20));
     assert!(same_picture(&before, &before.clone(), a));
     assert!(!same_picture(&before, &after, a), "the image's size changed: the frame is scaled from it differently");
 }
 
 #[test]
 fn a_frame_is_drawn_again_when_an_image_under_the_same_key_gets_other_bytes() {
-    let mut s = frameforge_engine::Session::new();
+    let mut s = lumen_engine::Session::new();
     let a = node(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap());
     let mut before = s.doc().unwrap().clone();
-    before.images.insert("pic".into(), frameforge_doc::ImageData::new(std::sync::Arc::new(vec![1, 2, 3]), 10, 10));
+    before.images.insert("pic".into(), lumen_doc::ImageData::new(std::sync::Arc::new(vec![1, 2, 3]), 10, 10));
     let mut after = before.clone();
-    after.images.insert("pic".into(), frameforge_doc::ImageData::new(std::sync::Arc::new(vec![9, 9, 9]), 10, 10));
+    after.images.insert("pic".into(), lumen_doc::ImageData::new(std::sync::Arc::new(vec![9, 9, 9]), 10, 10));
     assert!(!same_picture(&before, &after, a), "the image's bytes changed under the same key and size");
 }

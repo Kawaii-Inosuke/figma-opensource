@@ -2,8 +2,8 @@
 //! go becomes the clean shape it roughly is: a straight line, an arrow, a rectangle or an ellipse.
 //! The shape stays ink, so it erases, lassos, recolours and resizes like any other stroke.
 
-use frameforge_geom::kurbo::{Ellipse, PathEl};
-use frameforge_geom::{BezPath, Point, Rect, Shape, Vec2};
+use lumen_geom::kurbo::{Ellipse, PathEl};
+use lumen_geom::{BezPath, Point, Rect, Shape, Vec2};
 
 /// How long (milliseconds) the pointer rests before a stroke turns into a shape.
 pub(crate) const HOLD_MS: u64 = 500;
@@ -218,7 +218,7 @@ fn shoelace(points: &[Point]) -> f64 {
 /// after the first starts among them (an arrow's head is a piece apart from its shaft).
 pub(crate) fn preview_points(path: &BezPath) -> (Vec<[f64; 2]>, Vec<usize>) {
     let (mut out, mut breaks) = (Vec::new(), Vec::new());
-    frameforge_geom::kurbo::flatten(path.iter(), 0.25, |el| match el {
+    lumen_geom::kurbo::flatten(path.iter(), 0.25, |el| match el {
         PathEl::MoveTo(p) => {
             if !out.is_empty() {
                 breaks.push(out.len());

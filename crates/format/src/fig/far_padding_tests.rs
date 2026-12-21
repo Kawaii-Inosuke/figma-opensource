@@ -2,7 +2,7 @@
 //! that side is 0: such a layer imports with no padding there, not its left / top one (#2914). A
 //! file whose schema predates those fields keeps one padding for both ends of an axis.
 
-use frameforge_doc::{Document, Node};
+use lumen_doc::{Document, Node};
 
 use super::kiwi::{Kv, Schema};
 use super::tests::{arr, at, canvas, e, f, g, node, o, s, xy};

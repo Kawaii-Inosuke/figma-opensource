@@ -1,12 +1,12 @@
-//! Write Frameforge plugins in Rust.
+//! Write Lumen plugins in Rust.
 //!
 //! A plugin is a `cdylib` built for `wasm32-unknown-unknown`. It gets the command the user picked
-//! with its parameters and the selection, and acts on the document by calling Frameforge commands
-//! (the ids `frameforge-cli commands` lists) with JSON parameters. Everything one run does is one
+//! with its parameters and the selection, and acts on the document by calling Lumen commands
+//! (the ids `lumen-cli commands` lists) with JSON parameters. Everything one run does is one
 //! undo step; when the run returns an error (or panics), the document is put back.
 //!
 //! ```ignore
-//! use frameforge_plugin_sdk::{Input, Result, Value, call, entry, json};
+//! use lumen_plugin_sdk::{Input, Result, Value, call, entry, json};
 //!
 //! fn run(input: Input) -> Result<Value> {
 //!     for id in &input.selection {
@@ -18,7 +18,7 @@
 //! entry!(run);
 //! ```
 //!
-//! A plugin can also show a panel ([`show_ui`]): Frameforge draws its controls and calls the plugin
+//! A plugin can also show a panel ([`show_ui`]): Lumen draws its controls and calls the plugin
 //! again for each button press or changed value, with [`Input::event`] set. The module stays
 //! loaded while the panel is open, so statics keep their values between those calls. Settings
 //! ([`setting`], [`set_setting`]) last from one run to the next.
@@ -99,7 +99,7 @@ pub struct Event {
 }
 
 impl Input {
-    /// Parse the input JSON Frameforge hands to the plugin.
+    /// Parse the input JSON Lumen hands to the plugin.
     pub fn parse(text: &str) -> Result<Input> {
         let v: Value = serde_json::from_str(text).map_err(|e| format!("input: {e}"))?;
         Ok(Input {
@@ -146,7 +146,7 @@ fn ids(v: Option<&Value>) -> Vec<u64> {
     v.and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_u64).collect()).unwrap_or_default()
 }
 
-/// Run Frameforge command `command` with `params`: its result, or why it was refused or failed.
+/// Run Lumen command `command` with `params`: its result, or why it was refused or failed.
 pub fn call(command: &str, params: &Value) -> Result<Value> {
     let params = serde_json::to_string(params).map_err(|e| e.to_string())?;
     let status = host::call(command.as_bytes(), params.as_bytes());
@@ -164,7 +164,7 @@ pub fn selection() -> Vec<u64> {
     ids(serde_json::from_slice::<Value>(&reply).ok().as_ref())
 }
 
-/// A line for the run's log (returned with the result, and in Frameforge's log).
+/// A line for the run's log (returned with the result, and in Lumen's log).
 pub fn log(line: &str) {
     host::log(line.as_bytes());
 }
@@ -213,7 +213,7 @@ pub fn delete_setting(key: &str) {
     host::setting_delete(key.as_bytes());
 }
 
-/// Offer a file to save: a suggested file `name`, its MIME type and the bytes. Frameforge asks the
+/// Offer a file to save: a suggested file `name`, its MIME type and the bytes. Lumen asks the
 /// user where it goes (a download in the browser) once the run succeeds; the plugin never learns
 /// a path. Needs `"api": 4` and `permissions.saveFile` in the manifest. A refusal (no permission,
 /// a bad name, too much data, a second file in one run) is an error.
@@ -222,7 +222,7 @@ pub fn save_file(name: &str, mime: &str, data: &[u8]) -> Result<()> {
 }
 
 /// Read `url` with `method` (`GET` or `HEAD`): `{status, url, contentType, location?, body |
-/// bodyBase64}` (`body` when it's text). Frameforge makes the request; redirects aren't followed
+/// bodyBase64}` (`body` when it's text). Lumen makes the request; redirects aren't followed
 /// (`location` says where to). Needs `"api": 9` and the address's host and method in
 /// `permissions.network`. A refusal (another host or method, not HTTPS, too many requests in one
 /// run, a confined session) or a failure (unreachable, over 4 MB) is an error.
@@ -236,7 +236,7 @@ pub fn http_request(method: &str, url: &str) -> Result<Value> {
     serde_json::from_str(&reply).map_err(|e| e.to_string())
 }
 
-/// The body of `frameforge_run` (use [`entry!`]): read the input, run `f`, hand back its output.
+/// The body of `lumen_run` (use [`entry!`]): read the input, run `f`, hand back its output.
 pub fn run_plugin(input_len: i32, f: fn(Input) -> Result<Value>) -> i32 {
     let input = host::reply();
     let input = input.get(..usize::try_from(input_len).unwrap_or(0)).unwrap_or(&input);
@@ -258,13 +258,13 @@ pub fn run_plugin(input_len: i32, f: fn(Input) -> Result<Value>) -> i32 {
 macro_rules! entry {
     ($f:path) => {
         #[unsafe(no_mangle)]
-        pub extern "C" fn frameforge_run(input_len: i32) -> i32 {
+        pub extern "C" fn lumen_run(input_len: i32) -> i32 {
             $crate::run_plugin(input_len, $f)
         }
     };
 }
 
-/// The host functions Frameforge provides (module `frameforge`).
+/// The host functions Lumen provides (module `lumen`).
 #[cfg(target_arch = "wasm32")]
 #[allow(unsafe_code)]
 mod host {
@@ -272,7 +272,7 @@ mod host {
     use alloc::vec::Vec;
 
     mod sys {
-        #[link(wasm_import_module = "frameforge")]
+        #[link(wasm_import_module = "lumen")]
         unsafe extern "C" {
             pub fn call(cmd: *const u8, cmd_len: usize, params: *const u8, params_len: usize) -> i32;
             pub fn selection() -> i32;
@@ -354,7 +354,7 @@ mod host {
         0
     }
     pub fn reply() -> Vec<u8> {
-        b"not running inside Frameforge".to_vec()
+        b"not running inside Lumen".to_vec()
     }
     pub fn log(_s: &[u8]) {}
     pub fn notify(_s: &[u8]) {}

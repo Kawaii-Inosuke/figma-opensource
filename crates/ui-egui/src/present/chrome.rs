@@ -72,7 +72,7 @@ pub fn show(app: &mut FigApp, ui: &mut Ui) {
     }
     // Cmd/Ctrl+L copies a link to the prototype from the frame on screen.
     if !typing && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::L)) {
-        app.clipboard_set_text(&frameforge_engine::cmd::proto::present_link(pres.current));
+        app.clipboard_set_text(&lumen_engine::cmd::proto::present_link(pres.current));
         app.toast(tr("Link copied"));
     }
     if pres.view.inspect {
@@ -292,7 +292,7 @@ fn poll_pads(app: &mut FigApp, p: &mut Presenter, ctx: &egui::Context) {
     let down = held & !p.pads_held;
     p.pads_held = held;
     // Each press once, in layout order.
-    let pressed = (0..u32::BITS as usize).filter(|i| down & (1 << i) != 0).filter_map(frameforge_doc::proto::gamepad_button);
+    let pressed = (0..u32::BITS as usize).filter(|i| down & (1 << i) != 0).filter_map(lumen_doc::proto::gamepad_button);
     p.pads.extend(pressed.map(str::to_string));
     crate::repaint_in(ctx, PAD_POLL_SECS);
 }
@@ -332,7 +332,7 @@ fn open_link(app: &mut FigApp, url: &str, new_tab: bool) {
 }
 
 /// Whether `url` is an `http` or `https` link (of the openable URLs, the others are `mailto:`;
-/// [`frameforge_engine::doc_urls`]).
+/// [`lumen_engine::doc_urls`]).
 fn goes_to_a_website(url: &str) -> bool {
     url.trim().split_once(':').is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https"))
 }
@@ -391,7 +391,7 @@ fn inspect_panel(app: &mut FigApp, ui: &mut Ui, pres: &Presenter) {
             return;
         };
         widgets::section_header(ui, &name, &[], false);
-        for section in frameforge_engine::devinspect::properties(doc, id) {
+        for section in lumen_engine::devinspect::properties(doc, id) {
             crate::right::inspect_section(app, ui, &section);
         }
     });
@@ -430,12 +430,12 @@ pub struct Pane {
 }
 
 /// The top-level frame of the editor's first selected layer.
-fn selected_frame(ds: &frameforge_engine::DocState) -> Option<NodeId> {
+fn selected_frame(ds: &lumen_engine::DocState) -> Option<NodeId> {
     ds.selection.first().and_then(|i| ds.doc.top_level_frame(*i))
 }
 
 impl Pane {
-    pub fn new(start: NodeId, session: &frameforge_engine::Session) -> Self {
+    pub fn new(start: NodeId, session: &lumen_engine::Session) -> Self {
         let (doc_uid, selected) = session.ds().map(|ds| (ds.uid, selected_frame(ds))).unwrap_or((0, None));
         Pane { player: Presenter::new(start), doc_uid, selected, window: false, toast: None }
     }
@@ -614,10 +614,10 @@ pub fn show_pane(app: &mut FigApp, ctx: &egui::Context) {
             });
     }
     if let Some(shown) = copy_link {
-        app.clipboard_set_text(&frameforge_engine::cmd::proto::present_link(shown));
+        app.clipboard_set_text(&lumen_engine::cmd::proto::present_link(shown));
         if windowed {
             // Shown in the preview's window; the notices keep it, as they keep every toast.
-            app.ui.notices.push(tr("Link copied"), frameforge_engine::cmd::comment::now_secs());
+            app.ui.notices.push(tr("Link copied"), lumen_engine::cmd::comment::now_secs());
         } else {
             app.toast(tr("Link copied"));
         }

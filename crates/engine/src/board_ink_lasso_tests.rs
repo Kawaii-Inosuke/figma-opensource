@@ -1,7 +1,7 @@
 //! The lasso for ink (#2641): a loop drawn around marker and highlighter strokes selects them (and
 //! only them), Shift adds to the selection, and the Move tool takes over so they move together.
 
-use frameforge_doc::{BoardItem, NodeId};
+use lumen_doc::{BoardItem, NodeId};
 use serde_json::json;
 
 use crate::Session;

@@ -4,7 +4,7 @@
 
 use base64::Engine as _;
 use egui::Pos2;
-use frameforge_engine::Session;
+use lumen_engine::Session;
 use serde_json::{Value, json};
 
 use crate::LeftTab;

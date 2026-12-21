@@ -2,8 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_doc::{Document, Effect, ExportSetting, ImageData, LayoutGrid, Node, NodeId, NodeKind};
-use frameforge_geom::{Affine, Point};
+use lumen_doc::{Document, Effect, ExportSetting, ImageData, LayoutGrid, Node, NodeId, NodeKind};
+use lumen_geom::{Affine, Point};
 use serde_json::{Map, Value, json};
 
 use super::{CommandSpec, ok};
@@ -702,13 +702,13 @@ impl Duplicated {
             .sources
             .iter()
             .zip(&self.copies)
-            .any(|(s, c)| frameforge_geom::is_flipped(doc.world_transform(*s)) != frameforge_geom::is_flipped(doc.world_transform(*c)));
+            .any(|(s, c)| lumen_geom::is_flipped(doc.world_transform(*s)) != lumen_geom::is_flipped(doc.world_transform(*c)));
         let turns: Vec<f64> = self
             .sources
             .iter()
             .zip(&self.copies)
             .map(|(s, c)| {
-                let d = frameforge_geom::rotation_degrees(doc.world_transform(*c)) - frameforge_geom::rotation_degrees(doc.world_transform(*s));
+                let d = lumen_geom::rotation_degrees(doc.world_transform(*c)) - lumen_geom::rotation_degrees(doc.world_transform(*s));
                 let d = d.rem_euclid(360.0);
                 if d > 180.0 { d - 360.0 } else { d }
             })
@@ -758,7 +758,7 @@ impl Duplicated {
             let together: Vec<(f64, f64)> = pairs
                 .iter()
                 .map(|(ps, pc)| {
-                    let q = frameforge_geom::translation(frameforge_geom::rotate_about(Affine::translate(ps.to_vec2()), c, angle));
+                    let q = lumen_geom::translation(lumen_geom::rotate_about(Affine::translate(ps.to_vec2()), c, angle));
                     (pc.x - q.x, pc.y - q.y)
                 })
                 .collect();
@@ -818,7 +818,7 @@ fn duplicate_as(cmd: &str, s: &mut Session, p: &Value, as_instances: bool) -> Re
     let roots_now = z_sorted(&ds.doc, &roots(&ds.doc, &ids));
     let repeat = ds.last_duplicate.as_ref().filter(|d| !explicit && d.is_selection(&roots_now)).and_then(|d| d.step(&ds.doc));
     // The step is rigid, so its move turns with it: a move and a turn repeat round a ring (#2862).
-    let repeat_move = repeat.map(|st| frameforge_geom::rotate_about(Affine::IDENTITY, Point::ORIGIN, st.angle) * Point::new(st.dx, st.dy));
+    let repeat_move = repeat.map(|st| lumen_geom::rotate_about(Affine::IDENTITY, Point::ORIGIN, st.angle) * Point::new(st.dx, st.dy));
     let doc = s.doc_mut()?;
     let ids = roots_now;
     let mut out = Vec::new();

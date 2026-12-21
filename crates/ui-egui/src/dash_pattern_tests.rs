@@ -3,8 +3,8 @@
 //! imported `[4, 2, 1, 2]` stays whole.
 
 use egui::{Event, Id, Key, Modifiers};
-use frameforge_doc::{NodeId, StrokeCap};
-use frameforge_engine::Session;
+use lumen_doc::{NodeId, StrokeCap};
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::export_preview_tests::{click, labelled};

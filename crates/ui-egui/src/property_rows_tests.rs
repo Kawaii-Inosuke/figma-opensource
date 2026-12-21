@@ -6,8 +6,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2};
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::Services;
@@ -156,7 +156,7 @@ fn an_effect_row_copies_and_pastes_its_effect() {
     click_row(&mut u, "Layer blur");
     assert_eq!(u.app.ui.property_row.as_ref().map(|h| (h.kind, h.index)), Some((PropertyKind::Effect, 0)));
     copy(&mut u);
-    assert_eq!(clip.borrow().as_deref(), Some("frameforge://clipboard/effect"), "an effect has no text: a marker of our copy");
+    assert_eq!(clip.borrow().as_deref(), Some("lumen://clipboard/effect"), "an effect has no text: a marker of our copy");
     select(&mut u, b);
     paste(&mut u, &clip);
     let doc = u.app.session.doc().unwrap();

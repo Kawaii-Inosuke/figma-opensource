@@ -25,11 +25,11 @@ use craft_svg::write::{SVG_NS, SvgWriter, Tag};
 #[cfg(test)]
 use craft_xml::esc_attr as esc;
 use craft_xml::is_xml_char as xml_char;
-use frameforge_color::{Color, GradientKind, Paint, PaintKind};
-use frameforge_doc::{Document, EffectKind, Node, NodeId, NodeKind, SPREAD_MITER_LIMIT, Shadow};
-use frameforge_geom::{Affine, BezPath, Rect};
-use frameforge_render::shadow::Outline;
-use frameforge_render::{Alone, ExportDepthError, MAX_EXPORT_DEPTH, Pixmap, View, backdrop, check_export_depth};
+use lumen_color::{Color, GradientKind, Paint, PaintKind};
+use lumen_doc::{Document, EffectKind, Node, NodeId, NodeKind, SPREAD_MITER_LIMIT, Shadow};
+use lumen_geom::{Affine, BezPath, Rect};
+use lumen_render::shadow::Outline;
+use lumen_render::{Alone, ExportDepthError, MAX_EXPORT_DEPTH, Pixmap, View, backdrop, check_export_depth};
 
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub enum SvgError {
@@ -70,7 +70,7 @@ struct NodePaint<'a> {
     paint_clip: Option<String>,
     kid_clip: Option<String>,
     inherited: Option<String>,
-    outline: Option<(BezPath, frameforge_render::FillRule)>,
+    outline: Option<(BezPath, lumen_render::FillRule)>,
     grains: String,
     size: (f64, f64),
 }
@@ -124,17 +124,17 @@ struct DashPiece {
 
 /// A stroke's path as `d` values, each with its dash attributes. A dashed one takes a `<path>` for
 /// each subpath, as each fits the pattern to its own length (see
-/// [`frameforge_pathops::width::line_dashes`]), so a viewer draws what the canvas does.
-fn dashed_pieces(path: BezPath, k: &frameforge_doc::StrokeProps) -> Vec<DashPiece> {
+/// [`lumen_pathops::width::line_dashes`]), so a viewer draws what the canvas does.
+fn dashed_pieces(path: BezPath, k: &lumen_doc::StrokeProps) -> Vec<DashPiece> {
     let list = |v: &[f64]| v.iter().map(|d| num(*d)).collect::<Vec<_>>().join(" ");
-    let Some(pattern) = frameforge_pathops::width::dash_pattern(k) else {
+    let Some(pattern) = lumen_pathops::width::dash_pattern(k) else {
         return vec![DashPiece { d: path_d(&path), dasharray: None, dashoffset: None }];
     };
     let piece = |sub: BezPath| {
-        let (dashes, offset) = frameforge_pathops::width::subpath_dashes(&sub, &pattern);
+        let (dashes, offset) = lumen_pathops::width::subpath_dashes(&sub, &pattern);
         DashPiece { d: path_d(&sub), dasharray: Some(list(&dashes)), dashoffset: (offset > 0.0).then(|| num(offset)) }
     };
-    frameforge_geom::split_subpaths(&path).into_iter().map(piece).collect()
+    lumen_geom::split_subpaths(&path).into_iter().map(piece).collect()
 }
 
 /// A matrix scale/shear coefficient to 6 significant digits (unlike [`num`], small values survive).
@@ -170,8 +170,8 @@ fn raster_view(b: Rect, k: f64) -> Option<View> {
 }
 
 /// CSS `mix-blend-mode` value for a blend mode other than normal (else `None`).
-fn blend_css(b: frameforge_color::BlendMode) -> Option<&'static str> {
-    if matches!(b, frameforge_color::BlendMode::Normal | frameforge_color::BlendMode::PassThrough) { None } else { Some(b.css()) }
+fn blend_css(b: lumen_color::BlendMode) -> Option<&'static str> {
+    if matches!(b, lumen_color::BlendMode::Normal | lumen_color::BlendMode::PassThrough) { None } else { Some(b.css()) }
 }
 
 fn hex(c: Color) -> String {
@@ -273,7 +273,7 @@ impl W<'_> {
                         let png;
                         let (mime, bytes) = match sniff_mime(&raw) {
                             "application/octet-stream" => {
-                                png = frameforge_render::images::decode(&raw).and_then(|p| frameforge_render::encode_png(&p).ok())?;
+                                png = lumen_render::images::decode(&raw).and_then(|p| lumen_render::encode_png(&p).ok())?;
                                 ("image/png", png.as_slice())
                             }
                             m => (m, raw.as_slice()),
@@ -290,9 +290,9 @@ impl W<'_> {
                         iid
                     }
                 };
-                let t = frameforge_render::paint::image_transform(img, f64::from(data.width), f64::from(data.height), w, h);
+                let t = lumen_render::paint::image_transform(img, f64::from(data.width), f64::from(data.height), w, h);
                 let m = Affine::new([f64::from(t.sx), f64::from(t.ky), f64::from(t.kx), f64::from(t.sy), f64::from(t.tx), f64::from(t.ty)]);
-                let (pw, ph) = if img.scale_mode == frameforge_color::ImageScaleMode::Tile {
+                let (pw, ph) = if img.scale_mode == lumen_color::ImageScaleMode::Tile {
                     (f64::from(data.width), f64::from(data.height))
                 } else {
                     (f64::from(data.width) * 4.0, f64::from(data.height) * 4.0)
@@ -329,12 +329,12 @@ impl W<'_> {
 
     /// One cell of pattern `pt` on a `w`×`h` box: the source's vectors at each tile, or (a source
     /// with effects, which draw as page-placed images) an image of the cell.
-    fn pattern_tiles(&mut self, pt: &frameforge_color::PatternPaint, w: f64, h: f64) -> Option<(String, frameforge_color::PatternCell)> {
+    fn pattern_tiles(&mut self, pt: &lumen_color::PatternPaint, w: f64, h: f64) -> Option<(String, lumen_color::PatternCell)> {
         let doc = self.doc;
         let src = doc.node(NodeId(pt.source)).filter(|n| !n.is_page())?;
         if doc.subtree(src.id).iter().filter_map(|i| doc.node(*i)).any(|n| n.effects.iter().any(|e| e.visible)) {
-            let (pix, cell, _) = frameforge_render::pattern::cell_pixmap(doc, pt, w, h, RASTER_SCALE, 0.0)?;
-            let b64 = base64::engine::general_purpose::STANDARD.encode(frameforge_render::encode_png(&pix).ok()?);
+            let (pix, cell, _) = lumen_render::pattern::cell_pixmap(doc, pt, w, h, RASTER_SCALE, 0.0)?;
+            let b64 = base64::engine::general_purpose::STANDARD.encode(lumen_render::encode_png(&pix).ok()?);
             let mut img = SvgWriter::fragment();
             img.tag("image")
                 .attr("width", num(cell.size.0))
@@ -348,8 +348,8 @@ impl W<'_> {
         let unrotated = src.transform.inverse();
         let page_body = std::mem::take(&mut self.body);
         // The source is one level below the layer it fills.
-        let depth = frameforge_render::layer_depth() + 1;
-        let _ = frameforge_render::pattern::nested(|| {
+        let depth = lumen_render::layer_depth() + 1;
+        let _ = lumen_render::pattern::nested(|| {
             for (tx, ty) in &cell.tiles {
                 self.node(src.id, Affine::translate((*tx, *ty)) * Affine::scale(cell.scale) * unrotated, depth);
             }
@@ -362,7 +362,7 @@ impl W<'_> {
     /// [`W::drop_shadows`]) and layer blurs, as the canvas draws them: the blurs one after another,
     /// the shadows cast from and cut out by the layer they leave.
     fn filter_for(&mut self, n: &Node, exact: bool, xf: Affine) -> Option<String> {
-        let fx: Vec<&frameforge_doc::Effect> = n
+        let fx: Vec<&lumen_doc::Effect> = n
             .effects
             .iter()
             .filter(|e| e.visible)
@@ -376,11 +376,11 @@ impl W<'_> {
         // The region holds everything the layer and its effects paint (a fixed share of the
         // layer's box cuts off shadows and blurs that reach further).
         let k = xf.determinant().abs().sqrt();
-        let m = frameforge_render::draw::effect_margin(n) * if k.is_finite() { k } else { 1.0 };
+        let m = lumen_render::draw::effect_margin(n) * if k.is_finite() { k } else { 1.0 };
         let region = self
             .doc
             .world_render_bounds(n.id)
-            .map(|b| frameforge_geom::transform_rect_bbox(xf * self.doc.world_transform(n.id).inverse(), b).inflate(m, m))
+            .map(|b| lumen_geom::transform_rect_bbox(xf * self.doc.world_transform(n.id).inverse(), b).inflate(m, m))
             .filter(|r| [r.x0, r.y0, r.x1, r.y1].iter().all(|v| v.is_finite()));
         let filter_tag = self.defs.tag("filter").attr("id", &fid);
         match region {
@@ -484,7 +484,7 @@ impl W<'_> {
     fn node(&mut self, id: NodeId, xf: Affine, depth: usize) {
         // What the renderer draws for this layer (images of its effects, pattern cells) and its
         // pattern sources go on from its depth: one cap for the whole export (#1082).
-        frameforge_render::at_layer_depth(depth, || self.layer(id, xf, depth));
+        lumen_render::at_layer_depth(depth, || self.layer(id, xf, depth));
     }
 
     fn open_clip(&mut self, clip: Option<&str>) {
@@ -522,7 +522,7 @@ impl W<'_> {
             .or_else(|| (!grains.is_empty() || n.isolates_children()).then(|| "isolation:isolate".to_string()));
         let inherited = self.clip.clone();
         let spreads = n.effects.iter().any(|e| e.visible && matches!(&e.kind, EffectKind::DropShadow(s) if s.spread != 0.0));
-        let sil = if spreads { frameforge_render::shadow::silhouette(self.doc, n) } else { None };
+        let sil = if spreads { lumen_render::shadow::silhouette(self.doc, n) } else { None };
         if let Some(sil) = &sil {
             self.drop_shadows(n, sil, xf, inherited.as_deref());
         }
@@ -546,7 +546,7 @@ impl W<'_> {
         let (w, h) = (n.width, n.height);
         let outline = match &n.kind {
             NodeKind::Group | NodeKind::Page { .. } => None,
-            _ => frameforge_render::node_outline(self.doc, n),
+            _ => lumen_render::node_outline(self.doc, n),
         };
         self.render_node(NodePaint { node: n, xf, depth, paint_clip, kid_clip, inherited, outline, grains, size: (w, h) });
         self.body.close();
@@ -554,7 +554,7 @@ impl W<'_> {
 
     fn render_node(&mut self, paint: NodePaint<'_>) {
         let NodePaint { node: n, xf, depth, paint_clip, kid_clip, inherited, outline, grains, size: (w, h) } = paint;
-        let closed = frameforge_doc::geometry::is_closed(n) || matches!(n.kind, NodeKind::BooleanOp { .. } | NodeKind::Text(_));
+        let closed = lumen_doc::geometry::is_closed(n) || matches!(n.kind, NodeKind::BooleanOp { .. } | NodeKind::Text(_));
         let live_text = if self.opts.outline_text { None } else { self.text_element(n, xf) };
         let run_paths = if live_text.is_none() { text_run_paths(n) } else { None };
         if let Some(t) = &live_text {
@@ -576,11 +576,11 @@ impl W<'_> {
             if let NodeKind::Vector { network } = &n.kind
                 && network.regions.iter().any(|r| r.fills.is_some() || r.paint_space.is_some())
             {
-                let drawn = frameforge_doc::geometry::drawn_network(network, n.corners.smoothing);
+                let drawn = lumen_doc::geometry::drawn_network(network, n.corners.smoothing);
                 let net = drawn.as_ref();
                 for (i, region) in net.regions.iter().enumerate() {
                     let paints = region.fills.as_deref().unwrap_or(&n.fills);
-                    let fr = (region.winding == frameforge_doc::WindingRule::EvenOdd).then_some("evenodd");
+                    let fr = (region.winding == lumen_doc::WindingRule::EvenOdd).then_some("evenodd");
                     if let Some(mut region_path) = net.region_path(i) {
                         let (pw, ph, frame) = region.paint_frame(w, h);
                         region_path.apply_affine(frame.inverse());
@@ -596,7 +596,7 @@ impl W<'_> {
                     }
                 }
             } else {
-                let fr = (*rule == frameforge_render::FillRule::EvenOdd).then_some("evenodd");
+                let fr = (*rule == lumen_render::FillRule::EvenOdd).then_some("evenodd");
                 for p in &n.fills {
                     if let Some(a) = self.paint_attr(p, w, h) {
                         self.open_clip(paint_clip.as_deref());
@@ -624,7 +624,7 @@ impl W<'_> {
     }
 
     /// `n`'s strokes, if it has any.
-    fn stroke(&mut self, n: &Node, xf: Affine, outline: Option<&(BezPath, frameforge_render::FillRule)>, closed: bool, paint_clip: Option<&str>) {
+    fn stroke(&mut self, n: &Node, xf: Affine, outline: Option<&(BezPath, lumen_render::FillRule)>, closed: bool, paint_clip: Option<&str>) {
         if n.has_visible_stroke()
             && let Some(simple) = self.opts.simplify_stroke.then(|| self.simple_stroke(n, xf)).flatten()
         {
@@ -642,7 +642,7 @@ impl W<'_> {
         n: &Node,
         xf: Affine,
         depth: usize,
-        outline: Option<&(BezPath, frameforge_render::FillRule)>,
+        outline: Option<&(BezPath, lumen_render::FillRule)>,
         mut kid_clip: Option<String>,
         inherited: Option<String>,
     ) {
@@ -687,11 +687,11 @@ impl W<'_> {
     }
 
     /// Opens the `<g>` that the mask layer `c` clips or masks the layers after it with.
-    fn open_mask(&mut self, c: NodeId, kind: frameforge_doc::MaskType, xf: Affine, depth: usize) {
-        if kind == frameforge_doc::MaskType::Vector {
+    fn open_mask(&mut self, c: NodeId, kind: lumen_doc::MaskType, xf: Affine, depth: usize) {
+        if kind == lumen_doc::MaskType::Vector {
             // A vector mask is a clip path: its outline.
             let cid = self.id("clip");
-            let outline = self.doc.node(c).and_then(|mn| Some((xf * mn.transform, frameforge_render::subtree_outline(self.doc, mn, depth + 1)?)));
+            let outline = self.doc.node(c).and_then(|mn| Some((xf * mn.transform, lumen_render::subtree_outline(self.doc, mn, depth + 1)?)));
             self.defs.tag("clipPath").attr("id", &cid).open();
             match &outline {
                 Some((mxf, (mp, rule))) => {
@@ -699,7 +699,7 @@ impl W<'_> {
                         .tag("path")
                         .attr("transform", matrix(*mxf))
                         .attr("d", path_d(mp))
-                        .attr_opt("clip-rule", (*rule == frameforge_render::FillRule::EvenOdd).then_some("evenodd"))
+                        .attr_opt("clip-rule", (*rule == lumen_render::FillRule::EvenOdd).then_some("evenodd"))
                         .empty();
                 }
                 None => self.defs.tag("path").attr("d", "").empty(),
@@ -720,7 +720,7 @@ impl W<'_> {
                 .tag("mask")
                 .attr("id", &mid)
                 .attr("maskUnits", "userSpaceOnUse")
-                .attr_opt("style", (kind == frameforge_doc::MaskType::Alpha).then_some("mask-type:alpha"))
+                .attr_opt("style", (kind == lumen_doc::MaskType::Alpha).then_some("mask-type:alpha"))
                 .open();
             self.defs.raw(&mask_body);
             self.defs.close();
@@ -729,14 +729,14 @@ impl W<'_> {
     }
 
     /// The visible strokes of `n` as filled outline paths.
-    fn stroke_paths(&mut self, n: &Node, xf: Affine, outline: Option<&(BezPath, frameforge_render::FillRule)>, closed: bool, paint_clip: Option<&str>) {
+    fn stroke_paths(&mut self, n: &Node, xf: Affine, outline: Option<&(BezPath, lumen_render::FillRule)>, closed: bool, paint_clip: Option<&str>) {
         let geom = match &n.kind {
             NodeKind::BooleanOp { .. } | NodeKind::Text(_) => outline.map(|(p, _)| p.clone()),
-            _ => frameforge_doc::geometry::stroke_geometry(n),
+            _ => lumen_doc::geometry::stroke_geometry(n),
         };
         if let Some(g) = geom {
-            let area = frameforge_render::draw::stroke_area(n, &g, closed);
-            let even = n.stroke.sides.is_some() || (n.stroke.dashes.is_empty() && closed && n.stroke.align != frameforge_doc::StrokeAlign::Center);
+            let area = lumen_render::draw::stroke_area(n, &g, closed);
+            let even = n.stroke.sides.is_some() || (n.stroke.dashes.is_empty() && closed && n.stroke.align != lumen_doc::StrokeAlign::Center);
             let fr = even.then_some("evenodd");
             for p in &n.strokes {
                 if let Some(a) = self.paint_attr(p, n.width, n.height) {
@@ -780,7 +780,7 @@ impl W<'_> {
         let chars: Vec<char> = t.characters.chars().collect();
         let mut spans = SvgWriter::fragment();
         let mut gxf = xf;
-        if let Some((layout, dy)) = frameforge_text::layout_node(n) {
+        if let Some((layout, dy)) = lumen_text::layout_node(n) {
             gxf = xf * Affine::translate((0.0, dy));
             for line in &layout.lines {
                 let glyphs = layout.glyphs.get(line.glyph_start..line.glyph_end).unwrap_or(&[]);
@@ -832,8 +832,8 @@ impl W<'_> {
             spans.tag("tspan").attr("x", "0").attr("y", num(st.font_size * 0.8)).text(&st.case.apply(&t.characters));
         }
         let spacing = match st.letter_spacing {
-            frameforge_doc::LetterSpacing::Pixels(v) if v != 0.0 => Some(num(v)),
-            frameforge_doc::LetterSpacing::Percent(p) if p != 0.0 => Some(num(p / 100.0 * st.font_size)),
+            lumen_doc::LetterSpacing::Pixels(v) if v != 0.0 => Some(num(v)),
+            lumen_doc::LetterSpacing::Percent(p) if p != 0.0 => Some(num(p / 100.0 * st.font_size)),
             _ => None,
         };
         let mut out = SvgWriter::fragment();
@@ -860,7 +860,7 @@ impl W<'_> {
     /// the path, or inside or outside a box or ellipse (drawn centred on it grown or shrunk by half
     /// the weight). `None` otherwise.
     fn simple_stroke(&mut self, n: &Node, xf: Affine) -> Option<String> {
-        use frameforge_doc::{StrokeAlign, StrokeCap, StrokeJoin};
+        use lumen_doc::{StrokeAlign, StrokeCap, StrokeJoin};
         let k = &n.stroke;
         let w = k.weight;
         if k.sides.is_some()
@@ -876,7 +876,7 @@ impl W<'_> {
         let path = match k.align {
             StrokeAlign::Center => match n.kind {
                 NodeKind::Text(_) | NodeKind::BooleanOp { .. } | NodeKind::Group => return None,
-                _ => frameforge_doc::geometry::stroke_geometry(n)?,
+                _ => lumen_doc::geometry::stroke_geometry(n)?,
             },
             align if k.dashes.is_empty() => {
                 let d = if align == StrokeAlign::Inside { -w / 2.0 } else { w / 2.0 };
@@ -885,8 +885,8 @@ impl W<'_> {
                     return None;
                 }
                 match n.kind {
-                    NodeKind::Ellipse { sweep, inner, .. } if inner == 0.0 && frameforge_geom::full_sweep(sweep) => {
-                        frameforge_geom::kurbo::Shape::to_path(&frameforge_geom::kurbo::Ellipse::from_rect(r), 0.1)
+                    NodeKind::Ellipse { sweep, inner, .. } if inner == 0.0 && lumen_geom::full_sweep(sweep) => {
+                        lumen_geom::kurbo::Shape::to_path(&lumen_geom::kurbo::Ellipse::from_rect(r), 0.1)
                     }
                     NodeKind::Rectangle | NodeKind::Frame | NodeKind::Component { .. } | NodeKind::Instance { .. }
                         if n.corners.style.is_round() && n.corners.smoothing == 0.0 =>
@@ -897,7 +897,7 @@ impl W<'_> {
                             return None;
                         }
                         let [tl, tr, br, bl] = radii;
-                        frameforge_geom::kurbo::Shape::to_path(&frameforge_geom::kurbo::RoundedRect::from_rect(r, (tl, tr, br, bl)), 0.1)
+                        lumen_geom::kurbo::Shape::to_path(&lumen_geom::kurbo::RoundedRect::from_rect(r, (tl, tr, br, bl)), 0.1)
                     }
                     _ => return None,
                 }
@@ -940,7 +940,7 @@ impl W<'_> {
         if pix.data().iter().skip(3).step_by(4).all(|a| *a == 0) {
             return None;
         }
-        let png = frameforge_render::encode_png(pix).ok()?;
+        let png = lumen_render::encode_png(pix).ok()?;
         let b64 = base64::engine::general_purpose::STANDARD.encode(png);
         let t = self.page * Affine::translate(view.origin) * Affine::scale(1.0 / view.scale.max(1e-9));
         let mut out = SvgWriter::fragment();
@@ -975,13 +975,13 @@ impl W<'_> {
             || (has(&|k| matches!(k, EffectKind::Noise(_))) && has(&|k| matches!(k, EffectKind::LayerBlur(_))))
             // A group's inner shadows are cast by its layers' pixels, over them; an image fill's by
             // its alpha.
-            || (has(&|k| matches!(k, EffectKind::InnerShadow(_))) && frameforge_render::shadow::inner_from_pixels(self.doc, n));
+            || (has(&|k| matches!(k, EffectKind::InnerShadow(_))) && lumen_render::shadow::inner_from_pixels(self.doc, n));
         if !whole {
             return false;
         }
-        let Some(view) = frameforge_render::raster_bounds(self.doc, id).and_then(|b| raster_view(b, RASTER_SCALE)) else { return false };
+        let Some(view) = lumen_render::raster_bounds(self.doc, id).and_then(|b| raster_view(b, RASTER_SCALE)) else { return false };
         // The renderer applies the layer's opacity; its blend mode applies to the SVG beneath.
-        let Some(img) = frameforge_render::render_alone(self.doc, id, &view, Alone::WithEffects).and_then(|p| self.image(&p, &view, None, None)) else {
+        let Some(img) = lumen_render::render_alone(self.doc, id, &view, Alone::WithEffects).and_then(|p| self.image(&p, &view, None, None)) else {
             return false;
         };
         let back = if backdrop::has_effects(n) { self.backdrop_image(id, Some(n.opacity.clamp(0.0, 1.0))) } else { None };
@@ -999,7 +999,7 @@ impl W<'_> {
     /// Node `id`'s noise grains as images over the layer (crisp pixels, the noise's blend mode),
     /// drawn by the renderer from the layer's content (empty without noise).
     fn grain_images(&self, id: NodeId, n: &Node) -> String {
-        let noises: Vec<&frameforge_doc::Noise> = n
+        let noises: Vec<&lumen_doc::Noise> = n
             .effects
             .iter()
             .filter(|e| e.visible)
@@ -1017,7 +1017,7 @@ impl W<'_> {
         let cell = noises.iter().map(|nz| nz.grain().0.min(nz.grain().1) * 2.0).fold(f64::INFINITY, f64::min) * sc;
         let k = if cell.is_finite() && cell > 0.0 { (2.0 / cell).clamp(RASTER_SCALE, 4.0) } else { RASTER_SCALE };
         let Some(view) = self.doc.world_render_bounds(id).and_then(|b| raster_view(b, k)) else { return String::new() };
-        let Some(layer) = frameforge_render::render_alone(self.doc, id, &view, Alone::Plain) else { return String::new() };
+        let Some(layer) = lumen_render::render_alone(self.doc, id, &view, Alone::Plain) else { return String::new() };
         let xf = view.transform() * world;
         let mut out = String::new();
         for nz in noises {
@@ -1025,7 +1025,7 @@ impl W<'_> {
                 Some(b) => format!("image-rendering:pixelated;mix-blend-mode:{b}"),
                 None => "image-rendering:pixelated".to_string(),
             };
-            if let Some(img) = frameforge_render::grain::grains(&layer, nz, xf, id.0 as u32).and_then(|g| self.image(&g, &view, None, Some(&style))) {
+            if let Some(img) = lumen_render::grain::grains(&layer, nz, xf, id.0 as u32).and_then(|g| self.image(&g, &view, None, Some(&style))) {
                 out.push_str(&img);
             }
         }
@@ -1043,7 +1043,7 @@ impl W<'_> {
                     .attr("transform", matrix(xf))
                     .attr("d", path_d(p))
                     .attr("fill", fill)
-                    .attr_opt("fill-rule", (*rule == frameforge_render::FillRule::EvenOdd).then_some("evenodd"))
+                    .attr_opt("fill-rule", (*rule == lumen_render::FillRule::EvenOdd).then_some("evenodd"))
                     .empty();
             }
             if let Some((c, half)) = stroke {
@@ -1066,7 +1066,7 @@ impl W<'_> {
             return paths(color, (half > 1e-6).then_some((color, half)));
         }
         let bounds =
-            outlines.iter().map(|(p, _)| frameforge_geom::transform_rect_bbox(xf, frameforge_geom::Shape::bounding_box(p))).reduce(|a, b| a.union(b));
+            outlines.iter().map(|(p, _)| lumen_geom::transform_rect_bbox(xf, lumen_geom::Shape::bounding_box(p))).reduce(|a, b| a.union(b));
         let Some(b) = bounds.map(|b| b.inflate(1.0, 1.0)) else { return String::new() };
         let mid = self.id("mask");
         self.defs
@@ -1118,12 +1118,12 @@ impl W<'_> {
 
     /// The area `n`'s paints cover, as a filter input named `cover` (an image of its outlines
     /// through `xf`), when its drop shadows hide behind it there (see
-    /// [`shadow::hiding_cover`](frameforge_render::shadow::hiding_cover)).
+    /// [`shadow::hiding_cover`](lumen_render::shadow::hiding_cover)).
     fn cover_input(&self, n: &Node, xf: Affine) -> Option<String> {
-        let cover = frameforge_render::shadow::hiding_cover(self.doc, n)?;
+        let cover = lumen_render::shadow::hiding_cover(self.doc, n)?;
         let b = cover
             .iter()
-            .map(|(p, _)| frameforge_geom::transform_rect_bbox(xf, frameforge_geom::Shape::bounding_box(p)))
+            .map(|(p, _)| lumen_geom::transform_rect_bbox(xf, lumen_geom::Shape::bounding_box(p)))
             .reduce(|a, b| a.union(b))?
             .inflate(1.0, 1.0);
         if !(b.width() > 0.0 && b.height() > 0.0 && [b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.is_finite())) {
@@ -1140,7 +1140,7 @@ impl W<'_> {
             img.tag("path")
                 .attr("transform", matrix(xf))
                 .attr("d", path_d(p))
-                .attr_opt("fill-rule", (*rule == frameforge_render::FillRule::EvenOdd).then_some("evenodd"))
+                .attr_opt("fill-rule", (*rule == lumen_render::FillRule::EvenOdd).then_some("evenodd"))
                 .empty();
         }
         img.close();
@@ -1168,7 +1168,7 @@ impl W<'_> {
             }
             let at = Affine::translate(s.offset) * xf;
             let Some(b) =
-                sil.iter().map(|(p, _)| frameforge_geom::transform_rect_bbox(at, frameforge_geom::Shape::bounding_box(p))).reduce(|a, b| a.union(b))
+                sil.iter().map(|(p, _)| lumen_geom::transform_rect_bbox(at, lumen_geom::Shape::bounding_box(p))).reduce(|a, b| a.union(b))
             else {
                 continue;
             };
@@ -1197,10 +1197,10 @@ impl W<'_> {
         if !(s.offset.0.is_finite() && s.offset.1.is_finite()) {
             return;
         }
-        let b = frameforge_geom::transform_rect_bbox(xf, frameforge_geom::Shape::bounding_box(&o.0));
+        let b = lumen_geom::transform_rect_bbox(xf, lumen_geom::Shape::bounding_box(&o.0));
         let reach = s.spread.abs() * SPREAD_MITER_LIMIT + s.radius.abs() * 1.5 + s.offset.0.abs().max(s.offset.1.abs()) + 2.0;
         let r = b.inflate(reach, reach);
-        let cr = (o.1 == frameforge_render::FillRule::EvenOdd).then_some("evenodd");
+        let cr = (o.1 == lumen_render::FillRule::EvenOdd).then_some("evenodd");
         let cid = self.id("clip");
         self.defs.tag("clipPath").attr("id", &cid).open();
         self.defs.tag("path").attr("transform", matrix(xf)).attr("d", path_d(&o.0)).attr_opt("clip-rule", cr).empty();
@@ -1265,7 +1265,7 @@ pub fn try_export_svg(doc: &Document, ids: &[NodeId], opts: &SvgOptions) -> Resu
     check_export_depth(doc, ids)?;
     let bounds: Rect = match opts.bounds {
         Some(b) if [b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.is_finite()) => b,
-        _ => ids.iter().filter_map(|i| frameforge_render::export_bounds(doc, *i)).reduce(|a, b| a.union(b)).ok_or(SvgError::Empty)?,
+        _ => ids.iter().filter_map(|i| lumen_render::export_bounds(doc, *i)).reduce(|a, b| a.union(b)).ok_or(SvgError::Empty)?,
     };
     let origin = Affine::translate((-bounds.x0, -bounds.y0));
     let mut w = W {
@@ -1312,7 +1312,7 @@ pub fn try_export_svg(doc: &Document, ids: &[NodeId], opts: &SvgOptions) -> Resu
 /// the layer's), in layer space. `None` unless some character range has fills of its own.
 fn text_run_paths(n: &Node) -> Option<Vec<(BezPath, Vec<Paint>)>> {
     let NodeKind::Text(_) = &n.kind else { return None };
-    let (layout, dy) = frameforge_text::layout_node(n)?;
+    let (layout, dy) = lumen_text::layout_node(n)?;
     if !layout.styles.iter().any(|s| s.fills.is_some()) {
         return None;
     }

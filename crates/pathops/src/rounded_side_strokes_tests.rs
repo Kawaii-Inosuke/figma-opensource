@@ -2,9 +2,9 @@
 //! along a rounded edge, tapers through corners, alignments, inner corners that no longer fit,
 //! smoothing and degenerate weights.
 
-use frameforge_doc::StrokeAlign;
-use frameforge_geom::kurbo::{BezPath, Point, Shape};
-use frameforge_geom::rounded_rect;
+use lumen_doc::StrokeAlign;
+use lumen_geom::kurbo::{BezPath, Point, Shape};
+use lumen_geom::rounded_rect;
 
 use crate::{rect_side_strokes, rounded_side_strokes};
 

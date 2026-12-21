@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use frameforge_doc::{Document, Node, NodeId, NodeKind};
+use lumen_doc::{Document, Node, NodeId, NodeKind};
 
 use crate::change::{Change, Json, Prop, Target};
 use crate::frac::{self, FIRST_KEY};
@@ -377,9 +377,9 @@ enum Relist {
     All,
 }
 
-fn doc_err(e: frameforge_doc::DocError) -> Error {
+fn doc_err(e: lumen_doc::DocError) -> Error {
     match e {
-        frameforge_doc::DocError::NoNode(id) => Error::Unknown(id),
+        lumen_doc::DocError::NoNode(id) => Error::Unknown(id),
         other => Error::Invalid(other.to_string()),
     }
 }

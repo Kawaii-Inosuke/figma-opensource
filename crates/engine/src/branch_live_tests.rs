@@ -5,9 +5,9 @@
 //! still refuses merging; a branch made outside the session that adds layers is refused instead
 //! of being sent for the server to refuse. Plus a fuzz test with random real commands.
 
-use frameforge_collab::sim::Rng;
-use frameforge_doc::ids::space_of;
-use frameforge_doc::{Document, NodeId};
+use lumen_collab::sim::Rng;
+use lumen_doc::ids::space_of;
+use lumen_doc::{Document, NodeId};
 use serde_json::{Map, Value, json};
 
 use crate::Session;
@@ -122,10 +122,10 @@ fn update_from_main_takes_in_peers_edits_and_shows_in_the_branch_history() {
 #[test]
 fn a_view_link_still_refuses_merging() {
     let (mut s, script) = session();
-    s.execute("collab.join", &json!({"link": "frameforge://join?host=a:1&file=f&token=t"})).unwrap();
+    s.execute("collab.join", &json!({"link": "lumen://join?host=a:1&file=f&token=t"})).unwrap();
     let mut doc = Document::new("Shared");
     let page = doc.first_page().unwrap();
-    let card = doc.create(page, frameforge_doc::NodeKind::Rectangle, "Card", 0.0, 0.0, 10.0, 10.0).unwrap();
+    let card = doc.create(page, lumen_doc::NodeKind::Rectangle, "Card", 0.0, 0.0, 10.0, 10.0).unwrap();
     let (_server, id, welcome) = serve_as(&doc, Access::View);
     let mut you = info(Role::Guest, id);
     you.access = Access::View;
@@ -353,7 +353,7 @@ fn concurrent_conflicting_renames_on_a_shared_branch_converge_to_server_order() 
 
 #[test]
 fn rejected_merge_batch_leaves_shared_branch_active() {
-    let limits = frameforge_collab::Limits { max_changes: 2, ..frameforge_collab::Limits::default() };
+    let limits = lumen_collab::Limits { max_changes: 2, ..lumen_collab::Limits::default() };
     let mut room = Room::new_with_limits(base(), 2, 37, limits);
     room.settle();
     let (main0, _) = (room.s(0).active, room.s(1).active);
@@ -384,7 +384,7 @@ fn refused_branch_create_clears_shared_flag_and_surfaces_reason() {
     room.settle();
     let main0 = room.s(0).active;
     // Fill up to MAX_SHARED_BRANCHES on the server.
-    for i in 0..frameforge_collab::message::MAX_SHARED_BRANCHES {
+    for i in 0..lumen_collab::message::MAX_SHARED_BRANCHES {
         ok(room.s(0), "doc.switch", json!({"index": main0}));
         ok(room.s(0), "branch.create", json!({"name": format!("B{i}")}));
         room.settle();

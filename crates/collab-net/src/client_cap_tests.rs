@@ -4,8 +4,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use frameforge_collab::message::{Access, CatchUp, Peer, Presence, Processed, ServerMsg};
-use frameforge_engine::live::{Event, MAX_PEERS};
+use lumen_collab::message::{Access, CatchUp, Peer, Presence, Processed, ServerMsg};
+use lumen_engine::live::{Event, MAX_PEERS};
 
 use crate::guest::GuestConfig;
 use crate::inbox::Inbox;

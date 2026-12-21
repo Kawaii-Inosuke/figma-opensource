@@ -3,9 +3,9 @@
 //! the real drag, so a fixed-width edge zone that swallowed a narrow clip would fail here.
 
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2};
-use frameforge_doc::NodeId;
-use frameforge_doc::anim::motion::{Clip, ClipKind, ClipMode};
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_doc::anim::motion::{Clip, ClipKind, ClipMode};
+use lumen_engine::Session;
 use serde_json::{Value, json};
 
 use crate::layers_drag_tests::Ui;

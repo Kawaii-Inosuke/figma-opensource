@@ -18,9 +18,9 @@
 //! Children ignoring auto layout, and children of frames without it, nudge as usual (the caller
 //! handles those).
 
-use frameforge_doc::{AutoLayout, Document, LayoutMode, NodeId};
-use frameforge_geom::Point;
-use frameforge_layout::{GridCell, flow_children, grid_place};
+use lumen_doc::{AutoLayout, Document, LayoutMode, NodeId};
+use lumen_geom::Point;
+use lumen_layout::{GridCell, flow_children, grid_place};
 
 use crate::Result;
 use crate::components::structure_locked;

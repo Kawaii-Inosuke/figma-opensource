@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use frameforge_doc::{LetterSpacing, TextData};
+use lumen_doc::{LetterSpacing, TextData};
 
 use crate::{clear_layout_cache, layout_cached, layout_generation};
 

@@ -3,8 +3,8 @@
 //! (and so the variants' places) stays (#2349).
 
 use egui::accesskit::{Node, Role};
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::component_swap_default_tests::{centre, click, tree};
@@ -116,7 +116,7 @@ fn a_long_variant_dropdown_scrolls_within_the_viewport() {
     assert!(v49_pos.y >= viewport.top() && v49_pos.y <= viewport.bottom(), "v49 scrolled into viewport: {v49_pos:?}");
     click(&mut u, v49_pos);
     let doc = u.app.session.doc().unwrap();
-    let frameforge_doc::NodeKind::Instance { component, .. } = &doc.node(inst).unwrap().kind else {
+    let lumen_doc::NodeKind::Instance { component, .. } = &doc.node(inst).unwrap().kind else {
         panic!("expected instance");
     };
     assert_eq!(*component, variants[49], "picking the last variant from the scrolled menu switches the instance");

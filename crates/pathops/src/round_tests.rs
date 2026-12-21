@@ -2,9 +2,9 @@
 //! arc; smooth joins and straight-run leftovers of the sweep do not count; a radius larger than the
 //! edges allow shrinks to fit.
 
-use frameforge_doc::BoolOp;
-use frameforge_geom::kurbo::{Affine, BezPath, PathEl, PathSeg, Point, Shape, Vec2};
-use frameforge_geom::{ellipse, rounded_rect, split_subpaths};
+use lumen_doc::BoolOp;
+use lumen_geom::kurbo::{Affine, BezPath, PathEl, PathSeg, Point, Shape, Vec2};
+use lumen_geom::{ellipse, rounded_rect, split_subpaths};
 
 use crate::{boolean, boolean_step, round_corners};
 
@@ -12,8 +12,8 @@ fn rect(x: f64, y: f64, w: f64, h: f64) -> BezPath {
     kurbo_rect(x, y, w, h).to_path(0.1)
 }
 
-fn kurbo_rect(x: f64, y: f64, w: f64, h: f64) -> frameforge_geom::Rect {
-    frameforge_geom::Rect::new(x, y, x + w, y + h)
+fn kurbo_rect(x: f64, y: f64, w: f64, h: f64) -> lumen_geom::Rect {
+    lumen_geom::Rect::new(x, y, x + w, y + h)
 }
 
 fn l_shape() -> BezPath {

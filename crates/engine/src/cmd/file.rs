@@ -3,11 +3,11 @@
 use std::sync::Arc;
 
 use base64::Engine as _;
-use frameforge_doc::{
+use lumen_doc::{
     BOARD_PAGE, Document, ExportColorProfile, ExportFormat, ExportSetting, ExportSize, FileKind, LineHeight, Node, NodeId, NodeKind, PrintSettings,
     StyleKind, TextStyle, VdCompat,
 };
-use frameforge_format::Version;
+use lumen_format::Version;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};
@@ -85,7 +85,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "file.open",
             "Open",
-            "{path | data (base64) + name (tells the format; opens as a new unsaved document), variables? (REST: the local variables JSON as an object, JSON text or a path; default `<name>.variables.json` or `variables.json` next to the file), higherFigLimits? (.fig: allow more memory for this open), reload? (a file already open: read it again into its tab, which must have no unsaved changes)} (.frameforge, .json: Frameforge or REST API file JSON, .fig (best effort), .penpot, .sketch (Sketch 48 or newer, best effort), .xd (Adobe XD, best effort), .svg, .png, .jpg …); REST, .fig, .penpot, .sketch and .xd imports return `warnings`; a file opened anew returns `summary` {name, pages, layers, images} (one that was already open returns its `index`, with `stale: true` when the file changed on disk since the tab read or saved it, or `reloaded: true` after `reload`)",
+            "{path | data (base64) + name (tells the format; opens as a new unsaved document), variables? (REST: the local variables JSON as an object, JSON text or a path; default `<name>.variables.json` or `variables.json` next to the file), higherFigLimits? (.fig: allow more memory for this open), reload? (a file already open: read it again into its tab, which must have no unsaved changes)} (.lumen, .json: Lumen or REST API file JSON, .fig (best effort), .penpot, .sketch (Sketch 48 or newer, best effort), .xd (Adobe XD, best effort), .svg, .png, .jpg …); REST, .fig, .penpot, .sketch and .xd imports return `warnings`; a file opened anew returns `summary` {name, pages, layers, images} (one that was already open returns its `index`, with `stale: true` when the file changed on disk since the tab read or saved it, or `reloaded: true` after `reload`)",
             false,
             open
         ),
@@ -113,7 +113,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "file.saveAs",
             "Save as",
-            "{path | data: true (no path: returns the file as base64 `data` with its `name`, for a download)} (no extension adds .frameforge); a .fig path writes an experimental export copy of the shown document with `warnings`, keeping the native path, unsaved changes and version preview",
+            "{path | data: true (no path: returns the file as base64 `data` with its `name`, for a download)} (no extension adds .lumen); a .fig path writes an experimental export copy of the shown document with `warnings`, keeping the native path, unsaved changes and version preview",
             false,
             save_as
         ),
@@ -168,7 +168,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "file.import",
             "Import",
-            "{path | data (base64) + name, higherFigLimits? (.fig: allow more memory for this import), x?, y?, center? (SVG: centre it on x, y), variables? (REST: the local variables JSON as an object, JSON text or a path)}  SVG becomes an editable frame (shapes, text, gradients, masks, effects; with `warnings` for what it left out), images become image layers, .frameforge, .penpot, REST API file JSON, .fig, .sketch and .xd pages are appended with their variables and flows (REST, .fig, .penpot, .sketch and .xd: with `warnings`; those return `summary` {name, pages, layers, images} of the file read)",
+            "{path | data (base64) + name, higherFigLimits? (.fig: allow more memory for this import), x?, y?, center? (SVG: centre it on x, y), variables? (REST: the local variables JSON as an object, JSON text or a path)}  SVG becomes an editable frame (shapes, text, gradients, masks, effects; with `warnings` for what it left out), images become image layers, .lumen, .penpot, REST API file JSON, .fig, .sketch and .xd pages are appended with their variables and flows (REST, .fig, .penpot, .sketch and .xd: with `warnings`; those return `summary` {name, pages, layers, images} of the file read)",
             true,
             import
         ),
@@ -278,11 +278,11 @@ pub fn specs() -> Vec<CommandSpec> {
             let i = version_index(CMD, ds, p)?;
             let description = string(p, "description");
             let v = ds.versions_mut().get_mut(i).ok_or_else(|| bad(CMD, "no such version"))?;
-            v.name = frameforge_format::clip(name.trim(), frameforge_format::MAX_VERSION_NAME);
+            v.name = lumen_format::clip(name.trim(), lumen_format::MAX_VERSION_NAME);
             // A titled autosave is a named version (never dropped to make room).
             v.auto = false;
             if let Some(d) = description {
-                v.description = frameforge_format::clip(d.trim(), frameforge_format::MAX_VERSION_DESCRIPTION);
+                v.description = lumen_format::clip(d.trim(), lumen_format::MAX_VERSION_DESCRIPTION);
             }
             Ok(version_json(i, v))
         }),
@@ -385,7 +385,7 @@ pub fn export_file(doc: &Document, ids: &[NodeId], setting: &ExportSetting, scal
     }
     let drawn = drawn_layers(doc, ids, setting);
     if setting.format.is_vector() {
-        frameforge_render::check_export_depth(doc, &drawn).map_err(|e| EngineError::Other(e.to_string()))?;
+        lumen_render::check_export_depth(doc, &drawn).map_err(|e| EngineError::Other(e.to_string()))?;
     }
     let area = export_area(doc, ids, setting).ok_or_else(nothing)?;
     // The layers' own area unless an option or a slice says otherwise.
@@ -396,14 +396,14 @@ pub fn export_file(doc: &Document, ids: &[NodeId], setting: &ExportSetting, scal
         // SVG and RGB PDF colors are sRGB: a Display P3 file exports converted (out-of-gamut colours clip).
         // PDF with `cmyk` converts from those sRGB colors to DeviceCMYK.
         ExportFormat::Svg => {
-            let opts = frameforge_svg::SvgOptions {
+            let opts = lumen_svg::SvgOptions {
                 include_ids: setting.svg_id_attribute,
                 outline_text: setting.svg_outline_text,
                 simplify_stroke: setting.svg_simplify_stroke,
                 bounds: Some(area),
             };
-            let svg = frameforge_svg::try_export_svg(&doc.in_srgb(), &drawn, &opts).map_err(|e| match e {
-                frameforge_svg::SvgError::Empty => nothing(),
+            let svg = lumen_svg::try_export_svg(&doc.in_srgb(), &drawn, &opts).map_err(|e| match e {
+                lumen_svg::SvgError::Empty => nothing(),
                 other => EngineError::Other(other.to_string()),
             })?;
             Ok((svg.into_bytes(), Vec::new()))
@@ -411,13 +411,13 @@ pub fn export_file(doc: &Document, ids: &[NodeId], setting: &ExportSetting, scal
         // Android colours are sRGB too.
         ExportFormat::VectorDrawable => {
             let compat = match setting.vd_compat {
-                VdCompat::BestEffort => frameforge_vectordrawable::Compat::BestEffort,
-                VdCompat::Exact => frameforge_vectordrawable::Compat::Exact,
-                VdCompat::Ignore => frameforge_vectordrawable::Compat::Ignore,
+                VdCompat::BestEffort => lumen_vectordrawable::Compat::BestEffort,
+                VdCompat::Exact => lumen_vectordrawable::Compat::Exact,
+                VdCompat::Ignore => lumen_vectordrawable::Compat::Ignore,
             };
-            let opts = frameforge_vectordrawable::VdOptions { bounds: Some(area), include_names: setting.svg_id_attribute, compat };
-            let out = frameforge_vectordrawable::try_export(&doc.in_srgb(), &drawn, &opts).map_err(|e| match e {
-                frameforge_vectordrawable::VdError::Empty => nothing(),
+            let opts = lumen_vectordrawable::VdOptions { bounds: Some(area), include_names: setting.svg_id_attribute, compat };
+            let out = lumen_vectordrawable::try_export(&doc.in_srgb(), &drawn, &opts).map_err(|e| match e {
+                lumen_vectordrawable::VdError::Empty => nothing(),
                 other => EngineError::Other(other.to_string()),
             })?;
             Ok((out.xml.into_bytes(), out.warnings))
@@ -433,9 +433,9 @@ pub fn export_file(doc: &Document, ids: &[NodeId], setting: &ExportSetting, scal
             // Layers exported on their own still read the page beneath them for a background blur
             // or glass (#2213); a "contents only" off export already draws the whole page.
             let page = if setting.contents_only { backdrop_layers(doc, ids) } else { Vec::new() };
-            let mut pix = frameforge_render::render_area_over(doc, &drawn, &page, area, scale).ok_or_else(|| {
-                let (w, h) = frameforge_render::area_pixels(area, scale);
-                let max = frameforge_render::MAX_AREA_SIDE;
+            let mut pix = lumen_render::render_area_over(doc, &drawn, &page, area, scale).ok_or_else(|| {
+                let (w, h) = lumen_render::area_pixels(area, scale);
+                let max = lumen_render::MAX_AREA_SIDE;
                 EngineError::Other(if w > f64::from(max) || h > f64::from(max) {
                     format!(
                         "{} export is limited to {max} px per side; this one is {w} x {h} px. Use a smaller scale, or export as PDF or SVG",
@@ -461,7 +461,7 @@ pub fn export_file(doc: &Document, ids: &[NodeId], setting: &ExportSetting, scal
                 }
             }
             conversion.apply_pixels(pix.data_mut());
-            let bytes = frameforge_render::encode_export_with(&pix, setting.format, profile, setting.quality());
+            let bytes = lumen_render::encode_export_with(&pix, setting.format, profile, setting.quality());
             Ok((bytes.map_err(EngineError::Other)?, Vec::new()))
         }
     }

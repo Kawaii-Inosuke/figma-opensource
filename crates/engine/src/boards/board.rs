@@ -6,14 +6,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_color::{BlendMode, Color, Paint};
-use frameforge_doc::{
+use lumen_color::{BlendMode, Color, Paint};
+use lumen_doc::{
     AutoLayout, BOARD_COLORS, BoardItem, BoardShape, Connector, Constraints, CrossAlign, DocError, Document, Effect, EffectKind, End, FileKind,
     HConstraint, LayoutMode, MainAlign, Node, NodeId, NodeKind, Routing, STAMP_SIZE, Shadow, Side, Sizing, Stamp, StrokeAlign, StrokeCap, StrokeJoin,
     TextAlignH, TextAutoResize, TextData, VConstraint, VectorNetwork, board_color,
 };
-use frameforge_geom::kurbo::PathEl;
-use frameforge_geom::{Affine, BezPath, Point, Rect, Shape};
+use lumen_geom::kurbo::PathEl;
+use lumen_geom::{Affine, BezPath, Point, Rect, Shape};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
@@ -44,7 +44,7 @@ pub use derived::route;
 pub(crate) use derived::{settle_routes, settle_stamps, settle_text};
 pub(crate) use emote::record as record_emote;
 pub use emote::{EMOTE_SECS, Emote, EmoteBurst};
-pub(crate) use frameforge_doc::stamp_target;
+pub(crate) use lumen_doc::stamp_target;
 pub(crate) use ink_shape::InkHold;
 pub use link::web_address;
 pub(crate) use pens::read as read_pens;
@@ -197,7 +197,7 @@ pub struct BoardTool {
     pub eraser: EraserMode,
     pub eraser_size: f64,
     /// The pattern and colour the tape tool lays.
-    pub tape: frameforge_doc::TapePattern,
+    pub tape: lumen_doc::TapePattern,
     pub tape_color: Color,
 }
 
@@ -234,7 +234,7 @@ impl Default for BoardTool {
             highlighter_weight: HIGHLIGHTER.0,
             eraser: EraserMode::Stroke,
             eraser_size: ERASER_SIZES[1].1,
-            tape: frameforge_doc::TapePattern::default(),
+            tape: lumen_doc::TapePattern::default(),
             tape_color: board_color("pink").unwrap_or(Color::WHITE),
         }
     }

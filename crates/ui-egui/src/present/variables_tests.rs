@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use frameforge_doc::proto::{Action, ConditionalBlock, Expr, ExprOp, Interaction, Trigger};
-use frameforge_doc::{Document, NodeId, VariableValue};
-use frameforge_engine::Session;
-use frameforge_engine::params::id_of;
+use lumen_doc::proto::{Action, ConditionalBlock, Expr, ExprOp, Interaction, Trigger};
+use lumen_doc::{Document, NodeId, VariableValue};
+use lumen_engine::Session;
+use lumen_engine::params::id_of;
 use serde_json::json;
 
 use super::Presenter;
@@ -98,7 +98,7 @@ fn set_variable_mode_recolours_bound_layers() {
 fn deeply_nested_conditionals_stop() {
     let (mut doc, a, b, button) = setup();
     let mut act = Action::Navigate { dest: b, preserve_scroll: false };
-    for _ in 0..(frameforge_doc::proto::MAX_ACTION_DEPTH * 3) {
+    for _ in 0..(lumen_doc::proto::MAX_ACTION_DEPTH * 3) {
         act = Action::Conditional { blocks: vec![ConditionalBlock { condition: None, actions: vec![act] }] };
     }
     on_click(&mut doc, button, vec![act]);

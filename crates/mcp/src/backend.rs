@@ -1,5 +1,5 @@
 //! Where MCP tool calls end up: a control-channel method call, answered either by an in-process
-//! engine session ([`crate::Headless`]) or by a running Frameforge app ([`Attached`]).
+//! engine session ([`crate::Headless`]) or by a running Lumen app ([`Attached`]).
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
@@ -8,7 +8,7 @@ use std::time::Duration;
 use base64::Engine as _;
 use serde_json::{Value, json};
 
-/// Something that answers the Frameforge control-channel methods (`engine.execute`,
+/// Something that answers the Lumen control-channel methods (`engine.execute`,
 /// `engine.commands`, `document.inspect`, `node.get`, `ui.pointer`, `ui.key`, `ui.type`,
 /// `ui.render`, `ui.screenshot`, `ui.inspect`). See `docs/control-protocol.md`.
 pub trait Backend {
@@ -87,7 +87,7 @@ pub fn decode_data(v: &Value) -> Result<Vec<u8>, String> {
 /// 256 MiB as base64 (192 MiB PNGs); anything longer is refused without reading the rest.
 const MAX_REPLY: usize = 512 * 1024 * 1024;
 
-/// A running Frameforge app, reached through a loopback control port: the one `frameforge --control
+/// A running Lumen app, reached through a loopback control port: the one `lumen --control
 /// PORT` opened, where each request carries the app's control token ([`Attached::with_token`],
 /// checked on a connection's first request), or the agents channel of the open window
 /// ([`Attached::signed_in`]), where each connection signs in with the challenge handshake first.
@@ -103,7 +103,7 @@ pub struct Attached {
     token: Option<String>,
     /// The agents channel's token: each new connection proves it holds it without sending it.
     challenge: Option<String>,
-    /// The roots `frameforge-cli mcp` was given ([`Attached::within`]), sent with every request.
+    /// The roots `lumen-cli mcp` was given ([`Attached::within`]), sent with every request.
     within: Option<Value>,
 }
 
@@ -140,8 +140,8 @@ impl Attached {
 
     /// Send `roots` with every request: the open window runs one only while the folders it confines
     /// it to lie inside them, checked with the roots it then runs under
-    /// ([`frameforge_engine::file_access::lies_within`]).
-    pub fn within(mut self, roots: &frameforge_engine::file_access::Roots) -> Self {
+    /// ([`lumen_engine::file_access::lies_within`]).
+    pub fn within(mut self, roots: &lumen_engine::file_access::Roots) -> Self {
         self.within = Some(roots.to_json());
         self
     }
@@ -198,7 +198,7 @@ impl Attached {
         let (server_nonce, server_proof) = (result["serverNonce"].as_str().unwrap_or(""), result["serverProof"].as_str().unwrap_or(""));
         if challenge["ok"] != json!(true) || !proof_matches(token, ProofRole::Server, &nonce, server_nonce, server_proof) {
             return Err(refused(format!(
-                "what listens at {} could not prove it is the Frameforge window that wrote the token file; nothing was sent",
+                "what listens at {} could not prove it is the Lumen window that wrote the token file; nothing was sent",
                 self.addr
             )));
         }
@@ -206,7 +206,7 @@ impl Attached {
         let signed = ask(self, AUTH_METHOD, json!({"proof": proof}))?;
         if signed["ok"] != json!(true) {
             let why = signed["error"].as_str().unwrap_or("no reason given");
-            return Err(refused(format!("the Frameforge window at {} refused the sign-in: {why}", self.addr)));
+            return Err(refused(format!("the Lumen window at {} refused the sign-in: {why}", self.addr)));
         }
         Ok(())
     }
@@ -252,7 +252,7 @@ impl Backend for Attached {
         let id = self.next_id;
         self.next_id += 1;
         let params = match &self.within {
-            Some(within) => frameforge_engine::file_access::wrap_within(params, within),
+            Some(within) => lumen_engine::file_access::wrap_within(params, within),
             None => params,
         };
         let mut line = json!({"id": id, "method": method, "params": params});
@@ -269,20 +269,20 @@ impl Backend for Attached {
         let limit = craft_automation::security::MAX_REQUEST_BYTES;
         if self.challenge.is_some() && line.len() >= limit {
             return Err(format!(
-                "the request is {} bytes, more than the {} the open Frameforge window takes from agents (request was not sent): send less at a time, or put large images in a file in the agent folder and open it",
+                "the request is {} bytes, more than the {} the open Lumen window takes from agents (request was not sent): send less at a time, or put large images in a file in the agent folder and open it",
                 line.len(),
                 limit
             ));
         }
         if self.conn.is_none() || self.stale() {
-            let how = if self.challenge.is_some() { "" } else { "; start it with `frameforge --control PORT`" };
-            self.reconnect().map_err(|e| format!("Frameforge app at {} is not reachable: {e} (request was not sent{how})", self.addr))?;
+            let how = if self.challenge.is_some() { "" } else { "; start it with `lumen --control PORT`" };
+            self.reconnect().map_err(|e| format!("Lumen app at {} is not reachable: {e} (request was not sent{how})", self.addr))?;
         }
         // A lost reply does not mean the app failed to apply the request.
         let reply = self.roundtrip(&line).map_err(|e| {
             self.conn = None;
             format!(
-                "Frameforge control call `{method}` at {} failed: {e}; the operation may have completed. Inspect the document before retrying.",
+                "Lumen control call `{method}` at {} failed: {e}; the operation may have completed. Inspect the document before retrying.",
                 self.addr
             )
         })?;
@@ -300,9 +300,9 @@ impl Backend for Attached {
 
     fn describe(&self) -> String {
         if self.challenge.is_some() {
-            return format!("the open Frameforge window at {}", self.addr);
+            return format!("the open Lumen window at {}", self.addr);
         }
-        format!("attached to the Frameforge app at {}", self.addr)
+        format!("attached to the Lumen app at {}", self.addr)
     }
 }
 

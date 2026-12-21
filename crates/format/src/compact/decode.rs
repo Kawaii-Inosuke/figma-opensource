@@ -1,4 +1,4 @@
-//! Streaming compact `.frameforge` document deserializer and mirror/vector resolver.
+//! Streaming compact `.lumen` document deserializer and mirror/vector resolver.
 //!
 //! Reads legacy v1 `document.json` and compact mirror/vector-table `document.json` in a single
 //! streaming pass, resolving mirror chains iteratively with cycle detection and a materialized
@@ -10,10 +10,10 @@ use std::fmt;
 use std::sync::Arc;
 
 use craft_figcraft_format::{Header, MAX_DOCUMENT};
-use frameforge_doc::anim::motion::TimelineSettings;
-use frameforge_doc::color::{BlendMode, Color, ColorProfile};
-use frameforge_doc::geom::Affine;
-use frameforge_doc::{
+use lumen_doc::anim::motion::TimelineSettings;
+use lumen_doc::color::{BlendMode, Color, ColorProfile};
+use lumen_doc::geom::Affine;
+use lumen_doc::{
     AnnotationCategory, Ballots, BoardTimer, Comment, DesignReview, DevSnapshot, Document, FileKind, FontRecord, ImagePreset, Libraries, Node,
     NodeId, NodeKind, Shared, Style, Variables, VectorNetwork, Vote, VoteRecord,
 };
@@ -136,7 +136,7 @@ impl<'de> Visitor<'de> for CompactDocVisitor {
     type Value = CompactDocWire;
 
     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("a Frameforge document object")
+        f.write_str("a Lumen document object")
     }
 
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {

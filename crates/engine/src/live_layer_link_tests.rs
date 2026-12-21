@@ -2,14 +2,14 @@
 //! too): the server gets the link without it, and the file opens on that layer, its page, selected
 //! and zoomed to; a page's id opens that page; anything else opens the file as usual (#3087).
 
-use frameforge_doc::{Document, NodeId, NodeKind};
+use lumen_doc::{Document, NodeId, NodeKind};
 use serde_json::json;
 
 use crate::Session;
 use crate::live::{Access, Event, Role};
 use crate::live_tests::{info, push, serve_as, session};
 
-const LINK: &str = "frameforge://join?host=a:1&file=f&token=t";
+const LINK: &str = "lumen://join?host=a:1&file=f&token=t";
 
 /// A file whose second page has a small layer far from the origin: (file, second page, layer).
 fn shared() -> (Document, NodeId, NodeId) {
@@ -32,7 +32,7 @@ fn join(s: &mut Session, script: &std::sync::Arc<std::sync::Mutex<crate::live_te
 #[test]
 fn a_link_with_a_layer_opens_on_it() {
     let (doc, page, layer) = shared();
-    for node in [layer.0.to_string(), format!("0:{}", layer.0), format!("frameforge://node/{}", layer.0)] {
+    for node in [layer.0.to_string(), format!("0:{}", layer.0), format!("lumen://node/{}", layer.0)] {
         let (mut s, script) = session();
         let asked = join(&mut s, &script, &doc, &format!("{LINK}&node={node}"));
         assert_eq!(asked, LINK, "the server never sees `&node=`");
@@ -40,7 +40,7 @@ fn a_link_with_a_layer_opens_on_it() {
         assert_eq!(ds.page, page, "on the layer's page (`{node}`)");
         assert_eq!(ds.selection, vec![layer]);
         let bounds = ds.doc.world_bounds(layer).unwrap();
-        assert!(bounds.contains(frameforge_geom::Point::new(ds.view.cx, ds.view.cy)), "zoomed to it");
+        assert!(bounds.contains(lumen_geom::Point::new(ds.view.cx, ds.view.cy)), "zoomed to it");
         assert!(ds.view.zoom > 1.0, "a small layer is zoomed in on");
         assert!(ds.fit_selection_when_sized, "the canvas fits it, not the page, when it gets its size");
     }
@@ -56,13 +56,13 @@ fn a_link_with_a_page_opens_on_that_page() {
     assert!(ds.selection.is_empty(), "the page isn't selected as a layer");
     assert!(!ds.fit_selection_when_sized);
     let bounds = ds.doc.world_bounds(layer).unwrap();
-    assert!(bounds.contains(frameforge_geom::Point::new(ds.view.cx, ds.view.cy)), "the view fits the page's content");
+    assert!(bounds.contains(lumen_geom::Point::new(ds.view.cx, ds.view.cy)), "the view fits the page's content");
 }
 
 #[test]
 fn a_node_parameter_before_others_stays_in_the_link() {
     let (doc, _, layer) = shared();
-    let link = format!("frameforge://join?host=a:1&node={}&file=f&token=t", layer.0);
+    let link = format!("lumen://join?host=a:1&node={}&file=f&token=t", layer.0);
     let (mut s, script) = session();
     let asked = join(&mut s, &script, &doc, &link);
     assert_eq!(asked, link, "the server gets the whole link, as before");

@@ -2,7 +2,7 @@
 //! the branches change side, every node keeps its parent, new children follow the map's sides,
 //! and one undo puts the map back.
 
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::json;
 
 use crate::Session;

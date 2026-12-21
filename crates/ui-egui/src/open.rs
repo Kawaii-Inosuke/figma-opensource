@@ -5,26 +5,26 @@ use super::{OsStr, Path, theme};
 
 /// The file types File ▸ Open and a drop on the home screen open.
 pub(crate) const OPEN_EXTENSIONS: &[&str] =
-    &["frameforge", "fig", "jam", "penpot", "sketch", "xd", "json", "svg", "png", "jpg", "jpeg", "webp", "gif", "tif", "tiff", "heic", "heif", "avif"];
+    &["lumen", "fig", "jam", "penpot", "sketch", "xd", "json", "svg", "png", "jpg", "jpeg", "webp", "gif", "tif", "tiff", "heic", "heif", "avif"];
 
 /// [`OPEN_EXTENSIONS`] and the camera raw files, which open as an image too: what File ▸ Open offers.
 pub(crate) fn open_extensions() -> Vec<&'static str> {
-    OPEN_EXTENSIONS.iter().chain(frameforge_format::raw::openable_extensions()).copied().collect()
+    OPEN_EXTENSIONS.iter().chain(lumen_format::raw::openable_extensions()).copied().collect()
 }
 
 /// Whether `path` names a file type that opens as a document (the extension, in any case).
 pub(crate) fn opens(path: &Path) -> bool {
     path.extension()
         .and_then(OsStr::to_str)
-        .is_some_and(|e| OPEN_EXTENSIONS.iter().any(|x| x.eq_ignore_ascii_case(e)) || frameforge_format::raw::is_extension(e))
+        .is_some_and(|e| OPEN_EXTENSIONS.iter().any(|x| x.eq_ignore_ascii_case(e)) || lumen_format::raw::is_extension(e))
 }
 
-/// Whether `path` is a whole document (`.frameforge`, `.fig`, `.jam`, `.penpot`, `.sketch`, `.xd`, file JSON) rather than an image or SVG:
+/// Whether `path` is a whole document (`.lumen`, `.fig`, `.jam`, `.penpot`, `.sketch`, `.xd`, file JSON) rather than an image or SVG:
 /// dropped on the canvas it opens as a file of its own instead of adding its pages to the open one.
 pub(crate) fn is_document(path: &Path) -> bool {
     path.extension()
         .and_then(OsStr::to_str)
-        .is_some_and(|e| ["frameforge", "fig", "jam", "penpot", "sketch", "xd", "json"].iter().any(|x| x.eq_ignore_ascii_case(e)))
+        .is_some_and(|e| ["lumen", "fig", "jam", "penpot", "sketch", "xd", "json"].iter().any(|x| x.eq_ignore_ascii_case(e)))
 }
 
 /// Reads the contents of dropped file `name` that has no file on disk to read by path.

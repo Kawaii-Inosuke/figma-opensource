@@ -15,6 +15,7 @@
 //! computer except to GitHub.
 
 pub mod github;
+pub mod lock;
 pub mod tunnel;
 
 use std::collections::VecDeque;
@@ -22,7 +23,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use base64::Engine as _;
-use frameforge_engine::cmd::file::FileSnapshot;
+use lumen_engine::cmd::file::FileSnapshot;
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -56,6 +57,9 @@ pub struct Config {
     pub install: String,
     /// The person said their name (asked once, on the first run).
     pub named: bool,
+    /// The fingerprint of the locked team code (`LUMEN2-…`) this token was unlocked from. A
+    /// different locked code beside the app (new token, new password) asks for the password again.
+    pub lock: String,
 }
 
 impl Config {
@@ -117,7 +121,7 @@ pub enum Role {
 pub struct OpenFile {
     /// The tab's document (0 while a joined tab hasn't opened yet).
     pub uid: u64,
-    /// `Brand/Name.frameforge`.
+    /// `Brand/Name.lumen`.
     pub path: String,
     key: String,
     pub role: Role,
@@ -177,8 +181,10 @@ pub struct NewFile {
 #[derive(Default)]
 pub struct Cloud {
     config: Option<Config>,
+    /// The locked team code beside the app, while it waits for the team password.
+    locked: Option<String>,
     worker: Option<(Sender<Job>, Receiver<Reply>, Sender<Reply>)>,
-    /// `Brand/Name.frameforge` on `main`, and the brand folders.
+    /// `Brand/Name.lumen` on `main`, and the brand folders.
     pub files: Vec<String>,
     pub brands: Vec<String>,
     pub listing: Listing,
@@ -241,18 +247,30 @@ fn config_path(app: &FigApp) -> Option<PathBuf> {
 
 impl Cloud {
     pub fn config(&mut self, app_path: Option<PathBuf>) -> &Config {
-        self.config.get_or_insert_with(|| {
+        if self.config.is_none() {
             let mut c: Config = app_path.and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-            // The team's code that comes with the app (`team.lumen` beside it) needs no setup.
-            if let Some((repo, token)) = bundled_team_code() {
-                c.repo = repo;
-                c.token = token;
+            // The team's code that comes with the app (`team.key` beside it) needs no setup.
+            match bundled_team_code() {
+                Some(Bundled::Open(repo, token)) => {
+                    c.repo = repo;
+                    c.token = token;
+                }
+                // Locked with the team password: the token unlocked before stays while the
+                // locked code is the same one; otherwise the password is asked for.
+                Some(Bundled::Locked(text)) => {
+                    if c.lock != lock::fingerprint(&text) {
+                        c.token.clear();
+                        self.locked = Some(text);
+                    }
+                }
+                None => {}
             }
             if c.install.is_empty() {
                 c.install = new_install_id();
             }
-            c
-        })
+            self.config = Some(c);
+        }
+        self.config.get_or_insert_with(Config::default)
     }
 
     fn writes_last_hour(&mut self, now: f64) -> usize {
@@ -274,12 +292,52 @@ impl Cloud {
     }
 }
 
-/// `team.lumen` beside the app: the team code the installer brings, read fresh each run (a new
-/// one replaces the old token without anyone doing anything).
-fn bundled_team_code() -> Option<(String, String)> {
+/// What `team.key` beside the app holds.
+enum Bundled {
+    /// A plain team code: repository and token.
+    Open(String, String),
+    /// A team code locked with the team password (`LUMEN2-…`), as public downloads carry it.
+    Locked(String),
+}
+
+/// `team.key` beside the app, read fresh each run (a new one replaces the old token, or asks
+/// for the new password, without anyone doing anything else).
+fn bundled_team_code() -> Option<Bundled> {
     let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
-    let text = std::fs::read_to_string(dir.join("team.lumen")).ok()?;
-    read_team_code(text.trim_start_matches('\u{feff}')).ok()
+    let text = std::fs::read_to_string(dir.join("team.key")).ok()?;
+    let text = text.trim().trim_start_matches('\u{feff}').to_string();
+    if lock::is_locked(&text) {
+        return Some(Bundled::Locked(text));
+    }
+    read_team_code(&text).ok().map(|(r, t)| Bundled::Open(r, t))
+}
+
+/// The locked team code waiting for the team password, if any.
+pub fn locked(app: &mut FigApp) -> Option<String> {
+    let _ = config(app);
+    app.ui.cloud.locked.clone()
+}
+
+/// The locked team code no longer waits (a plain team code was typed in the settings).
+pub fn clear_locked(app: &mut FigApp) {
+    app.ui.cloud.locked = None;
+}
+
+/// Unlock the team code with the team password and keep it (with the person's name, if given).
+pub fn unlock(app: &mut FigApp, password: &str) -> Result<(), String> {
+    let Some(text) = locked(app) else { return Ok(()) };
+    let code = lock::unlock(&text, password.trim()).map_err(|e| match e {
+        lock::Unlock::WrongPassword => tr("That password isn't right").to_string(),
+        lock::Unlock::Damaged => tr("The team code that came with Lumen is damaged. Ask for a fresh download.").to_string(),
+    })?;
+    let (repo, token) = read_team_code(&code)?;
+    let mut c = config(app);
+    c.repo = repo;
+    c.token = token;
+    c.lock = lock::fingerprint(&text);
+    save_config(app, c)?;
+    app.ui.cloud.locked = None;
+    Ok(())
 }
 
 fn new_install_id() -> String {
@@ -300,7 +358,7 @@ pub fn save_config(app: &mut FigApp, c: Config) -> Result<(), String> {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
     let bytes = serde_json::to_vec_pretty(&c).map_err(|e| e.to_string())?;
-    frameforge_agent::config::write_private(&path, &bytes)?;
+    lumen_agent::config::write_private(&path, &bytes)?;
     app.ui.cloud.config = Some(c);
     // A new repository or token: start the worker over with it.
     app.ui.cloud.worker = None;
@@ -324,7 +382,7 @@ fn send(app: &mut FigApp, job: Job) {
         let me = Me { install: c.install.clone(), name: who(app) };
         let tx = reply_tx.clone();
         let ctx2 = ctx;
-        let spawned = std::thread::Builder::new().name("lumen-cloud".into()).stack_size(frameforge_render::RENDER_STACK).spawn(move || {
+        let spawned = std::thread::Builder::new().name("lumen-cloud".into()).stack_size(lumen_render::RENDER_STACK).spawn(move || {
             for job in jobs_rx {
                 let reply = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&gh, &me, job)))
                     .unwrap_or_else(|_| Reply::Failed { path: String::new(), error: "the cloud worker stopped unexpectedly".into() });
@@ -490,13 +548,13 @@ pub fn status(app: &mut FigApp) -> Value {
     json!({"ready": ready, "listing": listing, "files": c.files, "brands": c.brands, "opening": c.opening, "open": open, "writesLastHour": c.writes.len()})
 }
 
-/// `Brand/Name.frameforge` → `Name`.
+/// `Brand/Name.lumen` → `Name`.
 pub fn display_name(path: &str) -> String {
     let file = path.rsplit('/').next().unwrap_or(path);
     file.strip_suffix(github::FILE_EXT).unwrap_or(file).to_string()
 }
 
-/// `Brand/Name.frameforge` → `Brand`.
+/// `Brand/Name.lumen` → `Brand`.
 pub fn brand_of(path: &str) -> &str {
     path.split('/').next().unwrap_or("")
 }
@@ -950,7 +1008,7 @@ fn files(app: &mut FigApp, ctx: &egui::Context, now: f64) {
                     f.synced = true;
                 }
             }
-            use frameforge_engine::live::Status;
+            use lumen_engine::live::Status;
             let trouble = match live.map(|l| &l.status) {
                 None | Some(Status::Failed { .. }) => true,
                 Some(Status::Reconnecting { .. }) => *f.trouble_since.get_or_insert(now) + 20.0 < now,

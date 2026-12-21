@@ -2,10 +2,10 @@
 //! Animations "+" menu: edits write keyframes at the playhead (not the static fill / effect), and
 //! the evaluated node carries the interpolated value the canvas draws.
 
-use frameforge_color::Color;
-use frameforge_doc::NodeId;
-use frameforge_doc::anim::motion::{self, AnimProperty, AnimValue, ClipKind};
-use frameforge_engine::Session;
+use lumen_color::Color;
+use lumen_doc::NodeId;
+use lumen_doc::anim::motion::{self, AnimProperty, AnimValue, ClipKind};
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -96,14 +96,14 @@ fn the_motion_preview_never_replaces_the_document() {
         let ds = u.app.session.ds_mut().unwrap();
         let doc = std::sync::Arc::make_mut(&mut ds.doc);
         let pos = doc.node_mut(layer).unwrap().motion.ensure_track(AnimProperty::Position);
-        pos.set_key(0, AnimValue::Vec2(frameforge_geom::Vec2::new(0.0, 0.0)), None);
-        pos.set_key(1000, AnimValue::Vec2(frameforge_geom::Vec2::new(100.0, 100.0)), None);
+        pos.set_key(0, AnimValue::Vec2(lumen_geom::Vec2::new(0.0, 0.0)), None);
+        pos.set_key(1000, AnimValue::Vec2(lumen_geom::Vec2::new(100.0, 100.0)), None);
     }
     u.app.ui.motion.playhead_ms = 500.0;
     let held = u.app.session.ds().unwrap().doc.clone();
     let steps = u.app.session.undo_labels(100).len();
     let preview = u.app.preview_document().expect("a preview at 500 ms");
-    let x = |doc: &frameforge_doc::Document| doc.node(layer).unwrap().transform.as_coeffs()[4];
+    let x = |doc: &lumen_doc::Document| doc.node(layer).unwrap().transform.as_coeffs()[4];
     assert!((x(&preview) - 50.0).abs() < 1e-6, "the preview shows the page half way: {}", x(&preview));
     assert_eq!(x(&held), 0.0, "the document keeps its own position");
     assert!(std::sync::Arc::ptr_eq(&held, &u.app.session.ds().unwrap().doc), "the session's document is the same one");

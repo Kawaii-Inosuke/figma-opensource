@@ -4,7 +4,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use frameforge_collab::message::ClientMsg;
+use lumen_collab::message::ClientMsg;
 use serde_json::{Value, json};
 
 use crate::live::{Event, HostOptions, HttpResponse, LiveLink, Presence, SessionInfo};
@@ -57,12 +57,12 @@ fn fetcher(requests: &[Value]) -> Vec<u8> {
     }
     let wat = format!(
         r#"(module
-          (import "frameforge" "http_request" (func $http (param i32 i32) (result i32)))
-          (import "frameforge" "reply_read" (func $reply_read (param i32 i32) (result i32)))
-          (import "frameforge" "set_output" (func $set_output (param i32 i32)))
+          (import "lumen" "http_request" (func $http (param i32 i32) (result i32)))
+          (import "lumen" "reply_read" (func $reply_read (param i32 i32) (result i32)))
+          (import "lumen" "set_output" (func $set_output (param i32 i32)))
           (memory (export "memory") 2)
           {data}
-          (func (export "frameforge_run") (param $n i32) (result i32)
+          (func (export "lumen_run") (param $n i32) (result i32)
             {body}
             (call $set_output (i32.const 40000) (call $reply_read (i32.const 40000) (i32.const 20000)))
             (i32.const 0)))"#
@@ -165,7 +165,7 @@ fn a_run_makes_a_few_requests_at_most() {
 
 #[test]
 fn a_session_confined_to_automation_roots_reaches_no_host() {
-    let dir = std::env::temp_dir().join(format!("frameforge-plugin-net-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-plugin-net-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let roots = Arc::new(crate::file_access::Roots::new(&[], &[dir.to_string_lossy().into_owned()]).unwrap());
     let (mut s, asked) = online(b"{}");

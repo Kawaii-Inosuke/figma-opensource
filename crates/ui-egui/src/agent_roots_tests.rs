@@ -6,15 +6,15 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 
 use egui::{RawInput, ViewportId, ViewportInfo};
-use frameforge_engine::Session;
-use frameforge_engine::file_access::Roots;
+use lumen_engine::Session;
+use lumen_engine::file_access::Roots;
 use serde_json::{Value, json};
 
 use crate::control::{ControlReply, ControlRequest};
 use crate::{FigApp, NoServices};
 
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("frameforge-agent-roots-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-agent-roots-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -63,13 +63,13 @@ fn a_request_with_roots_saves_inside_them_and_nowhere_else() {
     let mut app = FigApp::new(Session::new(), Box::new(NoServices));
     assert!(app.automation_roots.is_none(), "the app itself has no roots");
 
-    let away = outside.join("away.frameforge");
+    let away = outside.join("away.lumen");
     let rx = request(&mut app, "engine.execute", json!({"command": "file.saveAs", "params": {"path": away.display().to_string()}}), &roots);
     let refused = answer(&ctx, &mut app, &rx).unwrap_err();
     assert!(refused.contains("automation path rejected"), "a path outside the roots is refused: {refused}");
     assert!(!away.exists(), "nothing written outside the roots");
 
-    let here = inside.join("here.frameforge");
+    let here = inside.join("here.lumen");
     let rx = request(&mut app, "engine.execute", json!({"command": "file.saveAs", "params": {"path": here.display().to_string()}}), &roots);
     let saved = answer(&ctx, &mut app, &rx);
     assert!(saved.is_ok(), "{saved:?}");
@@ -127,7 +127,7 @@ fn save_shortcut(ctx: &egui::Context, app: &mut FigApp, roots: Option<Arc<Roots>
 fn a_queued_shortcut_runs_confined_to_the_roots_of_the_request_that_sent_it() {
     let inside = folder("input-inside");
     let outside = folder("input-outside");
-    let file = outside.join("doc.frameforge");
+    let file = outside.join("doc.lumen");
     let mut session = Session::new();
     session.execute("file.saveAs", &json!({"path": file.display().to_string()})).unwrap();
     let ctx = crate::framework::headless_context();
@@ -170,7 +170,7 @@ fn app_with_file(ctx: &egui::Context, file: &std::path::Path, time: &mut f64) ->
 fn a_deferred_field_save_keeps_the_roots_of_the_input_that_pressed_it() {
     let inside = folder("field-inside");
     let outside = folder("field-outside");
-    let file = outside.join("doc.frameforge");
+    let file = outside.join("doc.lumen");
     let ctx = crate::framework::headless_context();
     let mut time = 0.0;
     let mut app = app_with_file(&ctx, &file, &mut time);
@@ -282,7 +282,7 @@ fn a_simulated_click_cannot_tick_the_consent() {
     let ctx = crate::framework::headless_context();
     let mut app = FigApp::new(Session::new(), Box::new(NoServices));
     let switch = craft_automation::agents::AgentSwitch::fixed(false, false);
-    app.agents = Some(crate::agents::Agents::new(None, "Frameforge test".into(), switch, Box::new(|_, _| None)));
+    app.agents = Some(crate::agents::Agents::new(None, "Lumen test".into(), switch, Box::new(|_, _| None)));
     app.ui.preferences = true;
     app.ui.agent_settings = true;
     ctx.enable_accesskit();

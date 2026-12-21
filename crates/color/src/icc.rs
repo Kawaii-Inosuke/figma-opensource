@@ -155,7 +155,7 @@ const CURVE_ENTRIES: usize = 1024;
 /// XYZ as table values: `0..=1` covers XYZ `0..=65535 / 32768` (`0x8000` is 1.0).
 const XYZ_RANGE: f64 = 65535.0 / 32768.0;
 
-/// An ICC v4 output profile describing Frameforge's naive CMYK ([`crate::cmyk`]): CMYK maps back
+/// An ICC v4 output profile describing Lumen's naive CMYK ([`crate::cmyk`]): CMYK maps back
 /// to sRGB as `R = (1 − C)(1 − K)` (likewise G and B: the grid of a `lutAtoBType`, decoded by
 /// its curves) and on to XYZ (its matrix); XYZ maps to linear sRGB (the
 /// matrix of a `lutBtoAType`, so the grid after it lines up with the sRGB gamut), is encoded by

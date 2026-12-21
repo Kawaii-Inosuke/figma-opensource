@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_doc::{Collection, CollectionId, Document, Mode, ModeId, StyleKind, Variable, VariableId, VariableValue, Variables, trim_num};
+use lumen_doc::{Collection, CollectionId, Document, Mode, ModeId, StyleKind, Variable, VariableId, VariableValue, Variables, trim_num};
 use serde_json::{Value, json};
 
 use super::CommandSpec;
@@ -18,14 +18,14 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "variable.export",
             "Export variables",
-            "{collections? [ids or names; default every collection of this file, not library copies], format? (json (default): the local variables JSON that variable.import reads, colour calculations as the colour they show in each mode with other collections in their default modes | css: custom properties, the default mode on :root and each other mode on [data-<collection>=\"<mode>\"], colour calculations as the colour they show in that mode with other collections in their default modes; numbers in px unless layers or scopes use them as opacity or font weight | tailwind: a Tailwind CSS v4 stylesheet, the default mode as an @theme block named the way inspect.code's tailwind utilities read them: --color-*, --radius-*, --text-*, --spacing-*, --font-*, unique per file; each other mode as in css; colour calculations as the colour they show in that mode, other collections in their default modes) | dart: a Dart file for Flutter, a class of constants per collection and mode (Color, double, String, bool), aliases and colour calculations resolved | uno: a C# file for Uno Platform, a ResourceDictionary class whose Light and Dark theme dictionaries hold the collections of two or more modes (each theme the mode of its name, else the first mode the other theme doesn't take; other modes left out with a warning) and which holds collections of one mode itself (a variable of one that reads a themed variable goes in both themes); colours as SolidColorBrush and corner radii as CornerRadius (other numbers double, strings string, booleans bool); keys are PascalCase variable names unique per file; aliases and colour calculations resolved in each theme; warnings name what was left out or cut | dtcg: design tokens in the DTCG format (2025.10), a group per collection and a token per variable (color, dimension in px or number where layers use it unitless, aliases as {group.token}, colour calculations as the colour they show), strings, booleans and every mode's value under $extensions, which variable.import reads back), mode? (dtcg: the mode whose values are the tokens' $value, by name; collections without it, and every collection by default, in their default mode), path? (write it there)}  → {text, warnings? (dtcg, uno: what was left out)}, or {path, warnings?} when written; the json format adds a top-level `textStyles` array (this file's text styles as style.list returns them, `bound` holding the ids `meta.variables` is keyed by), a Frameforge extension beside the REST-compatible `meta`",
+            "{collections? [ids or names; default every collection of this file, not library copies], format? (json (default): the local variables JSON that variable.import reads, colour calculations as the colour they show in each mode with other collections in their default modes | css: custom properties, the default mode on :root and each other mode on [data-<collection>=\"<mode>\"], colour calculations as the colour they show in that mode with other collections in their default modes; numbers in px unless layers or scopes use them as opacity or font weight | tailwind: a Tailwind CSS v4 stylesheet, the default mode as an @theme block named the way inspect.code's tailwind utilities read them: --color-*, --radius-*, --text-*, --spacing-*, --font-*, unique per file; each other mode as in css; colour calculations as the colour they show in that mode, other collections in their default modes) | dart: a Dart file for Flutter, a class of constants per collection and mode (Color, double, String, bool), aliases and colour calculations resolved | uno: a C# file for Uno Platform, a ResourceDictionary class whose Light and Dark theme dictionaries hold the collections of two or more modes (each theme the mode of its name, else the first mode the other theme doesn't take; other modes left out with a warning) and which holds collections of one mode itself (a variable of one that reads a themed variable goes in both themes); colours as SolidColorBrush and corner radii as CornerRadius (other numbers double, strings string, booleans bool); keys are PascalCase variable names unique per file; aliases and colour calculations resolved in each theme; warnings name what was left out or cut | dtcg: design tokens in the DTCG format (2025.10), a group per collection and a token per variable (color, dimension in px or number where layers use it unitless, aliases as {group.token}, colour calculations as the colour they show), strings, booleans and every mode's value under $extensions, which variable.import reads back), mode? (dtcg: the mode whose values are the tokens' $value, by name; collections without it, and every collection by default, in their default mode), path? (write it there)}  → {text, warnings? (dtcg, uno: what was left out)}, or {path, warnings?} when written; the json format adds a top-level `textStyles` array (this file's text styles as style.list returns them, `bound` holding the ids `meta.variables` is keyed by), a Lumen extension beside the REST-compatible `meta`",
             false,
             export
         ),
         spec!(
             "variable.import",
             "Import variables",
-            "{variables (the local variables JSON, as variable.export writes it: an object, JSON text or a path to a regular file of at most 256 MiB; `variableCollections` and `variables` under `meta` or at the top level; a top-level `textStyles` array, a Frameforge extension, adds this file's text styles by name with their variable bindings re-pointed; or design tokens in the DTCG format, read when it holds a `$value`: each top-level group a collection, top-level tokens one named Tokens, each token a variable named by its path; color, dimension (px, rem at 16 px), number, fontWeight, duration (ms), fontFamily, strings, booleans and aliases, the modes variable.export lists under $extensions, else this file's collection's default mode; composite tokens are skipped with a warning)}  collections join this file's collection of the same name (values by mode name; new modes and variables are added, a variable of another type is skipped), others are added  → {collections (added), variables (added), updated, styles {added, updated}, warnings (also when it holds no variables, or fewer than its collections list)}",
+            "{variables (the local variables JSON, as variable.export writes it: an object, JSON text or a path to a regular file of at most 256 MiB; `variableCollections` and `variables` under `meta` or at the top level; a top-level `textStyles` array, a Lumen extension, adds this file's text styles by name with their variable bindings re-pointed; or design tokens in the DTCG format, read when it holds a `$value`: each top-level group a collection, top-level tokens one named Tokens, each token a variable named by its path; color, dimension (px, rem at 16 px), number, fontWeight, duration (ms), fontFamily, strings, booleans and aliases, the modes variable.export lists under $extensions, else this file's collection's default mode; composite tokens are skipped with a warning)}  collections join this file's collection of the same name (values by mode name; new modes and variables are added, a variable of another type is skipped), others are added  → {collections (added), variables (added), updated, styles {added, updated}, warnings (also when it holds no variables, or fewer than its collections list)}",
             true,
             import
         ),
@@ -47,7 +47,7 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
     let mut warnings = Vec::new();
     let text = match string(p, "format").as_deref().unwrap_or("json") {
         "json" => {
-            let mut out = frameforge_format::rest::export_variables(&doc.variables, &colls);
+            let mut out = lumen_format::rest::export_variables(&doc.variables, &colls);
             if let Value::Object(m) = &mut out {
                 m.insert("textStyles".into(), text_styles(doc));
             }
@@ -61,7 +61,7 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
             let roles = crate::token_roles::Roles::new(doc);
             let unitless = |v: &Variable| roles.role(v) == crate::token_roles::NumberRole::Unitless;
             let (tokens, left_out) =
-                frameforge_format::dtcg::export(&doc.variables, &colls, doc.color_profile, string(p, "mode").as_deref(), &unitless);
+                lumen_format::dtcg::export(&doc.variables, &colls, doc.color_profile, string(p, "mode").as_deref(), &unitless);
             warnings = left_out;
             pretty(&tokens)?
         }
@@ -82,9 +82,9 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// This file's own text styles as `style.list {type: "text"}` returns them (values and `bound`,
 /// the variable ids being those `meta.variables` is keyed by): the `textStyles` of the variables
-/// JSON, a Frameforge extension beside the REST-compatible `meta`.
+/// JSON, a Lumen extension beside the REST-compatible `meta`.
 fn text_styles(doc: &Document) -> Value {
-    let own = |st: &&frameforge_doc::Style| matches!(st.kind, StyleKind::Text { .. }) && !crate::library::is_remote_style(doc, &st.id);
+    let own = |st: &&lumen_doc::Style| matches!(st.kind, StyleKind::Text { .. }) && !crate::library::is_remote_style(doc, &st.id);
     Value::Array(doc.styles.iter().filter(own).filter_map(|st| serde_json::to_value(st).ok()).collect())
 }
 
@@ -118,7 +118,7 @@ fn import_text_styles(doc: &mut Document, entries: &Value, ids: &BTreeMap<Variab
         };
         let description: String = e.get("description").and_then(Value::as_str).unwrap_or_default().chars().take(MAX_STYLE_DESCRIPTION).collect();
         let wanted = e.get("bound");
-        let bind = |doc: &Document, kind: &StyleKind, current: Option<&frameforge_doc::Style>| {
+        let bind = |doc: &Document, kind: &StyleKind, current: Option<&lumen_doc::Style>| {
             text_style_bindings(&name, wanted, ids, doc, kind, current, warnings)
         };
         let id = e.get("id").and_then(Value::as_str);
@@ -153,7 +153,7 @@ fn text_style_bindings(
     ids: &BTreeMap<VariableId, VariableId>,
     doc: &Document,
     kind: &StyleKind,
-    current: Option<&frameforge_doc::Style>,
+    current: Option<&lumen_doc::Style>,
     warnings: &mut Vec<String>,
 ) -> BTreeMap<String, VariableId> {
     let mut bound = BTreeMap::new();
@@ -351,7 +351,7 @@ fn dart_comment(text: &str) -> String {
 /// per variable. Aliases are resolved to their value in that mode (a variable of another
 /// collection in that collection's default mode), so each class stands alone.
 fn dart(vars: &Variables, colls: &[&Collection]) -> String {
-    let mut out = String::from("// Variables exported from Frameforge.\n\nimport 'dart:ui';\n");
+    let mut out = String::from("// Variables exported from Lumen.\n\nimport 'dart:ui';\n");
     let mut classes = BTreeSet::new();
     for c in colls {
         let base = dart_ident(&c.name, true);
@@ -401,7 +401,7 @@ fn uno(doc: &Document, colls: &[&Collection], warnings: &mut Vec<String>) -> Str
     let vars = &doc.variables;
     let roles = Roles::new(doc);
     // `Color.FromArgb` reads sRGB channels.
-    let srgb = doc.color_profile.conversion_to(frameforge_color::ColorProfile::Srgb);
+    let srgb = doc.color_profile.conversion_to(lumen_color::ColorProfile::Srgb);
     // Keys over the whole file, so a variable's key doesn't change with the collections exported,
     // and suffixed in id order, so reordering variables doesn't swap two names' suffixes.
     let mut used = BTreeSet::new();
@@ -483,7 +483,7 @@ fn uno(doc: &Document, colls: &[&Collection], warnings: &mut Vec<String>) -> Str
     }
     warnings.extend(notes);
     let mut out = String::from(
-        "// Variables exported from Frameforge as Uno Platform theme resources. Merge them into the app's\n\
+        "// Variables exported from Lumen as Uno Platform theme resources. Merge them into the app's\n\
          // resources: Resources.MergedDictionaries.Add(new VariableResources());\n\
          using Microsoft.UI.Xaml;\nusing Microsoft.UI.Xaml.Media;\nusing Windows.UI;\n\n\
          public sealed class VariableResources : ResourceDictionary\n{\n    public VariableResources()\n    {\n",
@@ -507,13 +507,13 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let v = super::file::variables_param(cmd, p, true)?
         .ok_or_else(|| bad(cmd, "`variables` (the variables JSON: an object, JSON text or a path) required"))?;
     let doc = s.doc_mut()?;
-    let tokens = frameforge_format::dtcg::is_tokens(&v);
+    let tokens = lumen_format::dtcg::is_tokens(&v);
     let read = if tokens {
         // A collection that lists no modes fills the default mode of this file's collection of its name.
         let default_mode = |name: &str| doc.variables.collections.iter().find(|c| c.name == name)?.modes.first().map(|m| m.name.clone());
-        frameforge_format::dtcg::import(&v, doc.color_profile, &default_mode)
+        lumen_format::dtcg::import(&v, doc.color_profile, &default_mode)
     } else {
-        frameforge_format::rest::read_variables(&v)
+        lumen_format::rest::read_variables(&v)
     };
     let (src, mut warnings) = read.ok_or_else(|| bad(cmd, "not a variables JSON or design tokens file"))?;
     // Imported collection → (this file's collection, imported mode → its mode).

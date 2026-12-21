@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::export_panel::export_files;
@@ -35,7 +35,7 @@ fn toast(app: &FigApp) -> String {
 
 #[test]
 fn an_ios_layout_writes_its_image_set_into_the_folder_picked() {
-    let dir = std::env::temp_dir().join(format!("frameforge-layout-ui-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-layout-ui-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut s = Session::new();
     let ids = rectangles(&mut s, 1);

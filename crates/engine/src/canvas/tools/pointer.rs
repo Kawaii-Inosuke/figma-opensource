@@ -77,11 +77,11 @@ impl Session {
         let open = |f: NodeId| std::iter::once(f).chain(doc.ancestors(f)).filter_map(|a| doc.node(a)).all(|n| n.visible && !n.locked);
         let mut hits = match (deep, focused) {
             (true, Some(f)) if !open(f) => Vec::new(),
-            (true, _) => frameforge_doc::geometry::marquee_deep(doc, focused.unwrap_or(page), r),
-            (false, Some(f)) => frameforge_doc::geometry::marquee(doc, page, r, Some(f)),
+            (true, _) => lumen_doc::geometry::marquee_deep(doc, focused.unwrap_or(page), r),
+            (false, Some(f)) => lumen_doc::geometry::marquee(doc, page, r, Some(f)),
             (false, None) => {
                 let (root, start_inside) = self.marquee_root(within)?;
-                frameforge_doc::geometry::marquee_select(doc, root, r, start_inside)
+                lumen_doc::geometry::marquee_select(doc, root, r, start_inside)
             }
         };
         if let Some(f) = focused {

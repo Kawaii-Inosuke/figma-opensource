@@ -10,9 +10,9 @@
 //! during a drag, with another tool, while typing and with more than one layer selected.
 
 use egui::{Area, Id, Order, Rect, Sense, Vec2, vec2};
-use frameforge_doc::{BoardItem, NodeId};
-use frameforge_engine::ToolId;
-use frameforge_engine::board::{is_board, mind_child_sides, mind_sibling, owner_of_text};
+use lumen_doc::{BoardItem, NodeId};
+use lumen_engine::ToolId;
+use lumen_engine::board::{is_board, mind_child_sides, mind_sibling, owner_of_text};
 use serde_json::json;
 
 use crate::FigApp;
@@ -29,7 +29,7 @@ pub(crate) const SIBLING: &str = "sibling";
 type Handle = (&'static str, &'static str);
 
 /// The mind map node the handles are for, its box on the page and its handles.
-fn target(app: &FigApp) -> Option<(NodeId, frameforge_geom::Rect, Vec<Handle>)> {
+fn target(app: &FigApp) -> Option<(NodeId, lumen_geom::Rect, Vec<Handle>)> {
     let editable = app.session.active_read_only().is_none();
     if app.session.tool.busy() || !editable || app.session.tool.tool != ToolId::Move || !app.session.doc().is_ok_and(is_board) {
         return None;

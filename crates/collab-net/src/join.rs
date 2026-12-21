@@ -5,9 +5,9 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
-use frameforge_collab::Client;
-use frameforge_collab::message::{self, ClientMsg, PROTOCOL, Peer, Resolve, ResolveTeam, Resume, ServerMsg};
-use frameforge_engine::live::{Event, MAX_PEERS, Role, SessionInfo, Status, TOO_LARGE_TO_JOIN};
+use lumen_collab::Client;
+use lumen_collab::message::{self, ClientMsg, PROTOCOL, Peer, Resolve, ResolveTeam, Resume, ServerMsg};
+use lumen_engine::live::{Event, MAX_PEERS, Role, SessionInfo, Status, TOO_LARGE_TO_JOIN};
 
 use crate::inbox::Inbox;
 use crate::invite::{Invite, Lookup};
@@ -257,7 +257,7 @@ pub(crate) fn take(mut m: ServerMsg, cfg: &GuestConfig, inbox: &Inbox, seen: &mu
     // A compressed document is read here, within the size the welcome could have had unpacked.
     match message::unpack(&mut m, cfg.limits.max_server_message) {
         Ok(()) => {}
-        Err(frameforge_collab::Error::TooLarge(_)) => return Taken::End(too_large(&cfg.limits)),
+        Err(lumen_collab::Error::TooLarge(_)) => return Taken::End(too_large(&cfg.limits)),
         Err(e) => return Taken::End(Outcome::Refused(format!("the host sent a document this version can't read ({e})"))),
     }
     match m {

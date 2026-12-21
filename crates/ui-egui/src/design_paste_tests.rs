@@ -1,5 +1,5 @@
-use frameforge_engine::Session;
-use frameforge_engine::cmd::edit::{CLIP_CLOSE, CLIP_OPEN};
+use lumen_engine::Session;
+use lumen_engine::cmd::edit::{CLIP_CLOSE, CLIP_OPEN};
 use serde_json::json;
 
 use crate::{FigApp, Services};
@@ -68,8 +68,8 @@ fn editable_design_layers_take_priority_over_a_png_representation() {
     assert_eq!(selected_names(&app), ["Copied layer"]);
     assert_eq!(app.session.doc().unwrap().node_count(), before + 1);
     assert!(matches!(
-        app.session.doc().unwrap().node(frameforge_doc::NodeId(selected)).unwrap().fills[0].kind,
-        frameforge_color::PaintKind::Solid { .. }
+        app.session.doc().unwrap().node(lumen_doc::NodeId(selected)).unwrap().fills[0].kind,
+        lumen_color::PaintKind::Solid { .. }
     ));
 }
 

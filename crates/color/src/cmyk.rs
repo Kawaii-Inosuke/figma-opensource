@@ -1,4 +1,4 @@
-//! Frameforge's naive CMYK: a deterministic, profile-free conversion between sRGB and CMYK, and the
+//! Lumen's naive CMYK: a deterministic, profile-free conversion between sRGB and CMYK, and the
 //! ICC output profile that describes it (for a print PDF's output intent).
 
 /// sRGB → CMYK (all `0..=1`): `K = 1 − max(R, G, B)`, `C = (1 − R − K) / (1 − K)` (likewise M
@@ -24,7 +24,7 @@ fn unit(v: f32) -> f32 {
 }
 
 /// The description an output intent names the profile by.
-pub const PROFILE_NAME: &str = "Frameforge naive CMYK (uncalibrated)";
+pub const PROFILE_NAME: &str = "Lumen naive CMYK (uncalibrated)";
 
 /// An ICC v4 CMYK output profile of [`from_srgb`] / [`to_srgb`] (generated, not copied from
 /// anywhere). It records how the CMYK values were made, not how any press prints them.

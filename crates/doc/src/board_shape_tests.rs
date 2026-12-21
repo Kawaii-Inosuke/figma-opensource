@@ -1,8 +1,8 @@
 //! Board shapes: every outline stays in its box with room for text, and files keep reading the
 //! shapes they saved.
 
-use frameforge_geom::Shape;
-use frameforge_geom::kurbo::PathEl;
+use lumen_geom::Shape;
+use lumen_geom::kurbo::PathEl;
 use serde_json::json;
 
 use crate::BoardShape;

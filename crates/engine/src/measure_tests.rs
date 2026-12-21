@@ -8,8 +8,8 @@ use crate::distance::{between, label, to_guide};
 use crate::params::id_of;
 use crate::snap::Guide;
 use crate::tools::{PointerEvent, PointerKind};
-use frameforge_doc::NodeId;
-use frameforge_geom::Rect;
+use lumen_doc::NodeId;
+use lumen_geom::Rect;
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd}: {e}"))

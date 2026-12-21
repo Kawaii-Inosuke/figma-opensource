@@ -3,9 +3,9 @@
 //! pattern (a picture too), lengthens from its ends, saves, and refuses bad input; and an image on
 //! a board crops with a double-click as in design files.
 
-use frameforge_color::{ImageScaleMode, PaintKind};
-use frameforge_doc::{BoardItem, NodeId, TapePattern};
-use frameforge_geom::Point;
+use lumen_color::{ImageScaleMode, PaintKind};
+use lumen_doc::{BoardItem, NodeId, TapePattern};
+use lumen_geom::Point;
 use serde_json::json;
 
 use crate::Session;
@@ -47,7 +47,7 @@ fn tape_runs_from_its_start_to_its_end_at_any_angle_and_lets_what_is_under_it_sh
     }
     // See-through: no pixel of a strip is fully opaque.
     let t = tapes(&s)[0];
-    let px = frameforge_render::render_node(s.doc().unwrap(), t, 1.0).unwrap();
+    let px = lumen_render::render_node(s.doc().unwrap(), t, 1.0).unwrap();
     let alphas: Vec<u8> = px.data().chunks(4).map(|p| p[3]).collect();
     assert!(alphas.iter().any(|a| *a > 0), "it draws");
     assert!(alphas.iter().all(|a| *a < 255), "and never hides what is under it");
@@ -113,7 +113,7 @@ fn tape_recolours_and_survives_saving() {
     assert_eq!(after.len(), 2, "outline and print");
     assert!(before.iter().zip(&after).all(|(x, y)| x != y), "both take the new colour");
     assert_ne!(after[0], after[1], "the print shows on the tape");
-    let (doc, _) = frameforge_format::from_json(&frameforge_format::to_json(s.doc().unwrap()).unwrap().to_string()).unwrap();
+    let (doc, _) = lumen_format::from_json(&lumen_format::to_json(s.doc().unwrap()).unwrap().to_string()).unwrap();
     let (n, back) = (doc.node(t).unwrap(), s.doc().unwrap().node(t).unwrap());
     assert_eq!((&n.board, n.transform, n.opacity), (&back.board, back.transform, back.opacity));
 }
@@ -224,7 +224,7 @@ fn w_picks_the_tape_tool_on_boards() {
 fn print_pieces(s: &Session, t: NodeId) -> usize {
     let Some(BoardItem::Tape { print: Some(k), .. }) = node(s, t).board else { return 0 };
     match &node(s, k).kind {
-        frameforge_doc::NodeKind::Vector { network } => network.segments.len(),
+        lumen_doc::NodeKind::Vector { network } => network.segments.len(),
         _ => 0,
     }
 }
@@ -244,7 +244,7 @@ fn dragging_a_tape_end_lengthens_it_along_its_own_line_only() {
     assert!(corners.iter().all(|c| !matches!(crate::tools::handle_at(doc, &[t], *c, 1.0), Some(Handle::Corner(_)))));
     // Out along the line and sideways too: only the length changes.
     let along = (b - a) / (b - a).hypot();
-    let side = frameforge_geom::Vec2::new(-along.y, along.x);
+    let side = lumen_geom::Vec2::new(-along.y, along.x);
     let to = b + along * 100.0 + side * 40.0;
     s.pointer(&PointerEvent::at(PointerKind::Down, b.x, b.y, 1.0)).unwrap();
     s.pointer(&PointerEvent::at(PointerKind::Move, to.x, to.y, 1.0)).unwrap();

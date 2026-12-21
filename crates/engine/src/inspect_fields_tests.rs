@@ -1,6 +1,6 @@
 //! Compact inspection keeps the tree useful without building every layer property.
 
-use frameforge_doc::{NodeId, NodeKind};
+use lumen_doc::{NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::Session;

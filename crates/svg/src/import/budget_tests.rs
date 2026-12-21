@@ -4,7 +4,7 @@
 use std::io::Write;
 
 use base64::Engine as _;
-use frameforge_doc::Document;
+use lumen_doc::Document;
 
 use super::{import_svg, import_within};
 use craft_svg::tree::Limits;

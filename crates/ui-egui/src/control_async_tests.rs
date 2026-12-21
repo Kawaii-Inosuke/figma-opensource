@@ -5,8 +5,8 @@ use std::sync::Arc;
 use std::sync::mpsc::channel;
 
 use base64::Engine as _;
-use frameforge_engine::Session;
-use frameforge_engine::file_access::Roots;
+use lumen_engine::Session;
+use lumen_engine::file_access::Roots;
 use serde_json::{Value, json};
 
 use crate::control::ControlRequest;
@@ -38,9 +38,9 @@ fn a_render_without_ids_draws_the_selection_as_file_export_does() {
 
 #[test]
 fn save_chosen_again_while_writing_saves_the_tab_it_was_chosen_in() {
-    let dir = std::env::temp_dir().join(format!("frameforge-save-again-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-save-again-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (a, b) = (dir.join("a.frameforge"), dir.join("b.frameforge"));
+    let (a, b) = (dir.join("a.lumen"), dir.join("b.lumen"));
     let mut s = Session::new();
     s.execute("file.saveAs", &json!({"path": a.to_string_lossy()})).unwrap();
     s.execute("file.new", &json!({})).unwrap();
@@ -65,11 +65,11 @@ fn save_chosen_again_while_writing_saves_the_tab_it_was_chosen_in() {
 
 #[test]
 fn save_chosen_again_by_a_confined_request_keeps_its_roots() {
-    let dir = std::env::temp_dir().join(format!("frameforge-save-again-roots-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-save-again-roots-{}", std::process::id()));
     let (inside, outside) = (dir.join("inside"), dir.join("outside"));
     std::fs::create_dir_all(&inside).unwrap();
     std::fs::create_dir_all(&outside).unwrap();
-    let file = outside.join("doc.frameforge");
+    let file = outside.join("doc.lumen");
     let mut s = Session::new();
     s.execute("file.saveAs", &json!({"path": file.to_string_lossy()})).unwrap();
     let mut app = FigApp::new(s, Box::new(NoServices));
@@ -79,7 +79,7 @@ fn save_chosen_again_by_a_confined_request_keeps_its_roots() {
     app.session.execute("shape.rectangle", &json!({"x": 50, "width": 10, "height": 10})).unwrap();
     let inside_path = inside.display().to_string();
     let roots = Arc::new(Roots::new(std::slice::from_ref(&inside_path), std::slice::from_ref(&inside_path)).unwrap());
-    frameforge_engine::file_access::confined(Some(&roots), || app.save_in_background());
+    lumen_engine::file_access::confined(Some(&roots), || app.save_in_background());
     crate::control_async::finish_saves(&mut app);
     assert!(app.session.ds().unwrap().is_dirty(), "the confined Save didn't write outside its roots");
     let _ = std::fs::remove_dir_all(&dir);

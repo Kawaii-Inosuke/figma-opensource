@@ -4,8 +4,8 @@
 //! it brought the first time.
 
 use base64::Engine as _;
-use frameforge_doc::proto::Action;
-use frameforge_doc::{Document, Node, NodeId, VariableValue};
+use lumen_doc::proto::Action;
+use lumen_doc::{Document, Node, NodeId, VariableValue};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -66,9 +66,9 @@ fn other() -> Session {
 }
 
 fn import(s: &mut Session, file: &Session) -> Value {
-    let bytes = frameforge_format::save_bytes(file.doc().unwrap(), None).unwrap();
+    let bytes = lumen_format::save_bytes(file.doc().unwrap(), None).unwrap();
     let data = base64::engine::general_purpose::STANDARD.encode(bytes);
-    ex(s, "file.import", json!({"data": data, "name": "other.frameforge"}))
+    ex(s, "file.import", json!({"data": data, "name": "other.lumen"}))
 }
 
 /// The layers on the pages after the first `kept` pages.

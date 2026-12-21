@@ -22,12 +22,12 @@
 
 use std::collections::BTreeSet;
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{
+use lumen_color::{Color, Paint};
+use lumen_doc::{
     AutoLayout, BoardItem, Constraints, Document, HConstraint, LayoutMode, Node, NodeId, NodeKind, Sizing, StrokeAlign, TABLE_CELL_PAD as CELL_PAD,
     TABLE_GRID as GRID, TABLE_HEADER as HEADER, TABLE_LINE_W as LINE_W, TABLE_MIN_CELL, TextAlignH, VConstraint,
 };
-use frameforge_geom::{Affine, Point};
+use lumen_geom::{Affine, Point};
 use serde_json::{Value, json};
 
 use crate::board::{INK, add_text, require};
@@ -635,7 +635,7 @@ impl Session {
 
 /// The cells of the tables `touched` layers are in as tall as their rows: a row hugs its tallest
 /// cell, and a cell's colour reaches the row's line. A no-op outside board files.
-pub(crate) fn settle_cells(doc: &mut Document, touched: &BTreeSet<NodeId>, m: &dyn frameforge_layout::Measure) {
+pub(crate) fn settle_cells(doc: &mut Document, touched: &BTreeSet<NodeId>, m: &dyn lumen_layout::Measure) {
     if !crate::board::is_board(doc) {
         return;
     }
@@ -646,11 +646,11 @@ pub(crate) fn settle_cells(doc: &mut Document, touched: &BTreeSet<NodeId>, m: &d
         // its row and the table hug them.
         for row in &rows {
             for c in cells(doc, *row) {
-                frameforge_layout::layout_frame(doc, c, m);
+                lumen_layout::layout_frame(doc, c, m);
             }
-            frameforge_layout::layout_frame(doc, *row, m);
+            lumen_layout::layout_frame(doc, *row, m);
         }
-        frameforge_layout::layout_frame(doc, table, m);
+        lumen_layout::layout_frame(doc, table, m);
         for row in rows {
             let Some(tall) = row_content(doc, row) else { continue };
             for c in cells(doc, row) {

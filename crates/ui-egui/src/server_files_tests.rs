@@ -2,7 +2,7 @@
 //! lists every file the server keeps, Remove from server… asks first and then removes the file as
 //! the server's operator, and the key never shows in `ui.inspect`.
 
-use frameforge_engine::frameforge_collab::message::Admin;
+use lumen_engine::lumen_collab::message::Admin;
 use serde_json::json;
 
 use crate::live_tests::has_text;

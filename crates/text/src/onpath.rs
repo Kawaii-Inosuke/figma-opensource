@@ -1,9 +1,9 @@
 //! Text on a path: each glyph of a laid-out text turned and moved onto the path, its baseline on
-//! the path at the point its advance centre falls on (see [`frameforge_doc::TextPath`]).
+//! the path at the point its advance centre falls on (see [`lumen_doc::TextPath`]).
 
-use frameforge_doc::{TextAlignH, TextPath};
-use frameforge_geom::measure::{Polyline, polylines};
-use frameforge_geom::{Affine, Point, Vec2};
+use lumen_doc::{TextAlignH, TextPath};
+use lumen_geom::measure::{Polyline, polylines};
+use lumen_geom::{Affine, Point, Vec2};
 
 use crate::TextLayout;
 

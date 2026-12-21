@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::Session;
 use crate::params::id_of;
-use frameforge_doc::{LayoutMode, NodeId};
+use lumen_doc::{LayoutMode, NodeId};
 
 fn rect(s: &mut Session, x: f64, y: f64) -> NodeId {
     id_of(&s.execute("shape.rectangle", &json!({"x": x, "y": y, "width": 40, "height": 40})).unwrap()["id"]).unwrap()

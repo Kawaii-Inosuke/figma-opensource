@@ -1,17 +1,17 @@
 //! Join timings for a large shared file (#2041): the server's welcome, the sync client built from
 //! it and the engine opening it as a tab, for the current catch-up and the older full snapshot.
 //! Run in release:
-//! `cargo test --release -p frameforge-engine --lib join_timings -- --ignored --nocapture`.
+//! `cargo test --release -p lumen-engine --lib join_timings -- --ignored --nocapture`.
 //!
-//! `FRAMEFORGE_JOIN_BENCH_LAYERS` sets the layer count (default 120000) and
-//! `FRAMEFORGE_JOIN_BENCH_CATCH_UP` which catch-ups to time (`delta,legacy` by default).
+//! `LUMEN_JOIN_BENCH_LAYERS` sets the layer count (default 120000) and
+//! `LUMEN_JOIN_BENCH_CATCH_UP` which catch-ups to time (`delta,legacy` by default).
 
 use std::time::Instant;
 
-use frameforge_collab::message::{ClientMsg, ServerMsg};
-use frameforge_collab::{Client, Limits, Outgoing, Server};
-use frameforge_doc::color::{Color, Paint};
-use frameforge_doc::{Document, NodeKind, TextData};
+use lumen_collab::message::{ClientMsg, ServerMsg};
+use lumen_collab::{Client, Limits, Outgoing, Server};
+use lumen_doc::color::{Color, Paint};
+use lumen_doc::{Document, NodeKind, TextData};
 use serde_json::json;
 
 use crate::live::{Event, Role};
@@ -69,23 +69,23 @@ fn ms(t: Instant) -> f64 {
 #[test]
 #[ignore = "timing: run in release with --ignored --nocapture"]
 fn join_timings() {
-    let layers: usize = std::env::var("FRAMEFORGE_JOIN_BENCH_LAYERS").ok().and_then(|v| v.parse().ok()).unwrap_or(120_000);
-    let which = std::env::var("FRAMEFORGE_JOIN_BENCH_CATCH_UP").unwrap_or_else(|_| "delta,legacy".into());
+    let layers: usize = std::env::var("LUMEN_JOIN_BENCH_LAYERS").ok().and_then(|v| v.parse().ok()).unwrap_or(120_000);
+    let which = std::env::var("LUMEN_JOIN_BENCH_CATCH_UP").unwrap_or_else(|_| "delta,legacy".into());
     let doc = big_doc(layers);
     println!("{} layers", doc.node_count());
     let mut server = Server::new(doc, "", Limits::default());
     for name in which.split(',').map(str::trim) {
-        let version = if name == "legacy" { LEGACY_CLIENT_VERSION.to_string() } else { frameforge_collab::message::client_version() };
+        let version = if name == "legacy" { LEGACY_CLIENT_VERSION.to_string() } else { lumen_collab::message::client_version() };
         let t = Instant::now();
         let (id, w) = welcome(&mut server, &version);
         let welcome_ms = ms(t);
-        let bytes = frameforge_collab::message::encode(&w).unwrap().len();
+        let bytes = lumen_collab::message::encode(&w).unwrap().len();
         let t = Instant::now();
         let client = Client::join(w.clone()).unwrap();
         let client_ms = ms(t);
         drop(client);
         let (mut s, script) = session();
-        s.execute("collab.join", &json!({"link": "frameforge://join?host=a:1&file=f&token=t"})).unwrap();
+        s.execute("collab.join", &json!({"link": "lumen://join?host=a:1&file=f&token=t"})).unwrap();
         push(&script, vec![Event::Welcome { info: info(Role::Guest, id), peers: vec![] }, Event::Sync(w)]);
         let t = Instant::now();
         s.live_poll();

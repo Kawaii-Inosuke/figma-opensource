@@ -1,7 +1,7 @@
 //! Inside and outside strokes of networks with lines that are not the fill's outline.
 
-use frameforge_doc::{Region, Segment, StrokeAlign, StrokeProps, VectorNetwork, Vertex};
-use frameforge_geom::kurbo::{BezPath, Point, Shape as _};
+use lumen_doc::{Region, Segment, StrokeAlign, StrokeProps, VectorNetwork, Vertex};
+use lumen_geom::kurbo::{BezPath, Point, Shape as _};
 
 /// A filled square of 100 with a bent line across it through its centre (bottom left corner to
 /// the centre to the top right corner), `spoke`: a third line from the centre to the bottom right
@@ -162,7 +162,7 @@ fn lines_that_are_not_the_outline_keep_the_join_between_them() {
     // From the middle out through the right edge and up: the corner at (105, 50) lies outside
     // the fill, between a line that starts in it and one that doesn't.
     let net = square_with(&[(50.0, 50.0), (105.0, 50.0), (105.0, -50.0)], &[(4, 5), (5, 6)]);
-    let props = StrokeProps { weight: 4.0, align: StrokeAlign::Inside, join: frameforge_doc::StrokeJoin::Round, ..Default::default() };
+    let props = StrokeProps { weight: 4.0, align: StrokeAlign::Inside, join: lumen_doc::StrokeJoin::Round, ..Default::default() };
     let area = crate::stroke_outline_of(&net.stroke_path(), &props, true, Some(&net));
     assert!(painted(&area, 106.0, 51.0), "the round join");
     assert!(!painted(&area, 107.5, 52.5), "and no more than it");
@@ -185,9 +185,9 @@ fn a_line_ending_on_the_outline_leaves_another_lines_stroke_whole() {
 #[test]
 fn the_rows_give_the_fills_own_winding_numbers() {
     // A ring and a curved blob beside it, asked at a grid of points.
-    let mut fill = frameforge_geom::kurbo::Circle::new((40.0, 40.0), 35.0).to_path(0.1);
-    fill.extend(frameforge_geom::kurbo::Circle::new((40.0, 40.0), 12.0).to_path(0.1).reverse_subpaths());
-    fill.extend(frameforge_geom::kurbo::Ellipse::new((130.0, 20.0), (30.0, 55.0), 0.4).to_path(0.1));
+    let mut fill = lumen_geom::kurbo::Circle::new((40.0, 40.0), 35.0).to_path(0.1);
+    fill.extend(lumen_geom::kurbo::Circle::new((40.0, 40.0), 12.0).to_path(0.1).reverse_subpaths());
+    fill.extend(lumen_geom::kurbo::Ellipse::new((130.0, 20.0), (30.0, 55.0), 0.4).to_path(0.1));
     let rows = crate::loose::Rows::new(&fill, 3000).unwrap();
     for i in 0..60 {
         for j in 0..50 {
@@ -250,12 +250,12 @@ fn a_wide_line_ending_on_the_outline_does_not_show_past_it() {
     net.segments[3] = Segment::line(3, 4);
     net.segments.push(Segment::line(4, 0));
     net.regions[0].loops = vec![vec![0, 1, 2, 3, 5]];
-    let wide = frameforge_doc::WidthProfile { points: [0.0, 1.0].iter().map(|t| frameforge_doc::WidthPoint { t: *t, scale: 10.0, bias: 0.0 }).collect() };
+    let wide = lumen_doc::WidthProfile { points: [0.0, 1.0].iter().map(|t| lumen_doc::WidthPoint { t: *t, scale: 10.0, bias: 0.0 }).collect() };
     let props = StrokeProps {
         weight: 4.0,
         align: StrokeAlign::Inside,
-        cap_start: frameforge_doc::StrokeCap::Square,
-        cap_end: frameforge_doc::StrokeCap::Square,
+        cap_start: lumen_doc::StrokeCap::Square,
+        cap_end: lumen_doc::StrokeCap::Square,
         width_profile: Some(wide),
         ..Default::default()
     };
@@ -293,8 +293,8 @@ fn regions_over_one_another_at_a_corner_stroke_their_shared_outline() {
 
 #[test]
 fn regions_apart_with_curves_stroke_each_outline_on_its_own() {
-    let mut path = frameforge_geom::kurbo::Circle::new((0.0, 0.0), 50.0).to_path(0.1);
-    path.extend(frameforge_geom::kurbo::Circle::new((200.0, 0.0), 50.0).to_path(0.1));
+    let mut path = lumen_geom::kurbo::Circle::new((0.0, 0.0), 50.0).to_path(0.1);
+    path.extend(lumen_geom::kurbo::Circle::new((200.0, 0.0), 50.0).to_path(0.1));
     let net = apart(VectorNetwork::from_path(&path));
     let props = StrokeProps { weight: 4.0, align: StrokeAlign::Inside, ..Default::default() };
     assert!(crate::loose::outline(&net, &props, StrokeAlign::Inside).is_none());
@@ -302,7 +302,7 @@ fn regions_apart_with_curves_stroke_each_outline_on_its_own() {
 
 #[test]
 fn regions_over_one_another_keep_a_corners_own_join() {
-    use frameforge_doc::StrokeJoin;
+    use lumen_doc::StrokeJoin;
     let mut net = regions(&[(0.0, 0.0, 100.0, 100.0), (0.0, 30.0, 100.0, 100.0)]);
     net.vertices[0].join = Some(StrokeJoin::Round);
     let props = StrokeProps { weight: 10.0, align: StrokeAlign::Outside, join: StrokeJoin::Miter, ..Default::default() };
@@ -313,7 +313,7 @@ fn regions_over_one_another_keep_a_corners_own_join() {
 
 #[test]
 fn a_corner_regions_share_keeps_the_join_one_of_them_gives_it() {
-    use frameforge_doc::StrokeJoin;
+    use lumen_doc::StrokeJoin;
     // The second square's first point is the first's, without a join of its own.
     let mut net = regions(&[(0.0, 0.0, 100.0, 100.0), (0.0, 0.0, 50.0, 150.0)]);
     net.vertices[0].join = Some(StrokeJoin::Round);
@@ -324,7 +324,7 @@ fn a_corner_regions_share_keeps_the_join_one_of_them_gives_it() {
 
 #[test]
 fn a_join_of_a_point_under_the_fill_stays_off_a_corner_close_by() {
-    use frameforge_doc::StrokeJoin;
+    use lumen_doc::StrokeJoin;
     // Far out, the second square's corner is half a unit inside the first's.
     let at = 1e9;
     let mut net = regions(&[(at, at, 100.0, 100.0), (at + 0.5, at + 0.5, 100.0, 100.0)]);
@@ -352,7 +352,7 @@ fn regions_apart_by_the_thousand_are_not_unioned() {
 #[test]
 fn boxes_in_a_column_by_the_thousand_are_apart_until_one_meets_another() {
     let boxes = |at: &[(f64, f64, f64, f64)]| -> Vec<_> {
-        at.iter().map(|&(x, y, w, h)| Some((frameforge_geom::kurbo::Rect::new(x, y, x + w, y + h).to_path(0.1), false))).collect()
+        at.iter().map(|&(x, y, w, h)| Some((lumen_geom::kurbo::Rect::new(x, y, x + w, y + h).to_path(0.1), false))).collect()
     };
     // Each box shares the sweep with every other: a sweep that looks at all of them is too slow.
     let mut column: Vec<(f64, f64, f64, f64)> = (0..100_000).map(|i| (0.0, f64::from(i) * 20.0, 10.0, 10.0)).collect();

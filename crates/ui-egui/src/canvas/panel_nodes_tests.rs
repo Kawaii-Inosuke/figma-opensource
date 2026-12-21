@@ -6,8 +6,8 @@
 use std::sync::Arc;
 
 use egui::{Color32, Context, Rect, pos2, vec2};
-use frameforge_doc::{Document, NodeId, NodeKind};
-use frameforge_engine::Session;
+use lumen_doc::{Document, NodeId, NodeKind};
+use lumen_engine::Session;
 use serde_json::{Value, json};
 
 use super::selection_cache_tests::drawn;

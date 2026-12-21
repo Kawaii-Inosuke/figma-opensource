@@ -38,7 +38,7 @@ pub fn check(root: &std::path::Path) -> bool {
         .output();
     let Ok(out) = out else { return false };
     let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) else { return false };
-    let layer: BTreeMap<String, u8> = TABLE.iter().map(|(n, l)| (format!("frameforge-{n}"), *l)).collect();
+    let layer: BTreeMap<String, u8> = TABLE.iter().map(|(n, l)| (format!("lumen-{n}"), *l)).collect();
     let mut ok = true;
     for pkg in v["packages"].as_array().cloned().unwrap_or_default() {
         let name = pkg["name"].as_str().unwrap_or("").to_string();
@@ -76,10 +76,10 @@ fn same_layer_ok(from: &str, to: &str) -> bool {
     // within L6 the MCP server joins live sessions through collab-net.
     matches!(
         (from, to),
-        ("frameforge-color", "frameforge-geom")
-            | ("frameforge-render", "frameforge-format")
-            | ("frameforge-mcp", "frameforge-collab-net")
-            | ("frameforge-agent", "frameforge-mcp")
-            | ("frameforge-ui-egui", "frameforge-agent")
+        ("lumen-color", "lumen-geom")
+            | ("lumen-render", "lumen-format")
+            | ("lumen-mcp", "lumen-collab-net")
+            | ("lumen-agent", "lumen-mcp")
+            | ("lumen-ui-egui", "lumen-agent")
     )
 }

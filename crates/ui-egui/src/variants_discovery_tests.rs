@@ -3,8 +3,8 @@
 //! a lone one, and the canvas / layers context menu lists Combine only when it applies.
 
 use egui::Pos2;
-use frameforge_doc::{NodeId, NodeKind};
-use frameforge_engine::Session;
+use lumen_doc::{NodeId, NodeKind};
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

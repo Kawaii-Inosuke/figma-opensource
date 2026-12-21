@@ -1,7 +1,7 @@
 //! Deleting the open page, or turning it into a divider, opens the page next to it, skipping
 //! dividers: the first after it, else the last before it (#3022).
 
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;

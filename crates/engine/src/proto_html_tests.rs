@@ -271,7 +271,7 @@ fn springs_play_sampled_over_their_settle_time_and_repeats_share_a_class() {
     let css = style(&html);
     let home = screen(&html, 0);
     assert_eq!(home.matches("data-t=\"0\"").count(), 2, "the same transition is one class: {home}");
-    let secs = (frameforge_doc::proto::Easing::Bouncy.seconds(300) * 1000.0).round() / 1000.0;
+    let secs = (lumen_doc::proto::Easing::Bouncy.seconds(300) * 1000.0).round() / 1000.0;
     assert!(css.contains(&format!("transition:transform {secs}s ease-out,")), "a fallback for browsers without linear(): {css}");
     assert!(css.contains(&format!("transition:transform {secs}s linear(0,")), "{css}");
     assert!(css.contains(".t0.from .in img{transform:translate(0%,-100%)}"), "moving in downward starts above: {css}");

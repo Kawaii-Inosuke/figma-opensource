@@ -4,7 +4,7 @@
 //! bars, submenus) mirrors with it, and an English window is as it was.
 
 use egui::pos2;
-use frameforge_engine::Session;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -442,7 +442,7 @@ fn the_assets_panel_mirrors_from_its_right_end() {
 fn a_mirrored_assets_tile_drags_onto_the_canvas() {
     for mirrored in [false, true] {
         let mut u = assets_ui(mirrored);
-        let instances = |u: &Ui| u.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, frameforge_doc::NodeKind::Instance { .. })).count();
+        let instances = |u: &Ui| u.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, lumen_doc::NodeKind::Instance { .. })).count();
         let shapes = painted_shapes(&mut u);
         let (_, name) = text_span(&u, &shapes, "Primary");
         let tile = name.center() - egui::vec2(0.0, 30.0);
@@ -458,9 +458,9 @@ fn a_mirrored_assets_tile_drags_onto_the_canvas() {
 #[test]
 fn mirrored_assets_rows_end_on_the_left() {
     use egui::accesskit::Role;
-    let dir = std::env::temp_dir().join(format!("frameforge-mirror-assets-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-mirror-assets-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("Library.frameforge");
+    let path = dir.join("Library.lumen");
     let mut lib = Session::new();
     lib.execute("style.create", &json!({"type": "paint", "name": "Brand", "value": [{"type": "solid", "color": "#0000FF"}]})).unwrap();
     lib.execute("library.publish", &json!({})).unwrap();

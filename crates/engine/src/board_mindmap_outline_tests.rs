@@ -2,7 +2,7 @@
 //! order, and `board.mindMapMove` (with the steps and drops the outline offers) reorders and
 //! reparents a node with everything under it, which the map shows at once.
 
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::json;
 
 use crate::Session;

@@ -10,4 +10,4 @@ workspace = true
 
 [dependencies]
 serde_json = { workspace = true }
-frameforge-engine = { workspace = true }
+lumen-engine = { workspace = true }

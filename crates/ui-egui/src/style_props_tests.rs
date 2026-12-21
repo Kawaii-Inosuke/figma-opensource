@@ -2,8 +2,8 @@
 //! Cmd+Alt+V / Ctrl+Alt+V: fills, strokes, corners, effects, opacity and blend mode.
 
 use egui::{Event, Key, Modifiers};
-use frameforge_doc::{NodeId, NodeKind};
-use frameforge_engine::Session;
+use lumen_doc::{NodeId, NodeKind};
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

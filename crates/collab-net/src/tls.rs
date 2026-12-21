@@ -1,6 +1,6 @@
 //! TLS for `wss://` addresses (native): rustls with ring, trusting the public root certificates of
 //! webpki-roots (compiled in), the authorities this computer trusts (its certificate store, unless
-//! `FRAMEFORGE_NO_SYSTEM_ROOTS` is set) and any in the PEM file `FRAMEFORGE_CA_FILE` names (a private
+//! `LUMEN_NO_SYSTEM_ROOTS` is set) and any in the PEM file `LUMEN_CA_FILE` names (a private
 //! authority or a self-signed server). Certificates are always verified.
 //!
 //! A connection's reader and writer threads share one TLS session ([`Tls`]), each holding it only
@@ -31,10 +31,10 @@ use rustls::{
 use crate::cert::{Fingerprint, fingerprint};
 
 /// The variable naming a PEM file of extra certificate authorities to trust.
-pub const CA_FILE: &str = "FRAMEFORGE_CA_FILE";
+pub const CA_FILE: &str = "LUMEN_CA_FILE";
 
 /// The variable that, set, leaves the operating system's certificate store out.
-pub const NO_SYSTEM_ROOTS: &str = "FRAMEFORGE_NO_SYSTEM_ROOTS";
+pub const NO_SYSTEM_ROOTS: &str = "LUMEN_NO_SYSTEM_ROOTS";
 
 /// One connection's TLS session (a client's or a server's), shared by its reader and writer.
 pub type Tls = Arc<Mutex<Connection>>;

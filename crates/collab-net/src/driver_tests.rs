@@ -7,10 +7,10 @@ use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use frameforge_collab::message::{self, ClientMsg, Presence, ServerMsg};
-use frameforge_collab::{Client, Limits, Outgoing, Server};
-use frameforge_doc::{Document, NodeId};
-use frameforge_engine::live::{Event, Status, TOO_LARGE_TO_JOIN};
+use lumen_collab::message::{self, ClientMsg, Presence, ServerMsg};
+use lumen_collab::{Client, Limits, Outgoing, Server};
+use lumen_doc::{Document, NodeId};
+use lumen_engine::live::{Event, Status, TOO_LARGE_TO_JOIN};
 use tungstenite::protocol::WebSocket;
 use tungstenite::{Bytes, Message};
 
@@ -130,7 +130,7 @@ fn hello_then_the_welcome_releases_presence() {
 fn legacy_welcome_is_view_only_and_reconnects_with_a_fresh_hello() {
     let mut w: ServerMsg = message::decode(&welcome(), usize::MAX).unwrap();
     let ServerMsg::Welcome { access, secret, .. } = &mut w else { panic!("no welcome") };
-    *access = frameforge_collab::Access::View;
+    *access = lumen_collab::Access::View;
     *secret = 0;
     let mut legacy = encode(&w);
     assert_eq!(legacy.pop(), Some(0));
@@ -141,7 +141,7 @@ fn legacy_welcome_is_view_only_and_reconnects_with_a_fresh_hello() {
     inbox.drain();
     d.message(&legacy, t0);
     assert!(!d.done());
-    assert!(inbox.drain().iter().any(|e| matches!(e, Event::Welcome { info, .. } if info.access == frameforge_collab::Access::View)));
+    assert!(inbox.drain().iter().any(|e| matches!(e, Event::Welcome { info, .. } if info.access == lumen_collab::Access::View)));
 
     d.closed(1006, "connection dropped", t0);
     let again = d.deadline().unwrap();
@@ -152,7 +152,7 @@ fn legacy_welcome_is_view_only_and_reconnects_with_a_fresh_hello() {
     assert_eq!(h.token, TOKEN);
     d.message(&legacy, again);
     assert!(!d.done());
-    assert!(inbox.drain().iter().any(|e| matches!(e, Event::Welcome { info, .. } if info.access == frameforge_collab::Access::View)));
+    assert!(inbox.drain().iter().any(|e| matches!(e, Event::Welcome { info, .. } if info.access == lumen_collab::Access::View)));
 }
 
 #[test]

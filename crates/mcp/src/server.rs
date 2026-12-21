@@ -3,7 +3,7 @@
 use std::io::{BufRead, Read, Write};
 use std::sync::Arc;
 
-use frameforge_engine::file_access::{Roots, confined};
+use lumen_engine::file_access::{Roots, confined};
 
 use serde_json::{Value, json};
 
@@ -28,7 +28,7 @@ pub const RESOURCE_NOT_FOUND: i64 = -32002;
 const MAX_LINE: usize = 32 * 1024 * 1024;
 
 /// The `instructions` string sent on initialize.
-pub const INSTRUCTIONS: &str = "Frameforge is an interface design tool: pages hold frames, \
+pub const INSTRUCTIONS: &str = "Lumen is an interface design tool: pages hold frames, \
 groups, shapes, text, components and instances, with auto layout, styles, variables and prototyping. \
 Coordinates are page units (1 unit = 1 px at 100% zoom), x right and y DOWN. create_node and set_properties \
 take x/y RELATIVE TO THE PARENT (the page when there is no parent, so page coordinates); inspect_document \
@@ -55,8 +55,8 @@ Design review: design.audit {scope} reports spacing, radii, type, colour, contra
 with severities; design.fix repairs the fixable ones as one undo step; design.rules lists the rules and \
 presets; design.configure {preset, grid, radii, brand, disabled} sets the file's design system, and \
 design.assert {failOn, minScore} is a read-only CI gate. \
-Resources: frameforge://document, frameforge://node/{id}, frameforge://command/{id}, frameforge://comments. \
-A layer link the user copied (Copy link to selection, Cmd/Ctrl+L: frameforge://node/{id}) works wherever a layer id \
+Resources: lumen://document, lumen://node/{id}, lumen://command/{id}, lumen://comments. \
+A layer link the user copied (Copy link to selection, Cmd/Ctrl+L: lumen://node/{id}) works wherever a layer id \
 goes, and as that layer's resource. \
 prompts/list has workflows, including fix_comments, design_review and implement_design (build the selected design in a codebase).";
 
@@ -138,7 +138,7 @@ impl Server {
     }
 
     /// Confine the files every request reads and writes to `roots` (see
-    /// [`frameforge_engine::file_access`]).
+    /// [`lumen_engine::file_access`]).
     pub fn with_roots(mut self, roots: Option<Roots>) -> Self {
         self.roots = roots.map(Arc::new);
         self
@@ -284,7 +284,7 @@ impl Server {
                         "resources": {"subscribe": false, "listChanged": false},
                         "prompts": {"listChanged": false},
                     },
-                    "serverInfo": {"name": "frameforge", "title": "Frameforge", "version": env!("CARGO_PKG_VERSION")},
+                    "serverInfo": {"name": "lumen", "title": "Lumen", "version": env!("CARGO_PKG_VERSION")},
                     "instructions": format!("{INSTRUCTIONS} Backend: {}.{}", self.backend.describe(), self.roots_note()),
                 }))
             }

@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{BufWriter, Write};
 
-use frameforge_doc::{Document, Node, NodeId, NodeKind, VectorNetwork};
+use lumen_doc::{Document, Node, NodeId, NodeKind, VectorNetwork};
 use sha2::{Digest as _, Sha256};
 
 use super::decode::{est_deltas_extra_bytes, est_meta_bytes, est_node_bytes, est_vector_bytes, materialized_budget};
@@ -185,7 +185,7 @@ fn encode_one_node(node: &Node, pos: String, seen: &HashMap<NodeId, &Node>, inte
     let vref = match &mut stripped.kind {
         NodeKind::Vector { network } if !network.vertices.is_empty() || !network.segments.is_empty() || !network.regions.is_empty() => {
             let idx = interner.intern(network)?;
-            *network = frameforge_doc::Shared::default();
+            *network = lumen_doc::Shared::default();
             Some(idx)
         }
         _ => None,

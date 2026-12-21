@@ -491,7 +491,7 @@ mod tests {
 
     #[test]
     fn settings_round_trip_through_a_private_file() {
-        let dir = std::env::temp_dir().join(format!("frameforge-agent-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("lumen-agent-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("agents.json");
         let mut f = AgentsFile::default();
@@ -523,7 +523,7 @@ mod tests {
 
     #[test]
     fn a_damaged_file_is_reported_not_fatal() {
-        let dir = std::env::temp_dir().join(format!("frameforge-agent-bad-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("lumen-agent-bad-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join("agents.json");
         std::fs::write(&path, b"{not json").expect("write");

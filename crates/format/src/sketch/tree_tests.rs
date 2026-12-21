@@ -1,7 +1,7 @@
 //! Sketch layers → document layers: kinds, positions, transforms, constraints, visibility.
 
-use frameforge_doc::color::PaintKind;
-use frameforge_doc::{Document, HConstraint, NodeKind, VConstraint};
+use lumen_doc::color::PaintKind;
+use lumen_doc::{Document, HConstraint, NodeKind, VConstraint};
 use serde_json::{Value, json};
 
 use super::fixture::*;
@@ -17,7 +17,7 @@ fn open(layers: Vec<Value>) -> (Document, Vec<String>) {
     open_with(layers, &[])
 }
 
-fn node<'d>(doc: &'d Document, name: &str) -> &'d frameforge_doc::Node {
+fn node<'d>(doc: &'d Document, name: &str) -> &'d lumen_doc::Node {
     doc.nodes().find(|n| n.name == name).unwrap_or_else(|| panic!("no layer named {name}"))
 }
 

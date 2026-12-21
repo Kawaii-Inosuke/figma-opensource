@@ -1,7 +1,7 @@
 //! #1808: what an imported stamp sits on is found through boxes filed by place, and comes out as
 //! the one-by-one search finds it.
 
-use frameforge_geom::Point;
+use lumen_geom::Point;
 
 use crate::{BoardItem, Document, NodeKind, Stamp, StampTargets, stamp_target};
 

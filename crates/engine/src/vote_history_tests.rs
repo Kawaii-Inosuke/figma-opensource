@@ -2,7 +2,7 @@
 //! results until they're deleted): recorded when a vote ends, at most [`VOTE_HISTORY_MAX`], listed
 //! newest first, deleted one at a time, saved, carried over undo, and opened from older files.
 
-use frameforge_doc::{NodeId, VOTE_HISTORY_MAX, Vote, VoteRecord, VoteScope};
+use lumen_doc::{NodeId, VOTE_HISTORY_MAX, Vote, VoteRecord, VoteScope};
 use serde_json::{Value, json};
 
 use crate::board_tests::{board, id};
@@ -95,14 +95,14 @@ fn kept_results_save_and_older_files_open() {
     let a = sticky(&mut s, 0.0, "A");
     vote(&mut s, &[("Ada", a)]);
     let doc = s.doc().unwrap().clone();
-    let bytes = frameforge_format::save_bytes(&doc, None).unwrap();
-    let (back, _) = frameforge_format::load_bytes(&bytes).unwrap();
+    let bytes = lumen_format::save_bytes(&doc, None).unwrap();
+    let (back, _) = lumen_format::load_bytes(&bytes).unwrap();
     assert_eq!(back.vote_history, doc.vote_history);
     // A file from before results were kept: none listed but the ended vote on its board, which
     // shows and clears as before (it can't be deleted: it isn't kept).
-    let mut v = frameforge_format::to_json(&doc).unwrap();
+    let mut v = lumen_format::to_json(&doc).unwrap();
     assert!(v.as_object_mut().unwrap().remove("vote_history").is_some(), "saved as vote_history");
-    let (old, _) = frameforge_format::from_json(&v.to_string()).unwrap();
+    let (old, _) = lumen_format::from_json(&v.to_string()).unwrap();
     assert!(old.vote_history.is_empty() && old.vote.is_some());
     let mut s = board();
     s.ds_mut().unwrap().doc = std::sync::Arc::new(old);
@@ -110,7 +110,7 @@ fn kept_results_save_and_older_files_open() {
     ex(&mut s, "board.vote", json!({"action": "clear"}));
     assert!(sessions(&mut s).is_empty());
     // Design files don't write it.
-    assert!(frameforge_format::to_json(&frameforge_doc::Document::new("D")).unwrap().get("vote_history").is_none());
+    assert!(lumen_format::to_json(&lumen_doc::Document::new("D")).unwrap().get("vote_history").is_none());
 }
 
 #[test]
@@ -132,13 +132,13 @@ fn kept_results_keep_each_votes_prompt() {
     assert_eq!(prompts(&mut s), vec![json!("Ship A?"), Value::Null]);
     // Saved with the file; results kept before prompts open without one.
     let doc = s.doc().unwrap().clone();
-    let (back, _) = frameforge_format::load_bytes(&frameforge_format::save_bytes(&doc, None).unwrap()).unwrap();
+    let (back, _) = lumen_format::load_bytes(&lumen_format::save_bytes(&doc, None).unwrap()).unwrap();
     assert_eq!(back.vote_history, doc.vote_history);
-    let mut v = frameforge_format::to_json(&doc).unwrap();
+    let mut v = lumen_format::to_json(&doc).unwrap();
     for r in v["vote_history"].as_array_mut().unwrap() {
         r["vote"].as_object_mut().unwrap().remove("prompt");
     }
-    let (old, _) = frameforge_format::from_json(&v.to_string()).unwrap();
+    let (old, _) = lumen_format::from_json(&v.to_string()).unwrap();
     assert!(old.vote_history.iter().all(|r| r.vote.prompt.is_empty()), "none");
     assert_eq!(old.vote_history.iter().map(|r| &r.ballots).collect::<Vec<_>>(), doc.vote_history.iter().map(|r| &r.ballots).collect::<Vec<_>>());
 }

@@ -2,8 +2,8 @@
 //! drawn, like text drawn with the Text tool: white on a dark page or a dark frame unless a fill is
 //! named. A session without an interface (CLI, MCP, exports) keeps the model's black everywhere.
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::NodeId;
+use lumen_color::{Color, Paint};
+use lumen_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;

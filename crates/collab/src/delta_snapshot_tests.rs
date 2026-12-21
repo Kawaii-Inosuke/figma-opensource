@@ -4,12 +4,12 @@ use std::collections::BTreeMap;
 use std::io::Write;
 use std::sync::Arc;
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{
+use lumen_color::{Color, Paint};
+use lumen_doc::{
     BoardTimer, Comment, DesignReview, DevSnapshot, Document, ImageData, ImagePreset, Libraries, NodeId, NodeKind, Segment, TextData, VectorNetwork,
     Vertex, Vote, VoteRecord,
 };
-use frameforge_geom::Affine;
+use lumen_geom::Affine;
 
 use crate::delta_snapshot::{DELTA_MAGIC, DELTA_VERSION, decode_delta_snapshot, decode_delta_snapshot_with_budget, encode_delta_snapshot};
 use crate::message::{self, CatchUp, ClientMsg, ServerMsg};
@@ -170,7 +170,7 @@ fn mirror_delta_preserves_paint_color_alpha_and_signed_zero() {
 
 #[test]
 fn a_mirror_keeps_its_own_motion() {
-    use frameforge_doc::anim::motion::{AnimProperty, AnimValue};
+    use lumen_doc::anim::motion::{AnimProperty, AnimValue};
     let mut doc = Document::new("Motion");
     let page = doc.first_page().unwrap();
     let src = doc.create(page, NodeKind::Rectangle, "Src", 0.0, 0.0, 100.0, 50.0).unwrap();
@@ -314,7 +314,7 @@ fn full_metadata_and_design_review_roundtrip_matches_legacy_json() {
         x: 10.0,
         y: 20.0,
         anchor: None,
-        first: frameforge_doc::Message::new("Alice", "Check contrast", 1_700_000_000),
+        first: lumen_doc::Message::new("Alice", "Check contrast", 1_700_000_000),
         resolved: false,
         replies: Vec::new(),
         read_by: None,
@@ -328,13 +328,13 @@ fn full_metadata_and_design_review_roundtrip_matches_legacy_json() {
     doc.libraries = Arc::new(Libraries::default());
     doc.image_presets.push(ImagePreset { name: "Warm".into(), filters: Default::default() });
     doc.images.insert("logo_1".into(), ImageData::new(Arc::new(b"png-bytes".to_vec()), 32, 32));
-    doc.design_review = DesignReview { radii: vec![4.0; frameforge_doc::MAX_RADII + 10], ..DesignReview::default() };
+    doc.design_review = DesignReview { radii: vec![4.0; lumen_doc::MAX_RADII + 10], ..DesignReview::default() };
     doc.take_dirty();
 
     let replica = Replica::new(doc);
     let legacy = Replica::from_snapshot(replica.snapshot().unwrap()).unwrap();
     let decoded = decode_delta_snapshot(&encode_delta_snapshot(&replica).unwrap(), 64 << 20, Limits::default().max_nodes).unwrap();
-    assert_eq!(decoded.document().design_review.radii.len(), frameforge_doc::MAX_RADII);
+    assert_eq!(decoded.document().design_review.radii.len(), lumen_doc::MAX_RADII);
     assert_docs_json_eq(legacy.document(), decoded.document(), "full metadata parity");
 }
 

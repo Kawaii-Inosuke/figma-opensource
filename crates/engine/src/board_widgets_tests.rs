@@ -8,7 +8,7 @@ use crate::plugins_tests::install;
 use crate::tools::{PointerEvent, PointerKind};
 use crate::widgets_tests::state;
 use crate::{Session, textedit};
-use frameforge_doc::{FileKind, NodeId};
+use lumen_doc::{FileKind, NodeId};
 
 /// A board with the note widget (a field and a clickable square) inserted on it; the tally
 /// widget is installed too.
@@ -20,7 +20,7 @@ fn board_with_note() -> (Session, NodeId) {
     (s, w)
 }
 
-fn at(kind: PointerKind, p: frameforge_geom::Point) -> PointerEvent {
+fn at(kind: PointerKind, p: lumen_geom::Point) -> PointerEvent {
     PointerEvent::at(kind, p.x, p.y, 1.0)
 }
 
@@ -42,8 +42,8 @@ fn a_widget_on_a_board_takes_clicks_and_typing_and_survives_a_reload() {
     ex(&mut s, "widget.setText", json!({"id": w, "field": "label", "value": "On a board"}));
     assert_eq!(state(&mut s, w), json!({"label": "On a board"}));
     // Saved and opened again it is still a board with a working widget.
-    let bytes = frameforge_format::save_bytes(s.doc().unwrap(), None).unwrap();
-    let (back, _) = frameforge_format::load_bytes(&bytes).unwrap();
+    let bytes = lumen_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    let (back, _) = lumen_format::load_bytes(&bytes).unwrap();
     assert_eq!(back.kind, FileKind::Board);
     s.ds_mut().unwrap().doc = std::sync::Arc::new(back);
     assert_eq!(state(&mut s, w), json!({"label": "On a board"}), "the state is saved with the board");

@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use egui::{Id, Ui};
-use frameforge_color::Color;
-use frameforge_doc::{Document, NodeId};
-use frameforge_engine::selection_colors::{PaintTarget, SelectionColor, collect};
+use lumen_color::Color;
+use lumen_doc::{Document, NodeId};
+use lumen_engine::selection_colors::{PaintTarget, SelectionColor, collect};
 use serde_json::json;
 
 use crate::a11y::Tip;
@@ -134,7 +134,7 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, doc: &Arc<Document>, ids: &[NodeId
                                 {
                                     if let Some(color) = Color::from_hex_or_name(&hex) {
                                         let mut paint = group.paint.clone();
-                                        paint.kind = frameforge_color::PaintKind::Solid { color: color.with_alpha(1.0) };
+                                        paint.kind = lumen_color::PaintKind::Solid { color: color.with_alpha(1.0) };
                                         if color.a < 1.0 {
                                             paint.opacity = color.a;
                                         }
@@ -203,7 +203,7 @@ mod tests {
     use super::*;
     use crate::NoServices;
     use egui::{Event, Pos2, RawInput, Rect, Shape, vec2};
-    use frameforge_engine::Session;
+    use lumen_engine::Session;
 
     struct Panel {
         ctx: egui::Context,

@@ -1,6 +1,6 @@
 use super::host::{clean_hosting, clean_shared};
-use frameforge_collab::Change;
-use frameforge_collab::merge::{self, Side};
+use lumen_collab::Change;
+use lumen_collab::merge::{self, Side};
 
 use super::types::{Event, MAX_PEERS, PageInfo, Role, SessionId, SessionInfo, Status};
 use super::{

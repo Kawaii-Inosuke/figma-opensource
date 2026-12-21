@@ -6,8 +6,8 @@
 
 use super::tests::FakeMeasure;
 use super::*;
-use frameforge_doc::color::{Color, Paint};
-use frameforge_doc::{Constraints, GridTrack, Node, TextData};
+use lumen_doc::color::{Color, Paint};
+use lumen_doc::{Constraints, GridTrack, Node, TextData};
 use std::collections::HashMap;
 
 use CellAlign as CA;
@@ -930,8 +930,8 @@ fn canvas_stacking_rule() {
     let (mut d, f, ids, m) = build(&case);
     layout_frame(&mut d, f, &m);
     let page = d.first_page().unwrap();
-    let overlap = frameforge_geom::Point::new(40.0, 10.0);
-    let hit = |d: &Document| d.hit_test(page, overlap, 0.0, frameforge_doc::geometry::BoolResult::default());
+    let overlap = lumen_geom::Point::new(40.0, 10.0);
+    let hit = |d: &Document| d.hit_test(page, overlap, 0.0, lumen_doc::geometry::BoolResult::default());
     // Last on top by default: the right-most child.
     assert_eq!(hit(&d), Some(ids[1]));
     assert_eq!(d.node(f).unwrap().paint_order().collect::<Vec<_>>(), ids);

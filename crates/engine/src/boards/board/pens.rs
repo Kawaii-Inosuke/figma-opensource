@@ -1,7 +1,7 @@
 //! Saved pens for board ink (#2641): up to three Marker or Highlighter inks, kept with the
 //! preferences, that the ink bar brings back in one click (`tool.pens`).
 
-use frameforge_color::Color;
+use lumen_color::Color;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 

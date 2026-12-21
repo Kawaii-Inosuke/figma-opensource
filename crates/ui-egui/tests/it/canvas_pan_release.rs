@@ -3,8 +3,8 @@
 //! must not move the view.
 
 use egui::{Event, Key, PointerButton, Pos2, RawInput, Rect, vec2};
-use frameforge_engine::Session;
-use frameforge_ui_egui::{FigApp, NoServices};
+use lumen_engine::Session;
+use lumen_ui_egui::{FigApp, NoServices};
 use serde_json::json;
 
 struct Frames {
@@ -21,7 +21,7 @@ impl Frames {
     }
 
     fn with(session: Session) -> Self {
-        let mut f = Frames { ctx: frameforge_ui_egui::framework::headless_context(), app: FigApp::new(session, Box::new(NoServices)), time: 0.0 };
+        let mut f = Frames { ctx: lumen_ui_egui::framework::headless_context(), app: FigApp::new(session, Box::new(NoServices)), time: 0.0 };
         for _ in 0..3 {
             f.frame(vec![]);
         }
@@ -144,7 +144,7 @@ fn space_during_a_layer_drag_keeps_its_parent_instead_of_panning() {
     let mut session = Session::new();
     let frame = session.execute("frame.create", &json!({"x": 0, "y": 0, "width": 200, "height": 200})).unwrap()["id"].clone();
     let r = session.execute("shape.rectangle", &json!({"x": 300, "y": 0, "width": 50, "height": 50})).unwrap()["id"].clone();
-    let r = frameforge_engine::params::id_of(&r).unwrap();
+    let r = lumen_engine::params::id_of(&r).unwrap();
     session.execute("select.none", &json!({})).unwrap();
     let mut u = Frames::with(session);
     let (from, over, to) = (u.app.to_screen(325.0, 25.0), u.app.to_screen(200.0, 60.0), u.app.to_screen(100.0, 100.0));
@@ -172,9 +172,9 @@ fn space_changed_in_the_release_frame_counts_in_event_order() {
     for (held, space_first, on_page) in [(true, false, true), (true, true, false), (false, false, false), (false, true, true)] {
         let mut session = Session::new();
         let frame = session.execute("frame.create", &json!({"x": 0, "y": 0, "width": 200, "height": 200})).unwrap()["id"].clone();
-        let frame = frameforge_engine::params::id_of(&frame).unwrap();
+        let frame = lumen_engine::params::id_of(&frame).unwrap();
         let r = session.execute("shape.rectangle", &json!({"x": 300, "y": 0, "width": 50, "height": 50})).unwrap()["id"].clone();
-        let r = frameforge_engine::params::id_of(&r).unwrap();
+        let r = lumen_engine::params::id_of(&r).unwrap();
         session.execute("select.none", &json!({})).unwrap();
         let mut u = Frames::with(session);
         let (from, over, to) = (u.app.to_screen(325.0, 25.0), u.app.to_screen(200.0, 60.0), u.app.to_screen(100.0, 100.0));

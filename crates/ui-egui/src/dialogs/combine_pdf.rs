@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use egui::{Align2, Color32, Context, CornerRadius, Id, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
-use frameforge_doc::{Document, ExportSetting, NodeId};
+use lumen_doc::{Document, ExportSetting, NodeId};
 use serde_json::{Value, json};
 
 use super::{FigApp, Tokens, regular, tr, trf, trn, window};

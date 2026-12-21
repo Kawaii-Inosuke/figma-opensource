@@ -12,9 +12,9 @@
 //! server you run, with its key ([`crate::home::server_files`]).
 
 use egui::{Align2, CornerRadius, Rect, Sense, Ui, pos2, vec2};
-use frameforge_engine::live::utc_date;
-use frameforge_engine::online::{FileState, OnlineFile, ServerProblem, server_host};
-use frameforge_engine::team::{Team, TeamFile, TeamList, team_link, web_link};
+use lumen_engine::live::utc_date;
+use lumen_engine::online::{FileState, OnlineFile, ServerProblem, server_host};
+use lumen_engine::team::{Team, TeamFile, TeamList, team_link, web_link};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -217,7 +217,7 @@ fn row(app: &mut FigApp, ui: &mut Ui, t: &Tokens, f: &OnlineFile, busy: bool) {
         if let Some(code) = shared.and_then(|s| s.edit.code.as_deref())
             && item(ui, tr("Copy code"), true)
         {
-            app.clipboard_set_text(&frameforge_engine::frameforge_collab::code::grouped(code));
+            app.clipboard_set_text(&lumen_engine::lumen_collab::code::grouped(code));
             app.toast(tr("Join code copied"));
             ui.close();
         }
@@ -451,12 +451,12 @@ pub fn inspect(app: &FigApp) -> Value {
 mod icon_size_tests {
     use super::*;
     use crate::header_icon_size_tests::{painted_rects, paints_icon_at_button_size};
-    use frameforge_engine::frameforge_collab::message::Access;
+    use lumen_engine::lumen_collab::message::Access;
 
     /// The menu buttons of Online's file rows and team rows paint their dots at 16 pt (#2238).
     #[test]
     fn online_row_menus_paint_16pt() {
-        let t_app = || FigApp::new(frameforge_engine::Session::new(), Box::new(crate::NoServices));
+        let t_app = || FigApp::new(lumen_engine::Session::new(), Box::new(crate::NoServices));
         let mut app = t_app();
         let file = OnlineFile { server: "wss://share.example/".into(), file: "f".into(), name: "Trail".into(), ..OnlineFile::default() };
         let rows = painted_rects(None, |ui| {

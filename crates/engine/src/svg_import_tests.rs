@@ -41,7 +41,7 @@ fn imported_svg_is_editable_centred_and_reports_what_it_left_out() {
 
 #[test]
 fn opened_svg_lists_its_warnings() {
-    let dir = std::env::temp_dir().join(format!("frameforge-svg-open-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-svg-open-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("icon.svg");
     std::fs::write(&path, SVG).unwrap();
@@ -69,16 +69,16 @@ fn clipboard_text_is_recognised_as_svg() {
 const DRAWING: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><path d="M0 0 L40 10 L0 20 Z" fill="#000"/><path d="M2 18 L38 18" stroke="#000" stroke-width="2"/><text x="4" y="12" font-family="Inter" font-size="8">Hi</text><g><rect x="20" y="5" width="10" height="10" fill="red"/><rect x="32" y="5" width="4" height="4" fill="red"/></g></svg>"##;
 
 /// The frame of `DRAWING`, imported.
-fn import_drawing(s: &mut Session) -> frameforge_doc::NodeId {
+fn import_drawing(s: &mut Session) -> lumen_doc::NodeId {
     id_of(&s.execute("file.import", &json!({"data": data(DRAWING), "name": "icon.svg"})).unwrap()["id"]).unwrap()
 }
 
 /// Stroke weights and font sizes in the frame, in layer order.
-fn lengths(s: &Session, id: frameforge_doc::NodeId) -> (Vec<f64>, Vec<f64>) {
+fn lengths(s: &Session, id: lumen_doc::NodeId) -> (Vec<f64>, Vec<f64>) {
     let doc = s.doc().unwrap();
     let nodes: Vec<_> = doc.subtree(id).into_iter().skip(1).filter_map(|i| doc.node(i)).collect();
     let strokes = nodes.iter().filter(|n| !n.strokes.is_empty()).map(|n| n.stroke.weight).collect();
-    let fonts = nodes.iter().filter_map(|n| if let frameforge_doc::NodeKind::Text(t) = &n.kind { Some(t.style.font_size) } else { None }).collect();
+    let fonts = nodes.iter().filter_map(|n| if let lumen_doc::NodeKind::Text(t) = &n.kind { Some(t.style.font_size) } else { None }).collect();
     (strokes, fonts)
 }
 
@@ -88,13 +88,13 @@ fn resizing_an_imported_svg_scales_its_drawing() {
     let id = import_drawing(&mut s);
     let bounds = |s: &Session| {
         let doc = s.doc().unwrap();
-        let text = |c: &frameforge_doc::NodeId| doc.node(*c).is_some_and(|n| matches!(n.kind, frameforge_doc::NodeKind::Text(_)));
+        let text = |c: &lumen_doc::NodeId| doc.node(*c).is_some_and(|n| matches!(n.kind, lumen_doc::NodeKind::Text(_)));
         doc.node(id).unwrap().children.iter().map(|c| (text(c), doc.world_bounds(*c).unwrap())).collect::<Vec<_>>()
     };
     let before = bounds(&s);
     let kept = lengths(&s, id);
     // Text layers need the font installed (the bundled fonts carry it).
-    let has_text = frameforge_text::fontdb::find_face("Inter", "Regular").is_some();
+    let has_text = lumen_text::fontdb::find_face("Inter", "Regular").is_some();
     assert!(!kept.0.is_empty() && kept.1.len() == usize::from(has_text), "the drawing's stroke and text: {kept:?}");
     s.execute("node.set", &json!({"ids": [id], "props": {"width": 80, "height": 60}})).unwrap();
     let frame = s.doc().unwrap().world_bounds(id).unwrap();

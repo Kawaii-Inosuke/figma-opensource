@@ -3,11 +3,11 @@
 //! as subtracts imported from other design files expect (#1768).
 
 use crate::boolean_cache_tests::{dark, outline, render};
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{BoolOp, Document, NodeId, NodeKind, VectorNetwork, WindingRule};
-use frameforge_format::fig::kiwi::Kv;
-use frameforge_geom::Affine;
-use frameforge_geom::kurbo::{BezPath, Rect, Shape};
+use lumen_color::{Color, Paint};
+use lumen_doc::{BoolOp, Document, NodeId, NodeKind, VectorNetwork, WindingRule};
+use lumen_format::fig::kiwi::Kv;
+use lumen_geom::Affine;
+use lumen_geom::kurbo::{BezPath, Rect, Shape};
 
 /// A subtract over a black 100 × 100 base square at the page origin: the document, its page
 /// and the boolean group.
@@ -138,8 +138,8 @@ fn an_imported_subtract_with_a_mirrored_layer_in_its_cutter_cuts_their_union() {
         fig_layer(6, (4, "\""), "RECTANGLE", "M", (40.0, 40.0), (-1.0, 60.0, 0.0)),
     ];
     let message = Kv::Object(vec![("type", Kv::Enum("NODE_CHANGES")), ("nodeChanges", Kv::Array(layers.into_iter().map(Kv::Object).collect()))]);
-    let bytes = frameforge_format::fig::pack_canvas(frameforge_format::fig::EXPORT_SCHEMA, &message).unwrap();
-    let (d, _) = frameforge_format::fig::import(&bytes, "subtract").unwrap();
+    let bytes = lumen_format::fig::pack_canvas(lumen_format::fig::EXPORT_SCHEMA, &message).unwrap();
+    let (d, _) = lumen_format::fig::import(&bytes, "subtract").unwrap();
     let b = d.nodes().find(|n| n.name == "Cut").unwrap();
     assert!(matches!(b.kind, NodeKind::BooleanOp { op: BoolOp::Subtract }), "{:?}", b.kind);
     // A ∪ M spans x 20..80, y 20..60 of the base: all of it is cut, the overlap too.

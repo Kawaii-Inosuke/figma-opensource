@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_doc::{Collection, Document, NodeId, NodeKind, StyleKind, TextStyle, VariableId, VariableValue, Variables};
+use lumen_doc::{Collection, Document, NodeId, NodeKind, StyleKind, TextStyle, VariableId, VariableValue, Variables};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
@@ -25,7 +25,7 @@ pub struct Missing {
 
 /// The families `doc` names that the font database doesn't have, by name. On the desktop the
 /// installed fonts are indexed in the background: ask once that's done
-/// (`frameforge_text::installed_fonts_known`), or every installed family counts as missing.
+/// (`lumen_text::installed_fonts_known`), or every installed family counts as missing.
 pub fn missing(doc: &Document) -> Vec<Missing> {
     // Lower-case family → (spelling, the text layers that use it).
     let mut used: BTreeMap<String, (String, BTreeSet<NodeId>)> = BTreeMap::new();
@@ -34,7 +34,7 @@ pub fn missing(doc: &Document) -> Vec<Missing> {
         e.1.extend(layer);
     });
     used.into_values()
-        .filter(|(family, _)| !frameforge_text::has_family(family))
+        .filter(|(family, _)| !lumen_text::has_family(family))
         .map(|(family, layers)| Missing { source: source(&family), family, layers: layers.len() })
         .collect()
 }
@@ -100,7 +100,7 @@ fn each_font(doc: &Document, mut f: impl FnMut(&str, Option<&str>, Option<NodeId
 /// while the installed fonts aren't indexed yet, so an installed family never counts as missing.
 pub fn missing_warning(family: &str) -> Option<String> {
     let family = family.trim();
-    if family.is_empty() || frameforge_text::has_family(family) || !frameforge_text::installed_fonts_known() {
+    if family.is_empty() || lumen_text::has_family(family) || !lumen_text::installed_fonts_known() {
         return None;
     }
     let next = match source(family) {
@@ -265,7 +265,7 @@ pub fn refit(doc: &mut Document, under: Option<&[NodeId]>, families: Option<&[St
                     || t.spans().iter().any(|(_, _, st)| w.contains(&st.font_family.trim().to_lowercase()))
             };
             want.as_ref().is_none_or(uses)
-                && frameforge_text::auto_size(n).is_some_and(|(w, h)| (w - n.width).abs() > 1e-6 || (h - n.height).abs() > 1e-6)
+                && lumen_text::auto_size(n).is_some_and(|(w, h)| (w - n.width).abs() > 1e-6 || (h - n.height).abs() > 1e-6)
         })
         .map(|n| n.id)
         .collect();

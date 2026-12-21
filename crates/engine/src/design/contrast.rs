@@ -1,8 +1,8 @@
 //! The WCAG 2 contrast of a layer's fill against what is behind it: `inspect.contrast` and the
 //! colour picker's contrast row read it from here.
 
-use frameforge_color::{BlendMode, Color, PaintKind};
-use frameforge_doc::{Document, NodeId, NodeKind};
+use lumen_color::{BlendMode, Color, PaintKind};
+use lumen_doc::{Document, NodeId, NodeKind};
 
 use super::audit::{backdrop, blend};
 

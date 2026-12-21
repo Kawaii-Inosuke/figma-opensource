@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use frameforge_doc::VariableId;
+use lumen_doc::VariableId;
 
 use super::{
     ContentAlign, CrossAlign, Document, EffectKind, LayoutMode, LetterSpacing, LineHeight, MainAlign, Node, NodeId, NodeKind, PADDING, PaintKind,
@@ -160,12 +160,12 @@ fn css_decls_impl(doc: &Document, n: &Node, t: &mut Tokens, hug: (bool, bool), v
     if n.opacity < 1.0 {
         put("opacity", tok(doc, n, &["opacity"], num(f64::from(n.opacity)), t));
     }
-    if !matches!(n.blend, frameforge_color::BlendMode::Normal | frameforge_color::BlendMode::PassThrough) {
+    if !matches!(n.blend, lumen_color::BlendMode::Normal | lumen_color::BlendMode::PassThrough) {
         put("mix-blend-mode", n.blend.css().into());
     }
     // Rotation turns counter-clockwise about the top-left corner (the position given); CSS
     // rotate turns clockwise.
-    let rot = frameforge_geom::rotation_degrees(n.transform);
+    let rot = lumen_geom::rotation_degrees(n.transform);
     if rot.abs() > 0.01 && rot.is_finite() {
         put("transform", format!("rotate({}deg)", num(-rot)));
         put("transform-origin", "top left".into());
@@ -198,7 +198,7 @@ fn css_decls_impl(doc: &Document, n: &Node, t: &mut Tokens, hug: (bool, bool), v
         // One `background` with every visible fill as a layer, top first (a document's fills run
         // bottom to top, as the renderer paints them). CSS allows a plain colour only as the last
         // layer, so a solid above another fill becomes a one-colour gradient.
-        let visible: Vec<(usize, &frameforge_color::Paint)> = if matches!(n.kind, NodeKind::Vector { .. }) {
+        let visible: Vec<(usize, &lumen_color::Paint)> = if matches!(n.kind, NodeKind::Vector { .. }) {
             // The SVG carries the path's fills; an image's box must not get a rectangular one.
             Vec::new()
         } else {
@@ -240,7 +240,7 @@ fn css_decls_impl(doc: &Document, n: &Node, t: &mut Tokens, hug: (bool, bool), v
 }
 
 /// The flex declarations of auto layout `l` on `n`.
-fn layout_decls(doc: &Document, n: &Node, l: &frameforge_doc::AutoLayout, t: &mut Tokens, put: &mut impl FnMut(&str, String)) {
+fn layout_decls(doc: &Document, n: &Node, l: &lumen_doc::AutoLayout, t: &mut Tokens, put: &mut impl FnMut(&str, String)) {
     let px = |v: f64| format!("{}px", num(v));
     put("display", "flex".into());
     put("flex-direction", if l.mode == LayoutMode::Vertical { "column" } else { "row" }.into());
@@ -323,7 +323,7 @@ fn effect_decls(n: &Node, put: &mut impl FnMut(&str, String), svg_owned: bool) {
 }
 
 /// The type declarations of text layer `n`.
-fn text_decls(doc: &Document, n: &Node, tx: &frameforge_doc::TextData, t: &mut Tokens, put: &mut impl FnMut(&str, String)) {
+fn text_decls(doc: &Document, n: &Node, tx: &lumen_doc::TextData, t: &mut Tokens, put: &mut impl FnMut(&str, String)) {
     let px = |v: f64| format!("{}px", num(v));
     let s = &tx.style;
     put(
@@ -363,22 +363,22 @@ fn text_decls(doc: &Document, n: &Node, tx: &frameforge_doc::TextData, t: &mut T
     // What the layer's own wrapping does: words whole, a word wider than the box still breaks.
     // shortcut: with Chinese or Japanese in the layer there's no rule (CSS would hold those runs
     // whole too, so the Korean breaks between syllables in a browser); per-run spans would fix it.
-    if tx.word_break == WordBreak::KeepAll && frameforge_text::keep_all_matches_css(&tx.characters) {
+    if tx.word_break == WordBreak::KeepAll && lumen_text::keep_all_matches_css(&tx.characters) {
         put("word-break", "keep-all".into());
         put("overflow-wrap", "break-word".into());
     }
     // CSS has one `text-wrap` per element: written when every paragraph has the same one.
     let wrap = (0..tx.paragraph_count()).map(|p| tx.para_wrap_style(p)).collect::<Vec<_>>();
     match wrap.first().copied().filter(|w| wrap.iter().all(|x| x == w)) {
-        Some(frameforge_doc::WrapStyle::Balance) => put("text-wrap", "balance".into()),
-        Some(frameforge_doc::WrapStyle::Pretty) => put("text-wrap", "pretty".into()),
+        Some(lumen_doc::WrapStyle::Balance) => put("text-wrap", "balance".into()),
+        Some(lumen_doc::WrapStyle::Pretty) => put("text-wrap", "pretty".into()),
         _ => {}
     }
     // A base direction forced on every paragraph (CSS has one per element).
     let dir = tx.paragraphs.first().map(|p| p.direction).filter(|d| tx.paragraphs.iter().all(|p| p.direction == *d));
     match dir {
-        Some(frameforge_doc::TextDirection::Ltr) => put("direction", "ltr".into()),
-        Some(frameforge_doc::TextDirection::Rtl) => {
+        Some(lumen_doc::TextDirection::Ltr) => put("direction", "ltr".into()),
+        Some(lumen_doc::TextDirection::Rtl) => {
             put("direction", "rtl".into());
             // Left alignment is absolute on the canvas; `start` would be the right edge here.
             if tx.align_h == TextAlignH::Left {
@@ -400,17 +400,17 @@ fn text_decls(doc: &Document, n: &Node, tx: &frameforge_doc::TextData, t: &mut T
         TextDecoration::Strikethrough => put("text-decoration", "line-through".into()),
     }
     match tx.position_of(s) {
-        frameforge_doc::TextPosition::None => {}
-        frameforge_doc::TextPosition::Superscript => put("vertical-align", "super".into()),
-        frameforge_doc::TextPosition::Subscript => put("vertical-align", "sub".into()),
+        lumen_doc::TextPosition::None => {}
+        lumen_doc::TextPosition::Superscript => put("vertical-align", "super".into()),
+        lumen_doc::TextPosition::Subscript => put("vertical-align", "sub".into()),
     }
     decoration_decls(s, put);
-    if tx.leading_trim == frameforge_doc::LeadingTrim::CapHeight {
+    if tx.leading_trim == lumen_doc::LeadingTrim::CapHeight {
         put("text-box", "trim-both cap alphabetic".into());
     }
 }
 
-fn decoration_decls(s: &frameforge_doc::TextStyle, put: &mut impl FnMut(&str, String)) {
+fn decoration_decls(s: &lumen_doc::TextStyle, put: &mut impl FnMut(&str, String)) {
     let px = |v: f64| format!("{}px", num(v));
     if s.decoration != TextDecoration::None {
         let l = s.look();
@@ -420,9 +420,9 @@ fn decoration_decls(s: &frameforge_doc::TextStyle, put: &mut impl FnMut(&str, St
             LineHeight::Percent(p) => Some(format!("{}%", num(p))),
         };
         match l.style {
-            frameforge_doc::DecorationStyle::Solid => {}
-            frameforge_doc::DecorationStyle::Dotted => put("text-decoration-style", "dotted".into()),
-            frameforge_doc::DecorationStyle::Wavy => put("text-decoration-style", "wavy".into()),
+            lumen_doc::DecorationStyle::Solid => {}
+            lumen_doc::DecorationStyle::Dotted => put("text-decoration-style", "dotted".into()),
+            lumen_doc::DecorationStyle::Wavy => put("text-decoration-style", "wavy".into()),
         }
         if let Some(v) = len(l.thickness) {
             put("text-decoration-thickness", v);
@@ -445,7 +445,7 @@ fn decoration_decls(s: &frameforge_doc::TextStyle, put: &mut impl FnMut(&str, St
 /// A gradient fill on a `w`×`h` box as a CSS background: linear along its handles' direction
 /// (CSS angles: 0deg up, 90deg right), radial with its handles' radii, angular as a conic
 /// gradient from its start direction.
-fn css_gradient(g: &frameforge_color::Gradient, w: f64, h: f64, opacity: f32) -> String {
+fn css_gradient(g: &lumen_color::Gradient, w: f64, h: f64, opacity: f32) -> String {
     let stops = g
         .sorted_stops()
         .iter()
@@ -457,12 +457,12 @@ fn css_gradient(g: &frameforge_color::Gradient, w: f64, h: f64, opacity: f32) ->
     let pct = |v: f64| format!("{}%", num(v * 100.0));
     let at = format!("at {} {}", pct(g.from.0), pct(g.from.1));
     match g.kind {
-        frameforge_color::GradientKind::Linear => format!("linear-gradient({}deg, {stops})", num(angle)),
-        frameforge_color::GradientKind::Radial | frameforge_color::GradientKind::Diamond => {
+        lumen_color::GradientKind::Linear => format!("linear-gradient({}deg, {stops})", num(angle)),
+        lumen_color::GradientKind::Radial | lumen_color::GradientKind::Diamond => {
             let (rx, ry) = (((g.width.0 - g.from.0) * w).hypot((g.width.1 - g.from.1) * h), dx.hypot(dy));
             let rel = |r: f64, side: f64| if side > 0.0 { pct(r / side) } else { "50%".into() };
             format!("radial-gradient({} {} {at}, {stops})", rel(rx, w), rel(ry, h))
         }
-        frameforge_color::GradientKind::Angular => format!("conic-gradient(from {}deg {at}, {stops})", num(angle)),
+        lumen_color::GradientKind::Angular => format!("conic-gradient(from {}deg {at}, {stops})", num(angle)),
     }
 }

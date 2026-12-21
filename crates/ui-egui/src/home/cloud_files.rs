@@ -113,37 +113,95 @@ pub(crate) fn windows(app: &mut FigApp, ctx: &Context) {
     new_file(app, ctx);
 }
 
-/// The first run with cloud files: only the person's name (others see it when working together).
+/// The first run: the person's name (others see it when working together) and, when the app came
+/// with a locked team code, the team password. Each is asked once.
 fn ask_name(app: &mut FigApp, ctx: &Context) {
+    if app.ui.cloud.settings {
+        return;
+    }
+    let locked = cloud::locked(app).is_some();
     let c = cloud::config(app);
-    if !c.ready() || c.named || app.ui.cloud.settings {
+    let want_name = !c.named;
+    if !locked && (!c.ready() || !want_name) {
         return;
     }
     let t = Tokens::get(ctx);
-    let id = egui::Id::unique("cloud-first-name");
+    let id = Id::unique("cloud-first-name");
+    let pw_id = Id::unique("cloud-first-password");
+    let err_id = Id::unique("cloud-first-error");
     let mut name: String = ctx.data(|d| d.get_temp(id)).unwrap_or_else(|| app.session.prefs.user_name.clone());
+    let mut password: String = ctx.data(|d| d.get_temp(pw_id)).unwrap_or_default();
+    let mut error: Option<String> = ctx.data(|d| d.get_temp(err_id));
     let mut done = false;
-    window(tr("Welcome to Lumen"), ctx).show(ctx, |ui| {
+    let title = if want_name { tr("Welcome to Lumen") } else { tr("Team password") };
+    window(title, ctx).show(ctx, |ui| {
         ui.set_width(340.0);
-        note(ui, &t, tr("What's your name? Others see it when you work on a file together."));
-        ui.add_space(10.0);
-        if let Some(v) = widgets::text_field_named(ui, egui::Id::unique("cloud-first-name-field"), &name, 340.0, tr("Your name")) {
-            name = v;
-            done = ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if want_name {
+            note(ui, &t, tr("What's your name? Others see it when you work on a file together."));
+            ui.add_space(8.0);
+            if let Some(v) = widgets::text_field_named(ui, Id::unique("cloud-first-name-field"), &name, 340.0, tr("Your name")) {
+                name = v;
+                done = ui.input(|i| i.key_pressed(egui::Key::Enter));
+            }
+        }
+        if locked {
+            ui.add_space(if want_name { 12.0 } else { 0.0 });
+            let line = if want_name {
+                tr("And the team password, to open the team's files. Your team lead has it.")
+            } else {
+                tr("The team password has changed. Type the new one to keep working on the team's files. Your team lead has it.")
+            };
+            note(ui, &t, line);
+            ui.add_space(8.0);
+            if let Some(v) = widgets::secret_field_named(ui, Id::unique("cloud-first-password-field"), &password, 340.0, tr("Team password")) {
+                password = v;
+                error = None;
+                done = ui.input(|i| i.key_pressed(egui::Key::Enter));
+            }
+            if let Some(e) = &error {
+                ui.add_space(6.0);
+                ui.add(egui::Label::new(egui::RichText::new(e).font(regular(11.5)).color(t.danger)).wrap());
+            }
         }
         ui.add_space(12.0);
-        done |= widgets::button(ui, tr("Continue"), true, !name.trim().is_empty()).clicked();
+        let can = (!want_name || !name.trim().is_empty()) && (!locked || !password.trim().is_empty());
+        done = (done || widgets::button(ui, tr("Continue"), true, can).clicked()) && can;
     });
-    ctx.data_mut(|d| d.insert_temp(id, name.clone()));
-    if done && !name.trim().is_empty() {
-        app.session.prefs.user_name = name.trim().to_string();
-        app.save_prefs();
-        let mut c = cloud::config(app);
-        c.named = true;
-        if let Err(e) = cloud::save_config(app, c) {
-            app.show_error(trf("Your name wasn't saved: {why}", &[("why", &e)]));
+    if done && locked {
+        if let Err(e) = cloud::unlock(app, &password) {
+            error = Some(e);
+            done = false;
         }
     }
+    if done {
+        ctx.data_mut(|d| {
+            d.remove::<String>(pw_id);
+            d.remove::<String>(err_id);
+            d.remove::<String>(id);
+        });
+        if want_name {
+            app.session.prefs.user_name = name.trim().to_string();
+            app.save_prefs();
+            let mut c = cloud::config(app);
+            c.named = true;
+            if let Err(e) = cloud::save_config(app, c) {
+                app.show_error(trf("Your name wasn't saved: {why}", &[("why", &e)]));
+            }
+        }
+        return;
+    }
+    ctx.data_mut(|d| {
+        d.insert_temp(id, name);
+        d.insert_temp(pw_id, password);
+        match error {
+            Some(e) => {
+                d.insert_temp(err_id, e);
+            }
+            None => {
+                d.remove::<String>(err_id);
+            }
+        }
+    });
 }
 
 fn settings(app: &mut FigApp, ctx: &Context) {
@@ -189,6 +247,10 @@ fn settings(app: &mut FigApp, ctx: &Context) {
         if ready {
             ui.add_space(6.0);
             note(ui, &t, tr("The team code opens all the team's files: send it only to your team."));
+            ui.add_space(14.0);
+            ui.separator();
+            ui.add_space(8.0);
+            lock_section(app, ui, &t);
         }
     });
     app.ui.cloud.draft = Some(d.clone());
@@ -211,6 +273,11 @@ fn settings(app: &mut FigApp, ctx: &Context) {
                 c.repo = repo;
                 c.token = token;
                 c.named = true;
+                // A code typed here stands in for the locked one beside the app.
+                if let Some(text) = cloud::locked(app) {
+                    c.lock = cloud::lock::fingerprint(&text);
+                    cloud::clear_locked(app);
+                }
                 if d.name.trim() != app.session.prefs.user_name {
                     app.session.prefs.user_name = d.name.trim().to_string();
                     app.save_prefs();
@@ -301,4 +368,71 @@ fn new_file(app: &mut FigApp, ctx: &Context) {
     if open && !cancel {
         app.ui.cloud.new_file = Some(st);
     }
+}
+
+/// Lock the team code with the team password, for the public downloads (the build puts the
+/// locked line in every download as `team.key`; designers type the password once).
+fn lock_section(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
+    let ids = (Id::unique("cloud-lock-a"), Id::unique("cloud-lock-b"), Id::unique("cloud-lock-out"));
+    let ctx = ui.ctx().clone();
+    let mut a: String = ctx.data(|d| d.get_temp(ids.0)).unwrap_or_default();
+    let mut b: String = ctx.data(|d| d.get_temp(ids.1)).unwrap_or_default();
+    let mut out: Option<Result<String, String>> = ctx.data(|d| d.get_temp(ids.2));
+    widgets::label(ui, tr("Lock the team code with a team password"), t.text);
+    note(ui, t, &trf(
+        "For downloads anyone can get: the locked code is useless without the password. Use at least {n} characters, such as four words and a number.",
+        &[("n", &cloud::lock::MIN_PASSWORD.to_string())],
+    ));
+    ui.add_space(6.0);
+    if let Some(v) = widgets::secret_field_named(ui, Id::unique("cloud-lock-a-field"), &a, 400.0, tr("Team password")) {
+        a = v;
+        out = None;
+    }
+    ui.add_space(4.0);
+    if let Some(v) = widgets::secret_field_named(ui, Id::unique("cloud-lock-b-field"), &b, 400.0, tr("Team password again")) {
+        b = v;
+        out = None;
+    }
+    ui.add_space(6.0);
+    let long = a.chars().count() >= cloud::lock::MIN_PASSWORD;
+    if !a.is_empty() && !long {
+        widgets::label(ui, &trf("{n} more characters", &[("n", &(cloud::lock::MIN_PASSWORD - a.chars().count()).to_string())]), t.text_secondary);
+    } else if long && !b.is_empty() && a != b {
+        widgets::label(ui, tr("The two passwords aren't the same"), t.text_secondary);
+    }
+    let mut copy = None;
+    ui.horizontal(|ui| {
+        if widgets::button(ui, tr("Make locked code"), false, long && a == b).clicked() {
+            let code = cloud::team_code(&cloud::config(app));
+            out = Some(cloud::lock::lock(&code, &a));
+        }
+        if let Some(Ok(line)) = &out
+            && widgets::button(ui, tr("Copy locked code"), true, true).clicked()
+        {
+            copy = Some(line.clone());
+        }
+    });
+    match &out {
+        Some(Ok(_)) => note(ui, t, tr("Copy it, then on GitHub add it as the secret TEAM_LOCK (Settings → Secrets and variables → Actions). Tell designers the password; never post it with the download.")),
+        Some(Err(e)) => {
+            ui.add(egui::Label::new(egui::RichText::new(e).font(regular(11.0)).color(t.danger)).wrap());
+        }
+        None => {}
+    }
+    if let Some(line) = copy {
+        ctx.copy_text(line);
+        app.toast(tr("Locked code copied"));
+    }
+    ctx.data_mut(|d| {
+        d.insert_temp(ids.0, a);
+        d.insert_temp(ids.1, b);
+        match out {
+            Some(o) => {
+                d.insert_temp(ids.2, o);
+            }
+            None => {
+                d.remove::<Result<String, String>>(ids.2);
+            }
+        }
+    });
 }

@@ -7,8 +7,8 @@
 use std::sync::{Arc, Mutex};
 
 use egui::{Event, Id, Modifiers, Pos2};
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::Services;
@@ -742,8 +742,8 @@ fn the_page_menu_copies_link_to_page_and_not_on_dividers() {
     }
 
     // Checks:
-    // 1. Link format is `frameforge://node/<p2_id>`
-    assert_eq!(*copied.lock().unwrap(), vec![format!("frameforge://node/{}", p2.0)]);
+    // 1. Link format is `lumen://node/<p2_id>`
+    assert_eq!(*copied.lock().unwrap(), vec![format!("lumen://node/{}", p2.0)]);
     // 2. Toast "Link copied" is shown
     assert_eq!(u.app.ui.toast.as_ref().map(|t| t.0.as_str()), Some("Link copied"));
     // 3. Document opening page and viewer's current page are unaffected

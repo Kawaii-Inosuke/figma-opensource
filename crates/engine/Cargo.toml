@@ -1,30 +1,30 @@
 [package]
-name = "frameforge-engine"
+name = "lumen-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Frameforge engine: sessions, undo history, the command registry every surface (UI, CLI, control channel, MCP) dispatches through, pointer tools, components and the Figma menu catalog"
+description = "Lumen engine: sessions, undo history, the command registry every surface (UI, CLI, control channel, MCP) dispatches through, pointer tools, components and the Figma menu catalog"
 
 [lints]
 workspace = true
 
 [dependencies]
-frameforge-geom = { workspace = true }
-frameforge-color = { workspace = true }
-frameforge-doc = { workspace = true }
-frameforge-collab = { workspace = true }
-frameforge-layout = { workspace = true }
-frameforge-text = { workspace = true }
-frameforge-pathops = { workspace = true }
-frameforge-render = { workspace = true }
-frameforge-format = { workspace = true }
-frameforge-svg = { workspace = true }
-frameforge-pdf = { workspace = true }
-frameforge-vectordrawable = { workspace = true }
+lumen-geom = { workspace = true }
+lumen-color = { workspace = true }
+lumen-doc = { workspace = true }
+lumen-collab = { workspace = true }
+lumen-layout = { workspace = true }
+lumen-text = { workspace = true }
+lumen-pathops = { workspace = true }
+lumen-render = { workspace = true }
+lumen-format = { workspace = true }
+lumen-svg = { workspace = true }
+lumen-pdf = { workspace = true }
+lumen-vectordrawable = { workspace = true }
 craft-docpath = { workspace = true }
 # The agent settings of Preferences (`Prefs::agents`, `pref.agents`), shared by every Craft app.
 craft-control = { workspace = true }
-frameforge-plugin = { workspace = true }
+lumen-plugin = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 # `clock`: the local UTC offset handed to plugins (craft-i18n already enables it, wasmbind too).
@@ -50,7 +50,7 @@ sha2 = { workspace = true }
 
 [dev-dependencies]
 # Short test videos (the video trigger and action tests).
-frameforge-format = { workspace = true, features = ["test-support"] }
+lumen-format = { workspace = true, features = ["test-support"] }
 zip = { workspace = true }
 craft-heif = { workspace = true, features = ["test-support"] }
 wat = { workspace = true }

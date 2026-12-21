@@ -8,14 +8,14 @@ pub(super) struct JobKey {
     scale: i64,
     size: (u32, u32),
     outline: bool,
-    outline_extras: frameforge_render::Outline,
+    outline_extras: lumen_render::Outline,
     outlined: Vec<NodeId>,
     pub(super) skip: Vec<NodeId>,
     solo: Option<NodeId>,
     /// Text lays out anew when fonts arrive (system fonts load in the background).
     fonts: u64,
     proof: bool,
-    dots: Option<frameforge_render::Dots>,
+    dots: Option<lumen_render::Dots>,
     dark_sections: bool,
     pub(super) highlighter_generation: Option<u64>,
 }
@@ -46,7 +46,7 @@ pub(crate) fn shows(c: &CanvasState, done: &Done, shown: Option<(u64, NodeId)>) 
 }
 
 /// Whether `outer` shows all of the page that `inner` does.
-fn covers(outer: &frameforge_render::View, inner: &frameforge_render::View) -> bool {
+fn covers(outer: &lumen_render::View, inner: &lumen_render::View) -> bool {
     let (o, i) = (outer.page_rect(), inner.page_rect());
     // Rounding in the snapped origin, well under a device pixel.
     let eps = 1e-6 / inner.scale.max(1e-9);
@@ -59,8 +59,8 @@ pub(super) fn request_render(
     ctx: &egui::Context,
     ppp: f32,
     max_texture_side: u32,
-    dots: Option<frameforge_render::Dots>,
-    preview: Option<Arc<frameforge_doc::Document>>,
+    dots: Option<lumen_render::Dots>,
+    preview: Option<Arc<lumen_doc::Document>>,
 ) {
     // Redraw layers while dragging off: a move shows the document it started from, so only the
     // selection outline follows the pointer and nothing is rendered until the drag ends.
@@ -100,7 +100,7 @@ pub(super) fn request_render(
         // Text being composed with Motion open is evaluated too, or the letters follow the
         // keyboard while the animation stands still until they are committed.
         (None, Some(motion)) => match app.preedit_view() {
-            Some(text) => (Arc::new(frameforge_doc::anim::motion::evaluate(&text.doc, ds.page, app.ui.motion.playhead_ms)), vec![], None),
+            Some(text) => (Arc::new(lumen_doc::anim::motion::evaluate(&text.doc, ds.page, app.ui.motion.playhead_ms)), vec![], None),
             None => (motion, vec![], None),
         },
         (None, None) => match held {
@@ -117,7 +117,7 @@ pub(super) fn request_render(
     };
     let outlined = if ds.view.outlines_selection { ds.selection.clone() } else { vec![] };
     let proof = ds.view.proof_srgb && !doc.color_profile.is_srgb();
-    let outline_extras = frameforge_render::Outline { hidden: ds.view.outline_hidden, bounds: ds.view.outline_bounds, light: false };
+    let outline_extras = lumen_render::Outline { hidden: ds.view.outline_hidden, bounds: ds.view.outline_bounds, light: false };
     let dark_sections = crate::theme::Tokens::get(ctx).dark;
     // Render beyond the visible viewport. During a pan the previous texture then still covers
     // the screen while the worker renders newly exposed content. Request a new buffer before the
@@ -138,7 +138,7 @@ pub(super) fn request_render(
         outlined: outlined.clone(),
         skip: skip.clone(),
         solo: ds.focused(),
-        fonts: frameforge_text::layout_generation(),
+        fonts: lumen_text::layout_generation(),
         proof,
         dots,
         dark_sections,
@@ -158,7 +158,7 @@ pub(super) fn request_render(
     let job = Job {
         doc,
         page: ds.page,
-        view: frameforge_render::View { origin: requested, scale, width: size.0, height: size.1 },
+        view: lumen_render::View { origin: requested, scale, width: size.0, height: size.1 },
         outline: ds.view.outlines,
         outline_extras,
         outlined,

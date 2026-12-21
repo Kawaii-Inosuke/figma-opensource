@@ -6,8 +6,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_color::{BlendMode, Color, Paint, PaintKind};
-use frameforge_doc::{
+use lumen_color::{BlendMode, Color, Paint, PaintKind};
+use lumen_doc::{
     CollectionId, DesignPreset, Document, Effect, EffectKind, LayoutMode, ModeId, Node, NodeId, NodeKind, Shadow, Sizing, StrokeAlign,
     TextAutoResize, TextData, VariableValue,
 };
@@ -842,7 +842,7 @@ impl Ctx<'_> {
                 return;
             }
             self.measured += 1;
-            let needed = frameforge_text::layout_cached(t, Some(n.width), None).height;
+            let needed = lumen_text::layout_cached(t, Some(n.width), None).height;
             if needed.is_finite() && needed > n.height + 1.0 {
                 self.push_details(
                     "layout.text-overflow",
@@ -1282,7 +1282,7 @@ fn sibling_behind(
     doc: &Document,
     parent: &Node,
     current: NodeId,
-    target: frameforge_geom::Rect,
+    target: lumen_geom::Rect,
     overrides: Option<&BTreeMap<CollectionId, ModeId>>,
 ) -> Option<Behind> {
     let index = parent.children.iter().position(|c| *c == current)?;
@@ -1307,7 +1307,7 @@ fn sibling_behind(
 fn paint_behind(
     doc: &Document,
     node: &Node,
-    target: frameforge_geom::Rect,
+    target: lumen_geom::Rect,
     depth: usize,
     overrides: Option<&BTreeMap<CollectionId, ModeId>>,
 ) -> Option<Behind> {
@@ -1350,11 +1350,11 @@ fn paint_behind(
     })
 }
 
-fn overlaps(b: frameforge_geom::Rect, target: frameforge_geom::Rect) -> bool {
+fn overlaps(b: lumen_geom::Rect, target: lumen_geom::Rect) -> bool {
     b.x0 < target.x1 && target.x0 < b.x1 && b.y0 < target.y1 && target.y0 < b.y1
 }
 
-fn contains(b: frameforge_geom::Rect, target: frameforge_geom::Rect) -> bool {
+fn contains(b: lumen_geom::Rect, target: lumen_geom::Rect) -> bool {
     b.x0 <= target.x0 && b.y0 <= target.y0 && b.x1 >= target.x1 && b.y1 >= target.y1
 }
 

@@ -1,4 +1,4 @@
-//! The plugin manifest, `frameforge-plugin.json`: who the plugin is, which module to run, the menu
+//! The plugin manifest, `lumen-plugin.json`: who the plugin is, which module to run, the menu
 //! commands it adds (with their parameters) and the permissions it asks for. Also the panel a
 //! plugin shows while it runs (ABI v2), whose controls are parameters too.
 
@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 /// The manifest's file name.
-pub const MANIFEST_FILE: &str = "frameforge-plugin.json";
+pub const MANIFEST_FILE: &str = "lumen-plugin.json";
 /// The plugin API version this build implements (`api` in the manifest).
 pub const API_VERSION: u32 = 9;
 /// Largest manifest read.
@@ -107,13 +107,13 @@ pub struct Permissions {
     /// never sees a path.
     #[serde(default, rename = "saveFile", skip_serializing_if = "std::ops::Not::not")]
     pub save_file: bool,
-    /// API 8: libraries the plugin ships, by file name in its `assets` folder (`.frameforge` files),
+    /// API 8: libraries the plugin ships, by file name in its `assets` folder (`.lumen` files),
     /// which it may enable in the open file with `library.add` (allowed by this list even when
     /// `commands` leaves it out; needs `write` access). No other library, and no path.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub libraries: Vec<String>,
     /// API 9: the web hosts the plugin may read from with `http_request` (HTTPS only, through
-    /// Frameforge). Without it, a plugin reaches no network.
+    /// Lumen). Without it, a plugin reaches no network.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub network: Option<Network>,
 }
@@ -323,7 +323,7 @@ impl Param {
             ParamKind::Color => v
                 .as_str()
                 .filter(|s| s.len() <= 9)
-                .and_then(frameforge_color::Color::from_hex)
+                .and_then(lumen_color::Color::from_hex)
                 .map(|c| Value::String(c.to_css_hex()))
                 .ok_or_else(|| format!("`{name}` must be a hex colour like #FF5A5F")),
             ParamKind::Button | ParamKind::Note | ParamKind::Image => Ok(Value::Null),
@@ -419,7 +419,7 @@ impl Manifest {
         }
     }
 
-    /// `permissions.libraries`: API 8, a few plain `.frameforge` file names of the plugin's assets.
+    /// `permissions.libraries`: API 8, a few plain `.lumen` file names of the plugin's assets.
     fn check_libraries(&self) -> Result<(), String> {
         let libs = &self.permissions.libraries;
         if libs.is_empty() {
@@ -437,8 +437,8 @@ impl Manifest {
         for l in libs {
             crate::bundle::check_asset_name(l)
                 .ok()
-                .filter(|()| l.to_ascii_lowercase().ends_with(".frameforge"))
-                .ok_or_else(|| format!("`{}` in `permissions.libraries` isn't a .frameforge file name of the plugin's assets", truncate(l)))?;
+                .filter(|()| l.to_ascii_lowercase().ends_with(".lumen"))
+                .ok_or_else(|| format!("`{}` in `permissions.libraries` isn't a .lumen file name of the plugin's assets", truncate(l)))?;
         }
         match first_duplicate(libs.iter().map(String::as_str)) {
             Some(dup) => Err(format!("`{}` is in `permissions.libraries` twice", truncate(dup))),
@@ -484,7 +484,7 @@ impl Manifest {
         self.author = clean("author", &self.author, MAX_NAME)?;
         check_main(&self.main)?;
         if self.api == 0 || self.api > API_VERSION {
-            return Err(format!("plugin API {} isn't supported (this Frameforge runs API {API_VERSION})", self.api));
+            return Err(format!("plugin API {} isn't supported (this Lumen runs API {API_VERSION})", self.api));
         }
         if self.permissions.commands.len() > MAX_ALLOW {
             return Err(format!("more than {MAX_ALLOW} entries in `permissions.commands`"));
@@ -541,13 +541,13 @@ impl Manifest {
     }
 }
 
-/// A panel a plugin shows while it runs (ABI v2): a title and controls drawn with Frameforge's own
+/// A panel a plugin shows while it runs (ABI v2): a title and controls drawn with Lumen's own
 /// widgets. Fields hold values; a button press or a changed value calls the plugin back.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Panel {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub title: String,
-    /// Where it shows; an older Frameforge ignores it and floats the panel.
+    /// Where it shows; an older Lumen ignores it and floats the panel.
     #[serde(default)]
     pub placement: Placement,
     #[serde(default)]

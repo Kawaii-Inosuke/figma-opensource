@@ -3,7 +3,7 @@
 //! between them. Each case's comment is the hand-computed derivation.
 
 use super::*;
-use frameforge_doc::{Document, NodeKind};
+use lumen_doc::{Document, NodeKind};
 
 use ContentAlign::{Auto, SpaceBetween as Between};
 use CrossAlign::{Center, Max, Min};

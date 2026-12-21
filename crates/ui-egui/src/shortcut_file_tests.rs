@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use frameforge_engine::Session;
+use lumen_engine::Session;
 
 use crate::layers_drag_tests::Ui;
 use crate::missing_fonts_tests::click_button;
@@ -24,7 +24,7 @@ impl Services for Picks {
 }
 
 fn temp(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("frameforge-shortcut-file-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-shortcut-file-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -83,7 +83,7 @@ fn a_downloaded_shortcuts_file_is_named_so_a_hosting_page_never_takes_it_for_the
 #[test]
 fn a_picked_file_too_large_for_shortcuts_is_refused_before_it_is_decoded() {
     use base64::Engine as _;
-    let big = vec![b' '; frameforge_engine::keymap::MAX_SHORTCUTS_FILE as usize + 3];
+    let big = vec![b' '; lumen_engine::keymap::MAX_SHORTCUTS_FILE as usize + 3];
     let file = serde_json::json!({"name": "huge.json", "data": base64::engine::general_purpose::STANDARD.encode(&big)});
     let e = crate::panels::shortcuts_panel::import_params(&file).unwrap_err();
     assert!(e.contains("huge.json") && e.contains("too large"), "{e}");

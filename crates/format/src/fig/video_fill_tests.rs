@@ -5,8 +5,8 @@
 
 use std::io::Write;
 
-use frameforge_doc::Document;
-use frameforge_doc::color::PaintKind;
+use lumen_doc::Document;
+use lumen_doc::color::PaintKind;
 
 use super::kiwi::{Kv, Schema};
 use super::tests::{SCHEMA, arr, canvas, e, g, node, o, png, u, xy};
@@ -107,7 +107,7 @@ fn a_video_fill_comes_in_as_the_video_it_plays() {
     assert_eq!(fills(&doc, "Card clip").len(), 2);
     let clip_layer = doc.nodes().find(|n| n.name == "Clip").unwrap();
     let Some(PaintKind::Image(img)) = clip_layer.fills.first().map(|p| &p.kind) else { panic!("{:?}", clip_layer.fills) };
-    assert_eq!(img.scale_mode, frameforge_doc::color::ImageScaleMode::Fit, "the paint's scale mode is kept");
+    assert_eq!(img.scale_mode, lumen_doc::color::ImageScaleMode::Fit, "the paint's scale mode is kept");
     let data = doc.images.get(&img.image).unwrap();
     assert_eq!((data.width, data.height), (32, 32), "sized as the video's picture");
 }

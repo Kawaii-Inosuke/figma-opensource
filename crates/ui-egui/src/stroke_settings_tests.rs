@@ -7,8 +7,8 @@ use serde_json::json;
 
 use crate::live_tests::Harness;
 
-fn id(v: serde_json::Value) -> frameforge_doc::NodeId {
-    frameforge_doc::NodeId(v["id"].as_u64().unwrap_or_default())
+fn id(v: serde_json::Value) -> lumen_doc::NodeId {
+    lumen_doc::NodeId(v["id"].as_u64().unwrap_or_default())
 }
 
 /// A press and release of Escape (a second press with no release between reads as a key repeat).

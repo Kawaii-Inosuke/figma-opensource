@@ -1,9 +1,9 @@
 //! A sharp drop shadow under a stroked layer is one solid silhouette: where the layer's edge lies
 //! over its own shadow, nothing lighter than the shadow shows between them (#2631).
 
-use frameforge_color::Paint;
-use frameforge_doc::{Document, Effect, EffectKind, NodeKind, Shadow, StrokeAlign, VectorNetwork};
-use frameforge_geom::Point;
+use lumen_color::Paint;
+use lumen_doc::{Document, Effect, EffectKind, NodeKind, Shadow, StrokeAlign, VectorNetwork};
+use lumen_geom::Point;
 
 use super::paint_behaviour_tests::{hex, page, px, render};
 
@@ -24,14 +24,14 @@ fn scene(kind: &NodeKind, align: StrokeAlign, shadow: bool) -> Option<Document> 
             vec![Effect { kind: EffectKind::DropShadow(Shadow { color: hex("#000000"), offset, radius: 0.0, ..Shadow::default() }), visible: true }];
     }
     if matches!(kind, NodeKind::Text(_)) {
-        (n.width, n.height) = frameforge_text::auto_size(n)?;
+        (n.width, n.height) = lumen_text::auto_size(n)?;
     }
     Some(d)
 }
 
 #[test]
 fn a_sharp_shadow_under_a_stroked_layer_has_no_light_line_along_the_layers_edge() {
-    let mut letter = frameforge_doc::TextData::new("B");
+    let mut letter = lumen_doc::TextData::new("B");
     letter.style.font_size = 80.0;
     // A letter-like outline with a notch (cast from the layer's pixels), an ellipse (cast from
     // its outline) and, where a font loads, a letter.

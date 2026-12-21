@@ -99,7 +99,7 @@ fn a_board_field_becomes_the_nodes_board_item() {
     let frame = json!({"id": "1:1", "name": "Note", "type": "FRAME", "relativeTransform": at(0.0, 0.0), "size": {"x": 200, "y": 200},
                        "board": {"type": "sticky", "author": "A\u{7}"}});
     let (doc, warnings) = import(&file(json!([frame])), &no_images).unwrap();
-    assert_eq!(named(&doc, "Note").board, Some(frameforge_doc::BoardItem::Sticky { author: "A".into() }));
+    assert_eq!(named(&doc, "Note").board, Some(lumen_doc::BoardItem::Sticky { author: "A".into() }));
     assert!(!warnings.iter().any(|w| w.contains("board item")), "{warnings:?}");
 }
 
@@ -116,7 +116,7 @@ fn code_block_table_and_stamp_board_fields() {
         frame("1:5", "Alone", 2000.0, 40.0, json!({"type": "stamp", "stamp": "check"})),
     ]);
     let (doc, warnings) = import(&file(layers), &no_images).unwrap();
-    use frameforge_doc::{BoardItem, CodeLanguage, Stamp};
+    use lumen_doc::{BoardItem, CodeLanguage, Stamp};
     assert_eq!(named(&doc, "Code").board, Some(BoardItem::CodeBlock { language: CodeLanguage::Rust }));
     assert_eq!(named(&doc, "Table").board, Some(BoardItem::Table));
     let code = Some(named(&doc, "Code").id);

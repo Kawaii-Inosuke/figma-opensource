@@ -1,4 +1,4 @@
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;

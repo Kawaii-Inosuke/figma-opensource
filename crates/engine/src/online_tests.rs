@@ -8,7 +8,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use frameforge_collab::message::{Admin, AdminReply, ClientMsg, FileInfo, HostInfo, OwnedFile, Peer};
+use lumen_collab::message::{Admin, AdminReply, ClientMsg, FileInfo, HostInfo, OwnedFile, Peer};
 use serde_json::{Value, json};
 
 use crate::live::{Access, Event, HostOptions, LiveLink, Presence, PublishOptions, Published, Role, SessionInfo, Shared, SharedLink, Status};
@@ -111,7 +111,7 @@ impl LiveLink for Link {
 fn links(file: &str, n: usize) -> Shared {
     let link = |what: &str, code: String| SharedLink {
         id: format!("{what}{n}"),
-        link: format!("frameforge://join?server={SERVER}&file={file}&token=Shared{what}Shared{what}0{n}"),
+        link: format!("lumen://join?server={SERVER}&file={file}&token=Shared{what}Shared{what}0{n}"),
         code: Some(code),
     };
     Shared { edit: link("edit", format!("NEWED1T0{n}")), view: Some(link("view", format!("NEWV1EW0{n}"))), comment: None }
@@ -139,7 +139,7 @@ fn err(s: &mut Session, cmd: &str, p: Value) -> String {
 }
 
 fn edit_link(server: &str, file: &str) -> String {
-    format!("frameforge://join?server={server}&file={file}&token={EDIT_TOKEN}")
+    format!("lumen://join?server={server}&file={file}&token={EDIT_TOKEN}")
 }
 
 /// A session you are in as `role` under `name`, invited with `link`.
@@ -170,7 +170,7 @@ fn shared_online(s: &mut Session, script: &Arc<Mutex<Script>>, file: &str) {
         file: file.into(),
         name: "Homepage".into(),
         edit: edit_link(SERVER, file),
-        view: format!("frameforge://join?server={SERVER}&file={file}&token=ViewSecretViewSecret00"),
+        view: format!("lumen://join?server={SERVER}&file={file}&token=ViewSecretViewSecret00"),
         owner: Some(OWNER.into()),
         expires: Some(1_900_000_000),
     };
@@ -595,9 +595,9 @@ fn debug_output_of_a_record_leaves_the_secrets_out() {
 #[test]
 fn same_server_ignores_the_default_port_before_a_path() {
     use crate::online::same_server;
-    assert!(same_server("wss://share.example:443/frameforge/", "wss://share.example/frameforge/"));
+    assert!(same_server("wss://share.example:443/lumen/", "wss://share.example/lumen/"));
     assert!(same_server("ws://host:80/x", "ws://host/x"));
-    assert!(!same_server("wss://share.example:8443/frameforge/", "wss://share.example/frameforge/"));
+    assert!(!same_server("wss://share.example:8443/lumen/", "wss://share.example/lumen/"));
     // The path is a route: owner tokens for /Team/ must never be sent to /team/.
     assert!(same_server("WSS://Share.Example/team/", "wss://share.example/team"));
     assert!(!same_server("wss://share.example/Team/", "wss://share.example/team/"));

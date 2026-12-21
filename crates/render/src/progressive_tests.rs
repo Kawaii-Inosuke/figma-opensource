@@ -2,8 +2,8 @@
 //! at the end point (layer and background blur), matching a uniform blur where the ramp is flat;
 //! levels, degenerate lines, bands and hostile values.
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Blur, BlurType, Document, Effect, EffectKind, NodeId, NodeKind};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Blur, BlurType, Document, Effect, EffectKind, NodeId, NodeKind};
 
 use super::*;
 

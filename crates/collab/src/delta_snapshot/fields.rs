@@ -6,10 +6,10 @@
 
 use std::collections::BTreeMap;
 
-use frameforge_doc::color::{BlendMode, Paint, PaintKind};
-use frameforge_doc::geom::Affine;
-use frameforge_doc::proto::{Interaction, Overflow, ScrollPosition};
-use frameforge_doc::{
+use lumen_doc::color::{BlendMode, Paint, PaintKind};
+use lumen_doc::geom::Affine;
+use lumen_doc::proto::{Interaction, Overflow, ScrollPosition};
+use lumen_doc::{
     Annotation, AutoLayout, BoardItem, BoolOp, ChildLayout, CodeLink, CollectionId, Constraints, Corners, DevResource, DevStatus, Effect,
     ExportSetting, Guide, LayoutGrid, MaskType, Measurement, ModeId, Node, NodeKind, Region, Segment, Shared, StrokeProps, StyleRefs, VariableId,
     VectorNetwork, Vertex,
@@ -118,7 +118,7 @@ delta_fields! {
     ]
 }
 
-/// Fails to compile if a new field is added to `frameforge_doc::Node` without updating `delta_fields!`.
+/// Fails to compile if a new field is added to `lumen_doc::Node` without updating `delta_fields!`.
 #[allow(dead_code)]
 fn every_node_field_visited(n: &Node) {
     let Node {

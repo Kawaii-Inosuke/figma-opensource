@@ -18,19 +18,19 @@ fn png(r: u8, g: u8, b: u8) -> Vec<u8> {
 
 #[test]
 fn in_place_save_pins_undo_only_lazy_images_before_replacing_backing_file() {
-    let dir = std::env::temp_dir().join(format!("frameforge-engine-lazy-undo-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-engine-lazy-undo-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("undo-pin.frameforge");
+    let path = dir.join("undo-pin.lumen");
     let path_str = path.to_string_lossy().to_string();
 
     // Save a file with two images.
-    let mut init_doc = frameforge_doc::Document::new("UndoPin");
+    let mut init_doc = lumen_doc::Document::new("UndoPin");
     let bytes_a = png(10, 20, 30);
     let bytes_b = png(200, 100, 50);
-    let (hash_a, _, _) = frameforge_format::add_image(&mut init_doc, bytes_a.clone()).unwrap();
-    let (hash_b, _, _) = frameforge_format::add_image(&mut init_doc, bytes_b.clone()).unwrap();
-    frameforge_format::save_file(&init_doc, &path, None).unwrap();
+    let (hash_a, _, _) = lumen_format::add_image(&mut init_doc, bytes_a.clone()).unwrap();
+    let (hash_b, _, _) = lumen_format::add_image(&mut init_doc, bytes_b.clone()).unwrap();
+    lumen_format::save_file(&init_doc, &path, None).unwrap();
 
     // Open through `file.open`: images load lazily from disk.
     let mut s = Session::empty();
@@ -49,7 +49,7 @@ fn in_place_save_pins_undo_only_lazy_images_before_replacing_backing_file() {
     s.execute("file.save", &json!({})).unwrap();
 
     // Disk file now holds only `hash_a`.
-    let (on_disk, _) = frameforge_format::load_file(&path).unwrap();
+    let (on_disk, _) = lumen_format::load_file(&path).unwrap();
     assert!(on_disk.images.contains_key(&hash_a));
     assert!(!on_disk.images.contains_key(&hash_b));
 
@@ -65,20 +65,20 @@ fn in_place_save_pins_undo_only_lazy_images_before_replacing_backing_file() {
 
 #[test]
 fn streaming_open_and_save_respect_automation_roots() {
-    let dir = std::env::temp_dir().join(format!("frameforge-engine-lazy-roots-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-engine-lazy-roots-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let allowed = dir.join("allowed");
     let outside = dir.join("outside");
     std::fs::create_dir_all(&allowed).unwrap();
     std::fs::create_dir_all(&outside).unwrap();
 
-    let mut doc = frameforge_doc::Document::new("Confined");
+    let mut doc = lumen_doc::Document::new("Confined");
     let raw = png(5, 15, 25);
-    let (hash, _, _) = frameforge_format::add_image(&mut doc, raw.clone()).unwrap();
-    let inside_path = allowed.join("ok.frameforge");
-    let outside_path = outside.join("nope.frameforge");
-    frameforge_format::save_file(&doc, &inside_path, None).unwrap();
-    frameforge_format::save_file(&doc, &outside_path, None).unwrap();
+    let (hash, _, _) = lumen_format::add_image(&mut doc, raw.clone()).unwrap();
+    let inside_path = allowed.join("ok.lumen");
+    let outside_path = outside.join("nope.lumen");
+    lumen_format::save_file(&doc, &inside_path, None).unwrap();
+    lumen_format::save_file(&doc, &outside_path, None).unwrap();
 
     let roots = Arc::new(crate::file_access::Roots::new(&[allowed.to_string_lossy().to_string()], &[allowed.to_string_lossy().to_string()]).unwrap());
     crate::file_access::confined(Some(&roots), || {
@@ -91,7 +91,7 @@ fn streaming_open_and_save_respect_automation_roots() {
         // Writing outside root is refused.
         assert!(crate::file_access::save_native_file(&outside_path, &loaded.doc, None, &[], &[], &[], || Ok(())).is_err());
         // Writing inside root succeeds.
-        let saved_copy = allowed.join("copy.frameforge");
+        let saved_copy = allowed.join("copy.lumen");
         crate::file_access::save_native_file(&saved_copy, &loaded.doc, None, &[], &[], &[], || Ok(())).unwrap();
         assert!(saved_copy.exists());
     });
@@ -101,18 +101,18 @@ fn streaming_open_and_save_respect_automation_roots() {
 
 #[test]
 fn in_place_save_aborts_if_undo_only_lazy_image_cannot_be_pinned() {
-    let dir = std::env::temp_dir().join(format!("frameforge-engine-lazy-pin-fail-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-engine-lazy-pin-fail-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("pin-fail.frameforge");
+    let path = dir.join("pin-fail.lumen");
     let path_str = path.to_string_lossy().to_string();
 
-    let mut init_doc = frameforge_doc::Document::new("PinFail");
+    let mut init_doc = lumen_doc::Document::new("PinFail");
     let bytes_a = png(10, 20, 30);
     let bytes_b = png(200, 100, 50);
-    let (hash_a, _, _) = frameforge_format::add_image(&mut init_doc, bytes_a).unwrap();
-    let (hash_b, _, _) = frameforge_format::add_image(&mut init_doc, bytes_b).unwrap();
-    frameforge_format::save_file(&init_doc, &path, None).unwrap();
+    let (hash_a, _, _) = lumen_format::add_image(&mut init_doc, bytes_a).unwrap();
+    let (hash_b, _, _) = lumen_format::add_image(&mut init_doc, bytes_b).unwrap();
+    lumen_format::save_file(&init_doc, &path, None).unwrap();
 
     let mut s = Session::empty();
     s.execute("file.open", &json!({"path": path_str})).unwrap();
@@ -140,17 +140,17 @@ fn in_place_save_aborts_if_undo_only_lazy_image_cannot_be_pinned() {
 
 #[test]
 fn in_place_save_pins_an_undo_image_whose_key_now_holds_other_bytes() {
-    let dir = std::env::temp_dir().join(format!("frameforge-engine-lazy-rekey-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-engine-lazy-rekey-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("rekey.frameforge");
+    let path = dir.join("rekey.lumen");
     let path_str = path.to_string_lossy().to_string();
 
     // A key that isn't a content hash, so equal keys don't promise equal bytes.
     let (old, new) = (png(10, 20, 30), png(200, 100, 50));
-    let mut init_doc = frameforge_doc::Document::new("Rekey");
-    init_doc.images.insert("logo".into(), frameforge_doc::ImageData::new(Arc::new(old.clone()), 4, 3));
-    frameforge_format::save_file(&init_doc, &path, None).unwrap();
+    let mut init_doc = lumen_doc::Document::new("Rekey");
+    init_doc.images.insert("logo".into(), lumen_doc::ImageData::new(Arc::new(old.clone()), 4, 3));
+    lumen_format::save_file(&init_doc, &path, None).unwrap();
 
     let mut s = Session::empty();
     s.execute("file.open", &json!({"path": path_str})).unwrap();
@@ -160,7 +160,7 @@ fn in_place_save_pins_an_undo_image_whose_key_now_holds_other_bytes() {
     let before = s.ds().unwrap().doc.clone();
     let page = s.ds().unwrap().page;
     s.ds_mut().unwrap().history.undo.push(crate::HistoryEntry { label: "replace image".into(), doc: before, selection: Vec::new(), page });
-    Arc::make_mut(&mut s.ds_mut().unwrap().doc).images.insert("logo".into(), frameforge_doc::ImageData::new(Arc::new(new.clone()), 4, 3));
+    Arc::make_mut(&mut s.ds_mut().unwrap().doc).images.insert("logo".into(), lumen_doc::ImageData::new(Arc::new(new.clone()), 4, 3));
     s.execute("file.save", &json!({})).unwrap();
 
     s.execute("edit.undo", &json!({})).unwrap();

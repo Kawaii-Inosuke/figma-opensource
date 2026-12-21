@@ -2,7 +2,7 @@
 //! `grid-template-columns`/`-rows` strings). Fixtures are synthetic, written by hand.
 
 use super::*;
-use frameforge_doc::GridTrack;
+use lumen_doc::GridTrack;
 use serde_json::json;
 
 fn tracks(columns: Value, rows: Value) -> (Vec<GridTrack>, Vec<GridTrack>) {

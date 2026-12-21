@@ -1,8 +1,8 @@
 //! Building conditionals and editing nested actions one at a time (`proto.action.*`,
 //! `proto.conditional.*`), expressions given as text, and the presenter's hotspots.
 
-use frameforge_doc::proto::{Action, ConditionalBlock, Expr, ExprOp};
-use frameforge_doc::{NodeId, VariableValue};
+use lumen_doc::proto::{Action, ConditionalBlock, Expr, ExprOp};
+use lumen_doc::{NodeId, VariableValue};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -269,7 +269,7 @@ fn default_condition_uses_a_boolean_first() {
     let mut only_text = vars.clone();
     only_text.variables.retain(|v| v.name == "label");
     assert_eq!(default_condition(&only_text).display(&only_text), "label == \"Hi\"");
-    let none = frameforge_doc::Variables::default();
+    let none = lumen_doc::Variables::default();
     assert_eq!(default_condition(&none), Expr::Value(VariableValue::Boolean(true)));
 }
 

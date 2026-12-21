@@ -2,8 +2,8 @@
 //! layers, over them) makes the group an embedded render; a background blur is an image of what
 //! lies beneath, through the outlines of the group's layers, under them.
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Blur, Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Blur, Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
 
 use super::*;
 

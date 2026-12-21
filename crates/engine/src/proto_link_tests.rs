@@ -19,7 +19,7 @@ fn a_prototype_link_presents_from_its_frame() {
     let link = v["link"].as_str().unwrap().to_string();
     assert_eq!(ex(&mut s, "proto.present", json!({"link": link}))["start"], json!(b), "not at the selected frame");
     assert_eq!(ex(&mut s, "proto.link", json!({}))["start"], json!(a), "without a start, the selected frame");
-    for bad in ["frameforge://present/+5", "frameforge://present/", "frameforge://comment/5", "5", "frameforge://present/987654"] {
+    for bad in ["lumen://present/+5", "lumen://present/", "lumen://comment/5", "5", "lumen://present/987654"] {
         assert!(s.execute("proto.present", &json!({"link": bad})).is_err(), "{bad}");
     }
     assert_eq!(parse_present_link(&format!("{link}/")), parse_present_link(&link), "a trailing slash is the same link");

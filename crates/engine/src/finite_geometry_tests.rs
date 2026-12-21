@@ -11,8 +11,8 @@ fn rect(s: &mut Session) -> crate::NodeId {
 }
 
 fn assert_roundtrips(s: &Session) {
-    let bytes = frameforge_format::save_bytes(s.doc().unwrap(), None).unwrap();
-    assert!(frameforge_format::load_bytes(&bytes).is_ok(), "the saved file reopens");
+    let bytes = lumen_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    assert!(lumen_format::load_bytes(&bytes).is_ok(), "the saved file reopens");
 }
 
 #[test]
@@ -40,9 +40,9 @@ fn huge_scale_is_refused_and_the_file_still_reopens() {
 }
 
 /// A settled document of `groups` groups of `per` rectangles each, and one of the rectangles.
-fn large(groups: usize, per: usize) -> (frameforge_doc::Document, crate::NodeId) {
-    use frameforge_doc::NodeKind;
-    let mut doc = frameforge_doc::Document::new("Large");
+fn large(groups: usize, per: usize) -> (lumen_doc::Document, crate::NodeId) {
+    use lumen_doc::NodeKind;
+    let mut doc = lumen_doc::Document::new("Large");
     let page = doc.first_page().unwrap();
     let mut last = None;
     for g in 0..groups {
@@ -74,7 +74,7 @@ fn a_layer_already_out_of_range_does_not_block_edits_to_others() {
     // through, and an edit that touches the damaged layer is refused.
     let (mut doc, id) = large(2, 3);
     let page = doc.first_page().unwrap();
-    let broken = doc.create(page, frameforge_doc::NodeKind::Rectangle, "broken", 0.0, 0.0, 10.0, 10.0).unwrap();
+    let broken = doc.create(page, lumen_doc::NodeKind::Rectangle, "broken", 0.0, 0.0, 10.0, 10.0).unwrap();
     doc.node_mut(broken).unwrap().width = f64::NAN;
     doc.take_dirty();
     let mut s = Session::with_document(doc);

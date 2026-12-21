@@ -2,8 +2,8 @@
 //! 2026-11-12): offered for three or more layers forming a row, a column or a full grid, greyed out otherwise.
 
 use egui::Context;
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::{FigApp, NoServices};

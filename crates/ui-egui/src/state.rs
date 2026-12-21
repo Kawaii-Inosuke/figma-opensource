@@ -30,7 +30,7 @@ pub enum TitleBar {
 }
 
 /// A file being encoded for auto-save: its snapshot and, once done, its bytes.
-pub type AutoSaveEncoding = std::thread::JoinHandle<(frameforge_engine::cmd::file::FileSnapshot, frameforge_engine::Result<Vec<u8>>)>;
+pub type AutoSaveEncoding = std::thread::JoinHandle<(lumen_engine::cmd::file::FileSnapshot, lumen_engine::Result<Vec<u8>>)>;
 
 /// The side panels' widths: the least and most a drag of their edge gives, what a double-click on
 /// the edge puts back, and how much of the window they leave the canvas. The limits are Figma's,

@@ -1,16 +1,16 @@
 [package]
-name = "frameforge-doc"
+name = "lumen-doc"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Frameforge document model: pages, the node tree, properties, components, styles, variables, prototype data"
+description = "Lumen document model: pages, the node tree, properties, components, styles, variables, prototype data"
 
 [lints]
 workspace = true
 
 [dependencies]
-frameforge-geom = { workspace = true }
-frameforge-color = { workspace = true }
+lumen-geom = { workspace = true }
+lumen-color = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

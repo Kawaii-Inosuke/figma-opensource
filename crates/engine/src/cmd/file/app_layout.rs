@@ -13,7 +13,7 @@
 
 use std::collections::BTreeSet;
 
-use frameforge_doc::{Document, ExportFormat, ExportSetting, ExportSize, NodeId};
+use lumen_doc::{Document, ExportFormat, ExportSetting, ExportSize, NodeId};
 use serde_json::{Value, json};
 
 use super::export::ExportJob;
@@ -100,7 +100,7 @@ pub(super) fn layout_jobs(doc: &Document, ids: &[NodeId], layout: AppLayout, lim
         if layout == AppLayout::Ios {
             let images: Vec<Value> =
                 files.iter().map(|(k, f)| json!({"filename": f.rsplit('/').next(), "idiom": "universal", "scale": format!("{k}x")})).collect();
-            let contents = json!({"images": images, "info": {"author": "frameforge", "version": 1}});
+            let contents = json!({"images": images, "info": {"author": "lumen", "version": 1}});
             extra.push((format!("{name}.imageset/Contents.json"), serde_json::to_vec_pretty(&contents).unwrap_or_default()));
         }
         for (k, file) in files {

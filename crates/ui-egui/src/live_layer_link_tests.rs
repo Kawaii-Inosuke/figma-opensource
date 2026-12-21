@@ -1,12 +1,12 @@
 //! A join link that ends with `&node=<layer id>` opens the shared file on that layer: its page,
 //! selected and zoomed to; a layer that isn't there leaves the file as it opened (#3087).
 
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::json;
 
 use crate::live_tests::{Harness, text_center};
 
-const LINK: &str = "frameforge://join?host=127.0.0.1:47900&file=f&token=t";
+const LINK: &str = "lumen://join?host=127.0.0.1:47900&file=f&token=t";
 
 /// A tall layer far off on a second page (its height decides the zoom, so the toolbar matters); the
 /// file opens back on the first.
@@ -47,7 +47,7 @@ fn a_link_with_a_layer_opens_on_it() {
         assert_eq!(ds.page, page, "on the layer's page (from home: {from_home})");
         assert_eq!(ds.selection, vec![layer]);
         let bounds = ds.doc.world_bounds(layer).unwrap();
-        assert!(bounds.contains(frameforge_geom::Point::new(ds.view.cx, ds.view.cy)), "zoomed to it (from home: {from_home})");
+        assert!(bounds.contains(lumen_geom::Point::new(ds.view.cx, ds.view.cy)), "zoomed to it (from home: {from_home})");
         assert!(ds.view.zoom > 1.0, "a small layer is zoomed in on");
         let bottom = ds.view.vh / 2.0 + (bounds.y1 - ds.view.cy) * ds.view.zoom;
         assert!(ds.view.bottom_inset > 0.0 && bottom <= ds.view.vh - ds.view.bottom_inset, "above the toolbar (from home: {from_home})");
@@ -71,7 +71,7 @@ fn a_layer_that_isnt_there_opens_the_file_as_usual() {
 
 #[test]
 fn a_spotlight_on_when_the_file_arrives_wins_over_the_layer() {
-    use frameforge_engine::live::{Event as LiveEvent, Presence, Signal};
+    use lumen_engine::live::{Event as LiveEvent, Presence, Signal};
     let (mut h, _) = Harness::new();
     let (_, layer) = layer_on_second_page(&mut h);
     let first = h.page();

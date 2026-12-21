@@ -5,13 +5,13 @@
 
 use std::collections::BTreeSet;
 
-use frameforge_color::Paint;
-use frameforge_doc::{
+use lumen_color::Paint;
+use lumen_doc::{
     AutoLayout, BoardItem, CODE_FONT, CODE_FONT_SIZE, CODE_GAP, CODE_GUTTER, CODE_GUTTER_W, CODE_MAX_CHARS, CODE_MAX_W, CODE_MIN_H, CODE_MIN_W,
     CODE_PAD, CODE_PANEL, CODE_RADIUS, CODE_TEXT, CODE_WIDTH, CodeLanguage, Document, LayoutMode, LineHeight, ListStyle, NodeId, NodeKind, ParaList,
     Sizing, StyleRun, TextAlignH, TextAutoResize, TextCase, TextData, TextDecoration, TextStyle, code_tokens,
 };
-use frameforge_geom::Affine;
+use lumen_geom::Affine;
 use serde_json::{Value, json};
 
 use super::items::{add, add_text, owner_of_text, soft_shadow, text_of};
@@ -85,7 +85,7 @@ pub(super) fn code_block_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     // non-finite centre, which `coord` refuses).
     let (vx, vy) = {
         let ds = s.ds()?;
-        let c = ds.doc.world_transform(parent).inverse() * frameforge_geom::Point::new(ds.view.cx, ds.view.cy);
+        let c = ds.doc.world_transform(parent).inverse() * lumen_geom::Point::new(ds.view.cx, ds.view.cy);
         (c.x, c.y)
     };
     let x = coord(cmd, p, "x", vx - width / 2.0)?;
@@ -289,7 +289,7 @@ pub(crate) fn settle_code(doc: &mut Document, touched: &BTreeSet<NodeId>) {
 /// The line numbers beside code `td` set `width` wide: each line's number on its first row, the
 /// other rows of a wrapped line blank (the code's own layout decides where it wraps).
 fn gutter_text(td: &TextData, width: f64) -> String {
-    let layout = frameforge_text::layout_cached(td, Some(width), None);
+    let layout = lumen_text::layout_cached(td, Some(width), None);
     let (mut out, mut n, mut starts) = (String::new(), 0_usize, true);
     for (i, line) in layout.lines.iter().enumerate() {
         if i > 0 {
@@ -353,7 +353,7 @@ fn settle_gutter(doc: &mut Document, b: NodeId, code: NodeId) {
         n.name = "Line numbers".into();
     }
     if let Some(n) = doc.node(g)
-        && let Some((_, h)) = frameforge_text::auto_size(n)
+        && let Some((_, h)) = lumen_text::auto_size(n)
         && let Some(n) = doc.node_mut(g)
     {
         n.height = h;

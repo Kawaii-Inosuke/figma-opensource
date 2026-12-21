@@ -20,7 +20,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use frameforge_doc::{Document, Node, NodeId, NodeKind, Sizing, TextAutoResize};
+use lumen_doc::{Document, Node, NodeId, NodeKind, Sizing, TextAutoResize};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 

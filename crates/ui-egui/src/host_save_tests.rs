@@ -4,7 +4,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use frameforge_engine::Session;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::{FigApp, Services};
@@ -39,16 +39,16 @@ fn app(file: Option<&'static str>) -> (FigApp, Saved) {
 
 #[test]
 fn save_keeps_the_name_the_host_opened() {
-    let (mut app, got) = app(Some("client.frameforge"));
+    let (mut app, got) = app(Some("client.lumen"));
     app.save();
-    assert_eq!(got.lock().unwrap().as_slice(), ["client.frameforge"]);
+    assert_eq!(got.lock().unwrap().as_slice(), ["client.lumen"]);
 }
 
 #[test]
 fn save_as_uses_the_document_s_own_name() {
-    let (mut app, got) = app(Some("client.frameforge"));
+    let (mut app, got) = app(Some("client.lumen"));
     app.save_as_dialog();
-    assert_eq!(got.lock().unwrap().as_slice(), ["Original.frameforge"]);
+    assert_eq!(got.lock().unwrap().as_slice(), ["Original.lumen"]);
 }
 
 #[test]
@@ -56,7 +56,7 @@ fn without_a_host_file_or_for_a_copy_format_save_is_a_save_as() {
     for file in [None, Some("design.json"), Some("export.fig")] {
         let (mut app, got) = app(file);
         app.save();
-        assert_eq!(got.lock().unwrap().as_slice(), ["Original.frameforge"], "{file:?}");
+        assert_eq!(got.lock().unwrap().as_slice(), ["Original.lumen"], "{file:?}");
     }
 }
 
@@ -64,7 +64,7 @@ fn without_a_host_file_or_for_a_copy_format_save_is_a_save_as() {
 /// the files it was handed wait here; exports still arrive as plain downloads.
 #[derive(Default)]
 struct Confirming {
-    documents: std::rc::Rc<std::cell::RefCell<Vec<(String, frameforge_engine::cmd::file::FileSnapshot)>>>,
+    documents: std::rc::Rc<std::cell::RefCell<Vec<(String, lumen_engine::cmd::file::FileSnapshot)>>>,
     downloads: Saved,
 }
 
@@ -76,13 +76,13 @@ impl Services for Confirming {
         self.downloads.lock().unwrap().push(name.to_string());
         true
     }
-    fn deliver_document(&mut self, name: &str, _bytes: &[u8], file: frameforge_engine::cmd::file::FileSnapshot) -> crate::Delivery {
+    fn deliver_document(&mut self, name: &str, _bytes: &[u8], file: lumen_engine::cmd::file::FileSnapshot) -> crate::Delivery {
         self.documents.borrow_mut().push((name.to_string(), file));
         crate::Delivery::Pending
     }
 }
 
-type Documents = std::rc::Rc<std::cell::RefCell<Vec<(String, frameforge_engine::cmd::file::FileSnapshot)>>>;
+type Documents = std::rc::Rc<std::cell::RefCell<Vec<(String, lumen_engine::cmd::file::FileSnapshot)>>>;
 
 fn confirming() -> (FigApp, Documents, Saved) {
     let host = Confirming::default();
@@ -108,7 +108,7 @@ fn a_save_the_host_has_not_confirmed_keeps_the_unsaved_changes() {
     let (name, file) = documents.borrow_mut().remove(0);
     app.document_stored(&name, file);
     assert!(!app.session.ds().unwrap().is_dirty());
-    assert_eq!(toast(&app), "Saved Original.frameforge");
+    assert_eq!(toast(&app), "Saved Original.lumen");
 }
 
 #[test]
@@ -129,14 +129,14 @@ fn a_save_the_host_did_not_store_stays_unsaved_and_says_why() {
     app.document_not_stored(&name, "you can only view this file");
     assert!(app.session.ds().unwrap().is_dirty());
     let error = app.ui.last_error.clone().unwrap_or_default();
-    assert!(error.contains("Original.frameforge") && error.contains("you can only view this file"), "{error}");
+    assert!(error.contains("Original.lumen") && error.contains("you can only view this file"), "{error}");
 }
 
 #[test]
 fn exports_are_never_document_saves() {
     let (mut app, documents, downloads) = confirming();
     let id = app.session.ds().unwrap().selection[0];
-    crate::export_panel::save_one(&mut app, &[id], &frameforge_doc::ExportSetting::default(), "Rectangle.png");
+    crate::export_panel::save_one(&mut app, &[id], &lumen_doc::ExportSetting::default(), "Rectangle.png");
     assert!(documents.borrow().is_empty());
     assert_eq!(downloads.lock().unwrap().as_slice(), ["Rectangle.png"]);
     assert!(app.session.ds().unwrap().is_dirty(), "an export saves nothing");
@@ -148,7 +148,7 @@ fn a_host_confirmed_save_says_when_its_font_record_may_be_incomplete() {
     let (mut app, documents, _) = confirming();
     let s = &mut app.session;
     let text = s.execute("text.create", &json!({"text": "Hamburgefonstiv", "x": 0, "y": 0})).unwrap()["id"].clone();
-    let text = frameforge_engine::params::id_of(&text).unwrap();
+    let text = lumen_engine::params::id_of(&text).unwrap();
     // Two collections of 65 modes: more combinations than a save checks.
     let modes: Vec<String> = (0..65).map(|i| format!("M{i}")).collect();
     for (collection, var, key) in [("Families", "Family", "fontFamily"), ("Styles", "Style", "fontStyle")] {
@@ -160,5 +160,5 @@ fn a_host_confirmed_save_says_when_its_font_record_may_be_incomplete() {
     app.save_as_dialog();
     let (name, file) = documents.borrow_mut().remove(0);
     app.document_stored(&name, file);
-    assert!(toast(&app).starts_with("Saved Original.frameforge. Some fonts may be missing"), "{}", toast(&app));
+    assert!(toast(&app).starts_with("Saved Original.lumen. Some fonts may be missing"), "{}", toast(&app));
 }

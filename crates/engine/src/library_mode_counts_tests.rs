@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use crate::Session;
 use crate::components::tests::{ex, idv};
 use crate::library_server::{asset_usage, is_mode_key, mode_key};
-use frameforge_doc::{AssetCount, NodeId, PublishedLibrary};
+use lumen_doc::{AssetCount, NodeId, PublishedLibrary};
 
 /// A file whose library publishes a Theme collection (modes Light and Dark) and a Card, and a
 /// second file that uses it: the second session, the library's id and the keys of Light and Dark.
@@ -26,7 +26,7 @@ fn user() -> (Session, String, String, String) {
     let c = lib.doc.variables.collections.iter().find(|c| c.name == "Theme").unwrap();
     let key = |name: &str| mode_key(&c.id, &c.find_mode(name).unwrap().id);
     let (light, dark) = (key("Light"), key("Dark"));
-    let path = std::env::temp_dir().join(format!("frameforge-mode-counts-{}-{:?}.frameforge", std::process::id(), std::thread::current().id()));
+    let path = std::env::temp_dir().join(format!("lumen-mode-counts-{}-{:?}.lumen", std::process::id(), std::thread::current().id()));
     ex(&mut a, "file.save", json!({"path": path.to_string_lossy()}));
     let mut b = Session::new();
     let id = ex(&mut b, "library.add", json!({"path": path.to_string_lossy()}))["id"].as_str().unwrap().to_string();

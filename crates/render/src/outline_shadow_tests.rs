@@ -1,8 +1,8 @@
 //! Drop shadows cast from a layer's outline ([`crate::shadow::outline_caster`]) look as the ones
 //! cast from its pixels do, in every piece a view is rendered in, and cost what shows of them.
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{EffectKind, NodeId, Shadow};
+use lumen_color::{Color, Paint};
+use lumen_doc::{EffectKind, NodeId, Shadow};
 
 use crate::shadow::FROM_PIXELS;
 use crate::zoom_bench_tests::{Card, SCALE, card, close_up};
@@ -148,7 +148,7 @@ fn a_layer_with_only_an_outline_shadow_holds_no_layer() {
     assert!(held(&faded) >= held(&card(false)) + view_bytes, "a faded card has a layer");
     // So does one whose shadow blends by a mode of its own: such shadows are a group first.
     let mut blended = card(true);
-    shadow_of(&mut blended, |s| s.blend = frameforge_color::BlendMode::Multiply);
+    shadow_of(&mut blended, |s| s.blend = lumen_color::BlendMode::Multiply);
     assert!(held(&blended) >= held(&card(false)) + view_bytes, "a card with a blended shadow has a layer");
 }
 
@@ -156,14 +156,14 @@ fn a_layer_with_only_an_outline_shadow_holds_no_layer() {
 /// by the layer, and its shadow shows there.
 #[test]
 fn a_shadow_shows_in_a_corner_a_chamfer_cuts_off() {
-    let mut d = frameforge_doc::Document::new("chamfer");
+    let mut d = lumen_doc::Document::new("chamfer");
     let page = d.first_page().unwrap();
-    let id = d.create(page, frameforge_doc::NodeKind::Rectangle, "Plate", 0.0, 0.0, 1000.0, 1000.0).unwrap();
+    let id = d.create(page, lumen_doc::NodeKind::Rectangle, "Plate", 0.0, 0.0, 1000.0, 1000.0).unwrap();
     let n = d.get_mut(id).unwrap();
     n.fills = vec![Paint::solid(Color::WHITE)];
     n.corners.radii = [100.0; 4];
-    n.corners.style = frameforge_geom::CornerStyle::Chamfer;
-    n.effects.push(frameforge_doc::Effect {
+    n.corners.style = lumen_geom::CornerStyle::Chamfer;
+    n.effects.push(lumen_doc::Effect {
         kind: EffectKind::DropShadow(Shadow { color: Color::BLACK, offset: (-50.0, -50.0), radius: 0.0, ..Shadow::default() }),
         visible: true,
     });
@@ -201,7 +201,7 @@ fn layers_that_are_not_their_outline_cast_from_their_pixels() {
     // Handles collapsed onto one line: the gradient draws nothing, so there's no outline to cast.
     assert!(!caster(|c| {
         let mut fills = fade(1.0);
-        if let frameforge_color::PaintKind::Gradient(g) = &mut fills[0].kind {
+        if let lumen_color::PaintKind::Gradient(g) = &mut fills[0].kind {
             g.width = g.to;
         }
         c.doc.get_mut(c.card).unwrap().fills = fills;
@@ -210,7 +210,7 @@ fn layers_that_are_not_their_outline_cast_from_their_pixels() {
     // A child past the card's edge, or in the corner its rounding cuts off, casts a shadow too.
     assert!(!caster(|c| {
         let picture = c.doc.node(c.shape).unwrap().parent.unwrap();
-        c.doc.get_mut(picture).unwrap().transform = frameforge_geom::Affine::translate((300.0, 12.0));
+        c.doc.get_mut(picture).unwrap().transform = lumen_geom::Affine::translate((300.0, 12.0));
         c.card
     }));
     // An unclipped frame ignores its shadows' spread (#2777): its outline still casts them.
@@ -220,12 +220,12 @@ fn layers_that_are_not_their_outline_cast_from_their_pixels() {
     }));
     assert!(!caster(|c| {
         let picture = c.doc.node(c.shape).unwrap().parent.unwrap();
-        c.doc.get_mut(picture).unwrap().transform = frameforge_geom::Affine::translate((1.0, 1.0));
+        c.doc.get_mut(picture).unwrap().transform = lumen_geom::Affine::translate((1.0, 1.0));
         c.card
     }));
     assert!(caster(|c| {
         let picture = c.doc.node(c.shape).unwrap().parent.unwrap();
-        c.doc.get_mut(picture).unwrap().transform = frameforge_geom::Affine::translate((1.0, 1.0));
+        c.doc.get_mut(picture).unwrap().transform = lumen_geom::Affine::translate((1.0, 1.0));
         c.doc.get_mut(c.card).unwrap().clip = true;
         c.card
     }));
@@ -234,14 +234,14 @@ fn layers_that_are_not_their_outline_cast_from_their_pixels() {
             .get_mut(c.card)
             .unwrap()
             .effects
-            .push(frameforge_doc::Effect { kind: EffectKind::LayerBlur(frameforge_doc::Blur::uniform(2.0)), visible: true });
+            .push(lumen_doc::Effect { kind: EffectKind::LayerBlur(lumen_doc::Blur::uniform(2.0)), visible: true });
         c.card
     }));
 }
 
 /// A linear gradient from opaque black to black at alpha `to`.
 fn fade(to: f32) -> Vec<Paint> {
-    let mut g = frameforge_color::Gradient::default_for(frameforge_color::GradientKind::Linear, Color::BLACK);
+    let mut g = lumen_color::Gradient::default_for(lumen_color::GradientKind::Linear, Color::BLACK);
     for (s, a) in g.stops.iter_mut().zip([1.0, to]) {
         s.color.a = a;
     }
@@ -249,14 +249,14 @@ fn fade(to: f32) -> Vec<Paint> {
 }
 
 /// A rectangle with a dark shadow of `radius` and `spread`, drawn through `transform`.
-fn slab(transform: frameforge_geom::Affine, size: (f64, f64), radius: f64, spread: f64) -> (frameforge_doc::Document, NodeId) {
-    let mut d = frameforge_doc::Document::new("slab");
+fn slab(transform: lumen_geom::Affine, size: (f64, f64), radius: f64, spread: f64) -> (lumen_doc::Document, NodeId) {
+    let mut d = lumen_doc::Document::new("slab");
     let page = d.first_page().unwrap();
-    let r = d.create(page, frameforge_doc::NodeKind::Rectangle, "Slab", 0.0, 0.0, size.0, size.1).unwrap();
+    let r = d.create(page, lumen_doc::NodeKind::Rectangle, "Slab", 0.0, 0.0, size.0, size.1).unwrap();
     let n = d.get_mut(r).unwrap();
     n.transform = transform;
     n.fills = vec![Paint::solid(Color::WHITE)];
-    n.effects.push(frameforge_doc::Effect {
+    n.effects.push(lumen_doc::Effect {
         kind: EffectKind::DropShadow(Shadow { radius, spread, offset: (0.0, 0.0), color: Color::BLACK, ..Shadow::default() }),
         visible: true,
     });
@@ -268,7 +268,7 @@ fn slab(transform: frameforge_geom::Affine, size: (f64, f64), radius: f64, sprea
 /// (here 1) says.
 #[test]
 fn a_spread_reaches_as_far_as_the_layer_is_stretched() {
-    let stretched = frameforge_geom::Affine::translate((120.0, 60.0)) * frameforge_geom::Affine::scale_non_uniform(6.0, 1.0 / 6.0);
+    let stretched = lumen_geom::Affine::translate((120.0, 60.0)) * lumen_geom::Affine::scale_non_uniform(6.0, 1.0 / 6.0);
     let (d, page) = slab(stretched, (20.0, 240.0), 0.0, 10.0);
     let v = View { origin: (0.0, 0.0), scale: 1.0, width: 360, height: 160 };
     let new = render_view_single(&d, page, &v, &white()).unwrap();
@@ -286,7 +286,7 @@ fn a_spread_reaches_as_far_as_the_layer_is_stretched() {
 /// blur's reach wider still.
 #[test]
 fn a_shadow_shows_across_the_widest_view() {
-    let (d, page) = slab(frameforge_geom::Affine::translate((-100.0, 4.0)), (17_000.0, 10.0), 6.0, 0.0);
+    let (d, page) = slab(lumen_geom::Affine::translate((-100.0, 4.0)), (17_000.0, 10.0), 6.0, 0.0);
     let v = View { origin: (0.0, 0.0), scale: 1.0, width: 16_384, height: 30 };
     let pix = render_view_single(&d, page, &v, &white()).unwrap();
     // Two rows under the slab (white without a shadow), at both ends and in the middle.

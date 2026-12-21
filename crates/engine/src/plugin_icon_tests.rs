@@ -14,14 +14,14 @@ const SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="24" height=
 
 /// A plugin folder whose manifest names `icon`, with `files` in its `assets` folder.
 fn folder(name: &str, icon: &str, files: &[(&str, &[u8])]) -> (TempDir, Session) {
-    let dir = TempDir(std::env::temp_dir().join(format!("frameforge-plugin-icon-{name}-{}", std::process::id())));
+    let dir = TempDir(std::env::temp_dir().join(format!("lumen-plugin-icon-{name}-{}", std::process::id())));
     let assets = dir.0.join("assets");
     std::fs::create_dir_all(&assets).unwrap();
     for (file, data) in files {
         std::fs::write(assets.join(file), data).unwrap();
     }
     let manifest = json!({"id": ID, "name": "Icon", "main": "plugin.wasm", "icon": icon, "color": "#02da96"});
-    std::fs::write(dir.0.join("frameforge-plugin.json"), manifest.to_string()).unwrap();
+    std::fs::write(dir.0.join("lumen-plugin.json"), manifest.to_string()).unwrap();
     std::fs::write(dir.0.join("plugin.wasm"), script(&[], OnRefusal::Fail, "")).unwrap();
     let mut s = Session::new();
     ex(&mut s, "plugin.import", json!({"path": dir.0.to_string_lossy()}));

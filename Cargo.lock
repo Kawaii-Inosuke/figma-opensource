@@ -1383,7 +1383,7 @@ dependencies = [
 name = "counter"
 version = "0.1.0"
 dependencies = [
- "frameforge-plugin-sdk",
+ "lumen-plugin-sdk",
 ]
 
 [[package]]
@@ -3047,7 +3047,7 @@ dependencies = [
 name = "export-names"
 version = "0.1.0"
 dependencies = [
- "frameforge-plugin-sdk",
+ "lumen-plugin-sdk",
 ]
 
 [[package]]
@@ -3277,467 +3277,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
 dependencies = [
  "percent-encoding",
-]
-
-[[package]]
-name = "frameforge"
-version = "0.1.0"
-dependencies = [
- "arboard",
- "chrono",
- "craft-automation",
- "craft-control",
- "craft-menu",
- "craft-nightly",
- "craft-settings",
- "craft-update",
- "craft-window",
- "eframe",
- "egui",
- "env_logger",
- "fmv-macos-events",
- "frameforge-collab-net",
- "frameforge-engine",
- "frameforge-format",
- "frameforge-text",
- "frameforge-ui-egui",
- "image",
- "log",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "rfd",
- "rustix 1.1.6",
- "serde_json",
- "wat",
- "wayland-client",
- "webbrowser",
- "windows",
- "winit",
- "winresource",
- "winsafe",
- "x11rb-protocol",
- "xcursor",
- "zbus",
-]
-
-[[package]]
-name = "frameforge-agent"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "frameforge-color",
- "frameforge-engine",
- "frameforge-mcp",
- "getrandom 0.4.3",
- "log",
- "proptest",
- "serde",
- "serde_json",
- "ureq",
-]
-
-[[package]]
-name = "frameforge-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "clap_complete",
- "clap_mangen",
- "craft-automation",
- "craft-control",
- "craft-settings",
- "frameforge-collab-net",
- "frameforge-doc",
- "frameforge-engine",
- "frameforge-format",
- "frameforge-mcp",
- "frameforge-render",
- "frameforge-svg",
- "frameforge-text",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "frameforge-collab"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "chrono",
- "flate2",
- "frameforge-color",
- "frameforge-doc",
- "frameforge-geom",
- "imbl",
- "postcard",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "frameforge-collab-net"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "frameforge-collab",
- "frameforge-doc",
- "frameforge-engine",
- "getrandom 0.4.3",
- "js-sys",
- "log",
- "proptest",
- "ring",
- "rustls",
- "rustls-native-certs",
- "rustls-pki-types",
- "serde_json",
- "tungstenite",
- "ureq",
- "wasm-bindgen",
- "web-sys",
- "web-time",
- "webpki-roots",
- "windows-registry",
-]
-
-[[package]]
-name = "frameforge-color"
-version = "0.1.0"
-dependencies = [
- "kurbo",
- "moxcms",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "frameforge-doc"
-version = "0.1.0"
-dependencies = [
- "frameforge-color",
- "frameforge-geom",
- "imbl",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "frameforge-engine"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "chrono",
- "craft-control",
- "craft-docpath 0.1.0",
- "craft-font-catalog",
- "craft-font-store",
- "craft-heif",
- "craft-raw",
- "deunicode",
- "flate2",
- "frameforge-collab",
- "frameforge-color",
- "frameforge-doc",
- "frameforge-format",
- "frameforge-geom",
- "frameforge-layout",
- "frameforge-pathops",
- "frameforge-pdf",
- "frameforge-plugin",
- "frameforge-render",
- "frameforge-svg",
- "frameforge-text",
- "frameforge-vectordrawable",
- "image",
- "log",
- "regex",
- "same-file",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tar",
- "thiserror 2.0.21",
- "ureq",
- "wat",
- "web-time",
- "zip",
-]
-
-[[package]]
-name = "frameforge-format"
-version = "0.1.0"
-dependencies = [
- "craft-color",
- "craft-color-transform",
- "craft-develop",
- "craft-fig",
- "craft-figcraft-format",
- "craft-figma-rest",
- "craft-geom",
- "craft-heif",
- "craft-image-codecs",
- "craft-jpeg",
- "craft-media",
- "craft-penpot",
- "craft-raw",
- "craft-sketch",
- "craft-video",
- "craft-zip",
- "flate2",
- "frameforge-doc",
- "frameforge-layout",
- "frameforge-pathops",
- "image",
- "ruzstd",
- "serde",
- "serde_json",
- "sha1 0.10.7",
- "sha2 0.10.9",
- "zip",
-]
-
-[[package]]
-name = "frameforge-geom"
-version = "0.1.0"
-dependencies = [
- "kurbo",
- "serde",
-]
-
-[[package]]
-name = "frameforge-layout"
-version = "0.1.0"
-dependencies = [
- "frameforge-doc",
- "frameforge-geom",
-]
-
-[[package]]
-name = "frameforge-mcp"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "craft-automation",
- "craft-control",
- "frameforge-collab-net",
- "frameforge-doc",
- "frameforge-engine",
- "frameforge-geom",
- "frameforge-render",
- "image",
- "log",
- "proptest",
- "serde_json",
-]
-
-[[package]]
-name = "frameforge-pathops"
-version = "0.1.0"
-dependencies = [
- "frameforge-doc",
- "frameforge-geom",
- "linesweeper",
-]
-
-[[package]]
-name = "frameforge-pdf"
-version = "0.1.0"
-dependencies = [
- "craft-pdf",
- "flate2",
- "frameforge-color",
- "frameforge-doc",
- "frameforge-geom",
- "frameforge-pathops",
- "frameforge-render",
- "frameforge-text",
- "krilla",
- "log",
- "thiserror 2.0.21",
- "tiny-skia 0.12.0",
-]
-
-[[package]]
-name = "frameforge-plugin"
-version = "0.1.0"
-dependencies = [
- "frameforge-color",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "thiserror 2.0.21",
- "wasmi",
- "wat",
-]
-
-[[package]]
-name = "frameforge-plugin-sdk"
-version = "0.1.0"
-dependencies = [
- "serde_json",
-]
-
-[[package]]
-name = "frameforge-render"
-version = "0.1.0"
-dependencies = [
- "craft-gif",
- "craft-image-codecs",
- "crc32fast",
- "frameforge-color",
- "frameforge-doc",
- "frameforge-format",
- "frameforge-geom",
- "frameforge-pathops",
- "frameforge-text",
- "image",
- "log",
- "moxcms",
- "png 0.18.1",
- "rayon",
- "tiny-skia 0.12.0",
-]
-
-[[package]]
-name = "frameforge-server"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "crc32fast",
- "ctrlc",
- "env_logger",
- "frameforge-collab",
- "frameforge-collab-net",
- "frameforge-doc",
- "frameforge-engine",
- "frameforge-format",
- "frameforge-plugin",
- "log",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "toml",
- "tungstenite",
- "wat",
- "zip",
-]
-
-[[package]]
-name = "frameforge-svg"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "craft-svg",
- "craft-xml",
- "flate2",
- "frameforge-color",
- "frameforge-doc",
- "frameforge-geom",
- "frameforge-pathops",
- "frameforge-render",
- "frameforge-text",
- "thiserror 2.0.21",
- "usvg",
-]
-
-[[package]]
-name = "frameforge-text"
-version = "0.1.0"
-dependencies = [
- "core-text",
- "craft-font-catalog",
- "flate2",
- "frameforge-doc",
- "frameforge-geom",
- "harfrust 0.13.3",
- "icu_segmenter",
- "log",
- "objc2 0.6.5",
- "png 0.18.1",
- "skrifa 0.47.0",
- "unicode-bidi",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "frameforge-ui-egui"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "brotli 9.1.1",
- "brotli-decompressor 6.3.1",
- "chrono",
- "craft-automation",
- "craft-control",
- "craft-host 0.1.0",
- "craft-i18n 0.1.0",
- "craft-keymap",
- "craft-theme",
- "craft-ui",
- "craft-update",
- "craft-window",
- "egui",
- "egui_extras",
- "frameforge-agent",
- "frameforge-color",
- "frameforge-doc",
- "frameforge-engine",
- "frameforge-format",
- "frameforge-geom",
- "frameforge-layout",
- "frameforge-pathops",
- "frameforge-render",
- "frameforge-text",
- "image",
- "log",
- "serde",
- "serde_json",
- "toml",
- "ureq",
- "wat",
- "web-time",
-]
-
-[[package]]
-name = "frameforge-vectordrawable"
-version = "0.1.0"
-dependencies = [
- "craft-vectordrawable",
- "frameforge-color",
- "frameforge-doc",
- "frameforge-geom",
- "frameforge-pathops",
- "frameforge-render",
- "frameforge-text",
- "roxmltree 0.21.2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "frameforge-web"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "craft-web-api",
- "craft-web-host",
- "eframe",
- "egui",
- "frameforge-collab-net",
- "frameforge-engine",
- "frameforge-format",
- "frameforge-text",
- "frameforge-ui-egui",
- "js-sys",
- "log",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
 ]
 
 [[package]]
@@ -5339,6 +4878,468 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0fae87c125b03c1d2c0150c90365d7d6bcc53fb73a9acaef207d2d065860f062"
 dependencies = [
  "imgref",
+]
+
+[[package]]
+name = "lumen"
+version = "0.1.0"
+dependencies = [
+ "arboard",
+ "chrono",
+ "craft-automation",
+ "craft-control",
+ "craft-menu",
+ "craft-nightly",
+ "craft-settings",
+ "craft-update",
+ "craft-window",
+ "eframe",
+ "egui",
+ "env_logger",
+ "fmv-macos-events",
+ "image",
+ "log",
+ "lumen-collab-net",
+ "lumen-engine",
+ "lumen-format",
+ "lumen-text",
+ "lumen-ui-egui",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "rfd",
+ "rustix 1.1.6",
+ "serde_json",
+ "wat",
+ "wayland-client",
+ "webbrowser",
+ "windows",
+ "winit",
+ "winresource",
+ "winsafe",
+ "x11rb-protocol",
+ "xcursor",
+ "zbus",
+]
+
+[[package]]
+name = "lumen-agent"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "getrandom 0.4.3",
+ "log",
+ "lumen-color",
+ "lumen-engine",
+ "lumen-mcp",
+ "proptest",
+ "serde",
+ "serde_json",
+ "ureq",
+]
+
+[[package]]
+name = "lumen-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "clap_complete",
+ "clap_mangen",
+ "craft-automation",
+ "craft-control",
+ "craft-settings",
+ "lumen-collab-net",
+ "lumen-doc",
+ "lumen-engine",
+ "lumen-format",
+ "lumen-mcp",
+ "lumen-render",
+ "lumen-svg",
+ "lumen-text",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "lumen-collab"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "flate2",
+ "imbl",
+ "lumen-color",
+ "lumen-doc",
+ "lumen-geom",
+ "postcard",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "lumen-collab-net"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "getrandom 0.4.3",
+ "js-sys",
+ "log",
+ "lumen-collab",
+ "lumen-doc",
+ "lumen-engine",
+ "proptest",
+ "ring",
+ "rustls",
+ "rustls-native-certs",
+ "rustls-pki-types",
+ "serde_json",
+ "tungstenite",
+ "ureq",
+ "wasm-bindgen",
+ "web-sys",
+ "web-time",
+ "webpki-roots",
+ "windows-registry",
+]
+
+[[package]]
+name = "lumen-color"
+version = "0.1.0"
+dependencies = [
+ "kurbo",
+ "moxcms",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "lumen-doc"
+version = "0.1.0"
+dependencies = [
+ "imbl",
+ "lumen-color",
+ "lumen-geom",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "lumen-engine"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "craft-control",
+ "craft-docpath 0.1.0",
+ "craft-font-catalog",
+ "craft-font-store",
+ "craft-heif",
+ "craft-raw",
+ "deunicode",
+ "flate2",
+ "image",
+ "log",
+ "lumen-collab",
+ "lumen-color",
+ "lumen-doc",
+ "lumen-format",
+ "lumen-geom",
+ "lumen-layout",
+ "lumen-pathops",
+ "lumen-pdf",
+ "lumen-plugin",
+ "lumen-render",
+ "lumen-svg",
+ "lumen-text",
+ "lumen-vectordrawable",
+ "regex",
+ "same-file",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tar",
+ "thiserror 2.0.21",
+ "ureq",
+ "wat",
+ "web-time",
+ "zip",
+]
+
+[[package]]
+name = "lumen-format"
+version = "0.1.0"
+dependencies = [
+ "craft-color",
+ "craft-color-transform",
+ "craft-develop",
+ "craft-fig",
+ "craft-figcraft-format",
+ "craft-figma-rest",
+ "craft-geom",
+ "craft-heif",
+ "craft-image-codecs",
+ "craft-jpeg",
+ "craft-media",
+ "craft-penpot",
+ "craft-raw",
+ "craft-sketch",
+ "craft-video",
+ "craft-zip",
+ "flate2",
+ "image",
+ "lumen-doc",
+ "lumen-layout",
+ "lumen-pathops",
+ "ruzstd",
+ "serde",
+ "serde_json",
+ "sha1 0.10.7",
+ "sha2 0.10.9",
+ "zip",
+]
+
+[[package]]
+name = "lumen-geom"
+version = "0.1.0"
+dependencies = [
+ "kurbo",
+ "serde",
+]
+
+[[package]]
+name = "lumen-layout"
+version = "0.1.0"
+dependencies = [
+ "lumen-doc",
+ "lumen-geom",
+]
+
+[[package]]
+name = "lumen-mcp"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "craft-automation",
+ "craft-control",
+ "image",
+ "log",
+ "lumen-collab-net",
+ "lumen-doc",
+ "lumen-engine",
+ "lumen-geom",
+ "lumen-render",
+ "proptest",
+ "serde_json",
+]
+
+[[package]]
+name = "lumen-pathops"
+version = "0.1.0"
+dependencies = [
+ "linesweeper",
+ "lumen-doc",
+ "lumen-geom",
+]
+
+[[package]]
+name = "lumen-pdf"
+version = "0.1.0"
+dependencies = [
+ "craft-pdf",
+ "flate2",
+ "krilla",
+ "log",
+ "lumen-color",
+ "lumen-doc",
+ "lumen-geom",
+ "lumen-pathops",
+ "lumen-render",
+ "lumen-text",
+ "thiserror 2.0.21",
+ "tiny-skia 0.12.0",
+]
+
+[[package]]
+name = "lumen-plugin"
+version = "0.1.0"
+dependencies = [
+ "lumen-color",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "wasmi",
+ "wat",
+]
+
+[[package]]
+name = "lumen-plugin-sdk"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "lumen-render"
+version = "0.1.0"
+dependencies = [
+ "craft-gif",
+ "craft-image-codecs",
+ "crc32fast",
+ "image",
+ "log",
+ "lumen-color",
+ "lumen-doc",
+ "lumen-format",
+ "lumen-geom",
+ "lumen-pathops",
+ "lumen-text",
+ "moxcms",
+ "png 0.18.1",
+ "rayon",
+ "tiny-skia 0.12.0",
+]
+
+[[package]]
+name = "lumen-server"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "crc32fast",
+ "ctrlc",
+ "env_logger",
+ "log",
+ "lumen-collab",
+ "lumen-collab-net",
+ "lumen-doc",
+ "lumen-engine",
+ "lumen-format",
+ "lumen-plugin",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "toml",
+ "tungstenite",
+ "wat",
+ "zip",
+]
+
+[[package]]
+name = "lumen-svg"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "craft-svg",
+ "craft-xml",
+ "flate2",
+ "lumen-color",
+ "lumen-doc",
+ "lumen-geom",
+ "lumen-pathops",
+ "lumen-render",
+ "lumen-text",
+ "thiserror 2.0.21",
+ "usvg",
+]
+
+[[package]]
+name = "lumen-text"
+version = "0.1.0"
+dependencies = [
+ "core-text",
+ "craft-font-catalog",
+ "flate2",
+ "harfrust 0.13.3",
+ "icu_segmenter",
+ "log",
+ "lumen-doc",
+ "lumen-geom",
+ "objc2 0.6.5",
+ "png 0.18.1",
+ "skrifa 0.47.0",
+ "unicode-bidi",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "lumen-ui-egui"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "brotli 9.1.1",
+ "brotli-decompressor 6.3.1",
+ "chrono",
+ "craft-automation",
+ "craft-control",
+ "craft-host 0.1.0",
+ "craft-i18n 0.1.0",
+ "craft-keymap",
+ "craft-theme",
+ "craft-ui",
+ "craft-update",
+ "craft-window",
+ "egui",
+ "egui_extras",
+ "image",
+ "log",
+ "lumen-agent",
+ "lumen-color",
+ "lumen-doc",
+ "lumen-engine",
+ "lumen-format",
+ "lumen-geom",
+ "lumen-layout",
+ "lumen-pathops",
+ "lumen-render",
+ "lumen-text",
+ "ring",
+ "serde",
+ "serde_json",
+ "toml",
+ "ureq",
+ "wat",
+ "web-time",
+]
+
+[[package]]
+name = "lumen-vectordrawable"
+version = "0.1.0"
+dependencies = [
+ "craft-vectordrawable",
+ "lumen-color",
+ "lumen-doc",
+ "lumen-geom",
+ "lumen-pathops",
+ "lumen-render",
+ "lumen-text",
+ "roxmltree 0.21.2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "lumen-web"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "craft-web-api",
+ "craft-web-host",
+ "eframe",
+ "egui",
+ "js-sys",
+ "log",
+ "lumen-collab-net",
+ "lumen-engine",
+ "lumen-format",
+ "lumen-text",
+ "lumen-ui-egui",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
@@ -7922,7 +7923,7 @@ dependencies = [
 name = "swatch-grid"
 version = "0.1.0"
 dependencies = [
- "frameforge-plugin-sdk",
+ "lumen-plugin-sdk",
 ]
 
 [[package]]
@@ -8072,7 +8073,7 @@ dependencies = [
 name = "tidy-names"
 version = "0.1.0"
 dependencies = [
- "frameforge-plugin-sdk",
+ "lumen-plugin-sdk",
 ]
 
 [[package]]
@@ -9772,7 +9773,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 name = "xtask"
 version = "0.1.0"
 dependencies = [
- "frameforge-engine",
+ "lumen-engine",
  "serde_json",
 ]
 

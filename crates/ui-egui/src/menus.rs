@@ -2,7 +2,7 @@
 //! Actions palette (⌘K / ⌘/).
 
 use egui::{Align2, Color32, CornerRadius, Id, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use frameforge_engine::catalog::{MENU, SEP};
+use lumen_engine::catalog::{MENU, SEP};
 use serde_json::json;
 
 use crate::FigApp;
@@ -18,7 +18,7 @@ mod select_layer;
 mod tree;
 
 pub use clipboard::paste;
-use clipboard::{frameforge_svg_export, text_layers_text};
+use clipboard::{lumen_svg_export, text_layers_text};
 use palette::palette;
 #[cfg(test)]
 pub(crate) use palette::{ActionRow, command_sections, palette_sections, recent_row, run_action};
@@ -50,9 +50,9 @@ pub const UI_COMMANDS: &[&str] = &[
 
 /// Dev Mode (the Inspect tab) refuses command `id` from the menus, shortcuts, clipboard, the
 /// Pages list, the layers panel, files dropped on the canvas and the Assets panel: it edits the
-/// design ([`frameforge_engine::devinspect::dev_mode_allows`]). Says so when it does.
+/// design ([`lumen_engine::devinspect::dev_mode_allows`]). Says so when it does.
 pub fn dev_mode_refuses(app: &mut FigApp, id: &str) -> bool {
-    let refused = app.ui.right_tab == crate::RightTab::Inspect && !frameforge_engine::devinspect::dev_mode_allows(id);
+    let refused = app.ui.right_tab == crate::RightTab::Inspect && !lumen_engine::devinspect::dev_mode_allows(id);
     if refused {
         app.toast(tr("Developer Mode only inspects: switch to Design (Shift+D) to edit"));
     }
@@ -67,21 +67,21 @@ pub fn record_recent(app: &mut FigApp, key: &str) {
     }
     r.retain(|k| k != key);
     r.insert(0, key.to_string());
-    r.truncate(frameforge_engine::MAX_RECENT_ACTIONS);
+    r.truncate(lumen_engine::MAX_RECENT_ACTIONS);
 }
 
-/// Put `id`'s link ([`frameforge_doc::NodeId::link`]) on the clipboard and say so. It goes through the
+/// Put `id`'s link ([`lumen_doc::NodeId::link`]) on the clipboard and say so. It goes through the
 /// control-channel fence (`clipboard_set_text`): a synthetic gesture never replaces the user's
 /// clipboard.
-pub(crate) fn copy_link(app: &mut FigApp, id: frameforge_doc::NodeId) {
+pub(crate) fn copy_link(app: &mut FigApp, id: lumen_doc::NodeId) {
     app.clipboard_set_text(&id.link());
     app.toast(tr("Link copied"));
 }
 
-/// Put open file `uid`'s link ([`frameforge_engine::Session::file_link`]), which an agent's call
+/// Put open file `uid`'s link ([`lumen_engine::Session::file_link`]), which an agent's call
 /// takes as its `document`, on the clipboard and say so (File ▸ Copy file ID, a file tab's menu).
 pub(crate) fn copy_file_id(app: &mut FigApp, uid: u64) {
-    app.clipboard_set_text(&frameforge_engine::Session::file_link(uid));
+    app.clipboard_set_text(&lumen_engine::Session::file_link(uid));
     app.toast(tr("File ID copied"));
 }
 
@@ -131,14 +131,14 @@ pub fn invoke(app: &mut FigApp, id: &str) {
         "edit.copyAsCss" => {
             let ids = app.session.selection();
             if let (Some(first), Ok(doc)) = (ids.first(), app.session.doc()) {
-                let css = frameforge_engine::codegen::code_for(doc, *first, frameforge_engine::codegen::CodeLang::Css);
+                let css = lumen_engine::codegen::code_for(doc, *first, lumen_engine::codegen::CodeLang::Css);
                 app.clipboard_set_text(&css);
                 app.toast(tr("Copied as CSS"));
             }
         }
         "edit.copyAsSvg" => {
             let ids = app.session.selection();
-            if let Some(svg) = app.session.doc().ok().and_then(|d| frameforge_svg_export(d, &ids)) {
+            if let Some(svg) = app.session.doc().ok().and_then(|d| lumen_svg_export(d, &ids)) {
                 app.clipboard_set_text(&svg);
                 app.toast(tr("Copied as SVG"));
             }
@@ -146,11 +146,11 @@ pub fn invoke(app: &mut FigApp, id: &str) {
         "edit.copyAsPng" => {
             let ids = app.session.selection();
             if let Some((mut pix, profile)) =
-                app.session.doc().ok().and_then(|d| Some((frameforge_engine::cmd::file::copy_png(d, &ids)?, d.color_profile)))
+                app.session.doc().ok().and_then(|d| Some((lumen_engine::cmd::file::copy_png(d, &ids)?, d.color_profile)))
             {
                 // Clipboard images are read as sRGB.
-                frameforge_render::to_srgb(&mut pix, profile);
-                let rgba = frameforge_render::to_rgba8(&pix);
+                lumen_render::to_srgb(&mut pix, profile);
+                let rgba = lumen_render::to_rgba8(&pix);
                 app.clipboard_set_png(pix.width(), pix.height(), &rgba);
                 app.toast(tr("Copied as PNG"));
             }
@@ -230,18 +230,18 @@ pub fn invoke(app: &mut FigApp, id: &str) {
                 .ok()
                 .and_then(|d| d.vector_edit.as_ref())
                 .is_some_and(|ve| ve.parts().iter().any(|p| !p.vertices.is_empty() || !p.segments.is_empty()));
-            let rich = doc.filter(|_| !partial).and_then(|d| frameforge_engine::textedit::layers_rich_text(d, &ids));
-            let mirror = doc.filter(|_| !partial).and_then(|d| text_layers_text(d, &ids).or_else(|| frameforge_svg_export(d, &ids)));
+            let rich = doc.filter(|_| !partial).and_then(|d| lumen_engine::textedit::layers_rich_text(d, &ids));
+            let mirror = doc.filter(|_| !partial).and_then(|d| text_layers_text(d, &ids).or_else(|| lumen_svg_export(d, &ids)));
             let ran = app.run(id, json!({}));
             // A partial copy put temporary layers on the engine clipboard; mirror their SVG.
             let refused = partial && ran.is_none();
-            let mirror = if partial { ran.and_then(|_| frameforge_engine::cmd::edit::clipboard_svg(&app.session)) } else { mirror };
+            let mirror = if partial { ran.and_then(|_| lumen_engine::cmd::edit::clipboard_svg(&app.session)) } else { mirror };
             // Mirror to the system clipboard (text or SVG, else a marker) and remember it, so a
             // later paste knows whether the clipboard still holds our layers. Control-channel
             // gestures keep the engine's copy but never replace the user's clipboard; `run` then
             // invalidates the old mirror because it no longer describes the engine clipboard.
             if !app.control_synthetic && !refused {
-                let text = mirror.unwrap_or_else(|| format!("frameforge://clipboard/{}", ids.len()));
+                let text = mirror.unwrap_or_else(|| format!("lumen://clipboard/{}", ids.len()));
                 app.clipboard_set_text(&text);
                 app.ui.last_copy = Some(text);
                 app.ui.last_copy_generation = app.session.clipboard.layers_generation;
@@ -285,7 +285,7 @@ fn export_page_file(app: &mut FigApp, id: &str, ext: &str) {
 /// Whether a menu id is available (registered in the engine or handled by the UI).
 pub fn available(id: &str) -> bool {
     !id.is_empty()
-        && (frameforge_engine::find_command(id).is_some() || UI_COMMANDS.contains(&id))
+        && (lumen_engine::find_command(id).is_some() || UI_COMMANDS.contains(&id))
         && (PLUGINS_RUN || !is_plugin_command(id))
         && !platform_hides(id)
 }
@@ -336,7 +336,7 @@ fn menu_level(app: &mut FigApp, ui: &mut Ui, prefix: &str) -> bool {
             }
             // One window in the browser.
             let enabled = available(m.id) && !(m.id == "window.new" && ui.ctx().embed_viewports());
-            let checked = frameforge_engine::cmd::view::checked(&app.session, m.id).unwrap_or(false);
+            let checked = lumen_engine::cmd::view::checked(&app.session, m.id).unwrap_or(false);
             if item(ui, &i18n::menu_item(m.id, m.label), crate::shortcuts::shortcut(m.id).unwrap_or(""), enabled, checked, &t) && enabled {
                 clicked = Some(m.id);
             }
@@ -521,7 +521,7 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                     let secs: Vec<bool> = ids
                         .iter()
                         .filter_map(|i| doc.node(*i))
-                        .filter(|n| matches!(n.kind, frameforge_doc::NodeKind::Section { .. }))
+                        .filter(|n| matches!(n.kind, lumen_doc::NodeKind::Section { .. }))
                         .map(|n| n.hides_contents())
                         .collect();
                     (!secs.is_empty()).then(|| if secs.iter().all(|h| *h) { tr("Show section contents") } else { tr("Hide section contents") })
@@ -529,14 +529,14 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                 // Frames on the page (or in a section) convert to sections, and sections to frames.
                 let convert = app.session.doc().ok().and_then(|doc| {
                     let nodes: Vec<_> = ids.iter().filter_map(|i| doc.node(*i)).collect();
-                    let on_board = |n: &frameforge_doc::Node| {
-                        n.parent.and_then(|p| doc.node(p)).is_some_and(|p| p.is_page() || matches!(p.kind, frameforge_doc::NodeKind::Section { .. }))
+                    let on_board = |n: &lumen_doc::Node| {
+                        n.parent.and_then(|p| doc.node(p)).is_some_and(|p| p.is_page() || matches!(p.kind, lumen_doc::NodeKind::Section { .. }))
                     };
                     if nodes.is_empty() {
                         None
-                    } else if nodes.iter().all(|n| matches!(n.kind, frameforge_doc::NodeKind::Section { .. })) {
+                    } else if nodes.iter().all(|n| matches!(n.kind, lumen_doc::NodeKind::Section { .. })) {
                         Some((tr("Convert to frame"), "object.convertToFrame"))
-                    } else if nodes.iter().all(|n| matches!(n.kind, frameforge_doc::NodeKind::Frame) && on_board(n)) {
+                    } else if nodes.iter().all(|n| matches!(n.kind, lumen_doc::NodeKind::Frame) && on_board(n)) {
                         Some((tr("Convert to section"), "object.convertToSection"))
                     } else {
                         None
@@ -548,13 +548,13 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                     .session
                     .doc()
                     .ok()
-                    .filter(|doc| frameforge_engine::cmd::component::can_combine_variants(doc, &app.session.selection()))
+                    .filter(|doc| lumen_engine::cmd::component::can_combine_variants(doc, &app.session.selection()))
                     .map(|_| i18n::command("component.combineVariants", "Combine as variants"));
                 // Layers with an image fill can be vectorized, and one of them cropped (judged on the
                 // selection, as above).
                 let sel = app.session.selection();
                 let images = app.session.doc().ok().is_some_and(|doc| {
-                    !sel.is_empty() && sel.iter().all(|id| doc.node(*id).and_then(frameforge_engine::cmd::image::top_image_fill).is_some())
+                    !sel.is_empty() && sel.iter().all(|id| doc.node(*id).and_then(lumen_engine::cmd::image::top_image_fill).is_some())
                 });
                 let crop = images && sel.len() == 1;
                 let copy_link = i18n::command("edit.copyLink", "Copy link to selection");
@@ -634,13 +634,13 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                     .session
                     .doc()
                     .ok()
-                    .is_some_and(|doc| ids.iter().all(|i| doc.node(*i).is_some_and(|n| matches!(n.kind, frameforge_doc::NodeKind::Instance { .. }))))
+                    .is_some_and(|doc| ids.iter().all(|i| doc.node(*i).is_some_and(|n| matches!(n.kind, lumen_doc::NodeKind::Instance { .. }))))
                     && let Some(at) = entries.iter().position(|e| e.1 == "component.create")
                 {
                     entries[at] = (tr("Go to main component"), "component.goToMain");
                 }
                 // A component or component set has nothing to create (#892).
-                if app.session.doc().ok().is_some_and(|doc| !frameforge_engine::cmd::component::can_create(doc, &ids)) {
+                if app.session.doc().ok().is_some_and(|doc| !lumen_engine::cmd::component::can_create(doc, &ids)) {
                     entries.retain(|e| e.1 != "component.create");
                 }
                 // A right-clicked ruler guide (selected, with no layers) can be removed.

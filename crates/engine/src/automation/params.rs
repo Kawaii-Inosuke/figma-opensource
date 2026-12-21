@@ -1,8 +1,8 @@
 //! Parameter parsing helpers shared by commands (lenient: agents send numbers as strings, ids as
 //! "12" or "0:12", colours as hex or CSS).
 
-use frameforge_color::{BlendMode, Color, Paint};
-use frameforge_doc::NodeId;
+use lumen_color::{BlendMode, Color, Paint};
+use lumen_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::{EngineError, Result, Session, bad};

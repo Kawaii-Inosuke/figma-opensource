@@ -2,12 +2,12 @@
 //! then the file in a tab of its own; or why it failed, with Try again (#1381).
 
 use egui::{Event, Key};
-use frameforge_engine::live::{Event as LiveEvent, Status};
+use lumen_engine::live::{Event as LiveEvent, Status};
 use serde_json::json;
 
 use crate::live_tests::{Harness, has_text, text_center};
 
-const LINK: &str = "frameforge://join?host=127.0.0.1:47900&file=f&token=t";
+const LINK: &str = "lumen://join?host=127.0.0.1:47900&file=f&token=t";
 
 /// Join from the Join dialog with the invite link: the session it started.
 fn join(h: &mut Harness) -> u64 {

@@ -4,14 +4,14 @@
 //! in the panel does. Driven through egui headless.
 
 use egui::{Event, vec2};
-use frameforge_doc::{ContentAlign, MainAlign, NodeId};
-use frameforge_engine::Session;
+use lumen_doc::{ContentAlign, MainAlign, NodeId};
+use lumen_engine::Session;
 use serde_json::{Value, json};
 
 use crate::layers_drag_tests::Ui;
 
 fn id(v: Value) -> NodeId {
-    frameforge_engine::params::id_of(&v["id"]).unwrap()
+    lumen_engine::params::id_of(&v["id"]).unwrap()
 }
 
 /// A 300 × 300 frame of three 120 × 60 rectangles with `props` on top of a horizontal layout

@@ -1,9 +1,9 @@
-//! The version history in `.frameforge` files: round trips, files without versions, damaged entries.
+//! The version history in `.lumen` files: round trips, files without versions, damaged entries.
 
 use std::io::Write;
 use std::sync::Arc;
 
-use frameforge_doc::{Document, NodeKind};
+use lumen_doc::{Document, NodeKind};
 
 use super::*;
 

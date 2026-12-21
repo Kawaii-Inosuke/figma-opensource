@@ -8,7 +8,7 @@ use crate::devinspect::{Section, properties};
 use crate::params::id_of;
 use crate::tools::{PointerEvent, PointerKind};
 
-fn id(v: Value) -> frameforge_doc::NodeId {
+fn id(v: Value) -> lumen_doc::NodeId {
     id_of(&v["id"]).unwrap()
 }
 

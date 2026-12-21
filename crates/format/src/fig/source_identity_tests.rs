@@ -1,8 +1,8 @@
 //! Synthetic .fig source identity: cached library components, contextual sources, main switches
 //! and invalid provenance.
 
-use frameforge_doc::color::PaintKind;
-use frameforge_doc::{Document, NodeId, NodeKind, PropDef};
+use lumen_doc::color::PaintKind;
+use lumen_doc::{Document, NodeId, NodeKind, PropDef};
 use serde_json::{Value, json};
 
 use super::kiwi::{Kv, Schema};

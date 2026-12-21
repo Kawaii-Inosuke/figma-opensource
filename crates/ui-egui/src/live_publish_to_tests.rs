@@ -1,8 +1,8 @@
-//! The Publish to server dialog a hosting page asks for (`frameforge:publish` in the browser build):
+//! The Publish to server dialog a hosting page asks for (`lumen:publish` in the browser build):
 //! addressed to the page's server, named as asked, and still published only when the user presses
 //! Publish.
 
-use frameforge_engine::live::Status;
+use lumen_engine::live::Status;
 
 use crate::live::open_publish_to;
 use crate::live_tests::{Harness, text_center};

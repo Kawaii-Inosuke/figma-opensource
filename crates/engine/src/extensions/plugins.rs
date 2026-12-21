@@ -1,5 +1,5 @@
 //! Plugins: WebAssembly modules that act on the document through the same commands as the menus,
-//! CLI and MCP server, inside the sandbox of `frameforge-plugin`. This module is the policy: which
+//! CLI and MCP server, inside the sandbox of `lumen-plugin`. This module is the policy: which
 //! commands a plugin may call (its manifest's permissions, and never files, other documents, the
 //! undo history, dialogs or plugins), one undo step per run or panel callback, the panels plugins
 //! keep open, their settings and the installed-plugin list kept in the preferences. Widgets (plugin
@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use frameforge_plugin::{Instance, Limits, PluginError, RunOutput, UiChange};
+use lumen_plugin::{Instance, Limits, PluginError, RunOutput, UiChange};
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Map, Value, json};
 
@@ -17,7 +17,7 @@ use crate::cmd::{CommandSpec, find_command};
 use crate::params::{get, num, string};
 use crate::{EngineError, Result, Session, bad, spec};
 
-pub use frameforge_plugin::{Access, MANIFEST_FILE, Manifest, Panel, Param, ParamKind, Placement};
+pub use lumen_plugin::{Access, MANIFEST_FILE, Manifest, Panel, Param, ParamKind, Placement};
 
 /// What one plugin may keep in its settings (keys and JSON values, in bytes), and its longest key.
 const MAX_SETTINGS_BYTES: usize = 64 * 1024;
@@ -83,7 +83,7 @@ pub struct OpenPanel {
     pub values: Map<String, Value>,
     instance: Instance,
     /// API 5: the widget whose callback opened the panel; its callbacks can redraw it.
-    pub widget: Option<frameforge_doc::NodeId>,
+    pub widget: Option<lumen_doc::NodeId>,
 }
 
 /// Show `panel` as plugin `m`'s one open panel (replacing any it has), keeping `instance` loaded
@@ -94,7 +94,7 @@ pub(crate) fn open_panel(
     opener: (&str, Value, String),
     panel: Panel,
     instance: Instance,
-    widget: Option<frameforge_doc::NodeId>,
+    widget: Option<lumen_doc::NodeId>,
 ) {
     let (command, params, label) = opener;
     let values = panel.values(&Map::new());
@@ -165,7 +165,7 @@ fn refusal(m: &Manifest, command: &str, params: &Value) -> Option<String> {
     {
         return Some(why);
     }
-    // A widget's own data is Frameforge's to write, so no plugin can forge or retarget a widget.
+    // A widget's own data is Lumen's to write, so no plugin can forge or retarget a widget.
     if writes_widget_data(params, 0) {
         return Some(format!("plugins can't write `{}…` layer data", crate::widgets::DATA_PREFIX));
     }
@@ -238,7 +238,7 @@ fn own_asset(s: &Session, m: &Manifest, name: &str) -> std::result::Result<(std:
 /// A plugin's icon, ready to draw.
 pub enum PluginIcon {
     /// An SVG, imported alone into a document of its own: the document and its layer.
-    Vector(Box<frameforge_doc::Document>, frameforge_doc::NodeId),
+    Vector(Box<lumen_doc::Document>, lumen_doc::NodeId),
     /// A PNG file's bytes.
     Picture(Vec<u8>),
 }
@@ -249,13 +249,13 @@ pub fn icon(s: &Session, id: &str) -> Option<PluginIcon> {
     let m = &s.prefs.plugins.iter().find(|p| p.manifest.id == id)?.manifest;
     let name = m.icon.as_deref()?;
     let (file, own) = own_asset(s, m, name).ok()?;
-    let bytes = as_app(own, || crate::file_access::read_capped(&file, frameforge_plugin::bundle::MAX_ICON_BYTES as u64)).ok()?;
+    let bytes = as_app(own, || crate::file_access::read_capped(&file, lumen_plugin::bundle::MAX_ICON_BYTES as u64)).ok()?;
     if !name.to_ascii_lowercase().ends_with(".svg") {
         return Some(PluginIcon::Picture(bytes));
     }
-    let mut doc = frameforge_doc::Document::new(&m.name);
+    let mut doc = lumen_doc::Document::new(&m.name);
     let page = doc.current_page?;
-    let layer = frameforge_svg::import_svg(&mut doc, &bytes, page, 0.0, 0.0, &m.name).ok()?;
+    let layer = lumen_svg::import_svg(&mut doc, &bytes, page, 0.0, 0.0, &m.name).ok()?;
     Some(PluginIcon::Vector(Box::new(doc), layer))
 }
 
@@ -328,7 +328,7 @@ fn sanitize_mime(mime: &str) -> String {
     }
 }
 
-impl frameforge_plugin::Host for EngineHost<'_> {
+impl lumen_plugin::Host for EngineHost<'_> {
     fn call(&mut self, command: &str, params: &str) -> std::result::Result<String, String> {
         let params: Value = serde_json::from_str(params).map_err(|e| format!("params for `{command}` aren't JSON: {e}"))?;
         if let Some(why) = refusal(self.manifest, command, &params) {
@@ -519,7 +519,7 @@ pub(crate) fn read_file(path: &std::path::Path, max: usize) -> Result<Vec<u8>> {
     crate::file_access::read_capped(path, max as u64)
 }
 
-/// The manifest at `path` (the file, or the folder holding `frameforge-plugin.json`), its absolute
+/// The manifest at `path` (the file, or the folder holding `lumen-plugin.json`), its absolute
 /// path and its module.
 #[cfg(not(target_arch = "wasm32"))]
 fn load_from_disk(cmd: &str, path: &str) -> Result<(Manifest, String, Vec<u8>)> {
@@ -527,7 +527,7 @@ fn load_from_disk(cmd: &str, path: &str) -> Result<(Manifest, String, Vec<u8>)> 
     if crate::file_access::is_dir(&file) {
         file.push(MANIFEST_FILE);
     }
-    let text = read_file(&file, frameforge_plugin::manifest::MAX_MANIFEST_BYTES)?;
+    let text = read_file(&file, lumen_plugin::manifest::MAX_MANIFEST_BYTES)?;
     let text = String::from_utf8(text).map_err(|_| bad(cmd, "the manifest isn't UTF-8 text"))?;
     let manifest = Manifest::parse(&text).map_err(|e| bad(cmd, e))?;
     let wasm = module_file(&file, &manifest)?;
@@ -618,9 +618,9 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
             let wasm = base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|e| bad(cmd, format!("`wasm`: {e}")))?;
             (m, None, wasm)
         }
-        (None, None) => return Err(bad(cmd, "pass `path` (a frameforge-plugin.json or its folder), or `manifest` and `wasm`")),
+        (None, None) => return Err(bad(cmd, "pass `path` (a lumen-plugin.json or its folder), or `manifest` and `wasm`")),
     };
-    frameforge_plugin::check_module(&wasm, &Limits::default()).map_err(|e| plugin_error(&manifest.name, e))?;
+    lumen_plugin::check_module(&wasm, &Limits::default()).map_err(|e| plugin_error(&manifest.name, e))?;
     let mut out = describe(s, &InstalledPlugin { manifest: manifest.clone(), path: path.clone(), source: None });
     if get(p, "check") == Some(&Value::Bool(true)) {
         out["loaded"] = json!(false);
@@ -869,7 +869,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "plugin.import",
             "Import plugin from manifest…",
-            "{path (frameforge-plugin.json or its folder) | manifest (object or JSON text), wasm (base64), check? (true: only report what it asks for), confirm? (true, or the `permissions.network` shown: required when it asks for network access)} replaces a plugin with the same id",
+            "{path (lumen-plugin.json or its folder) | manifest (object or JSON text), wasm (base64), check? (true: only report what it asks for), confirm? (true, or the `permissions.network` shown: required when it asks for network access)} replaces a plugin with the same id",
             false,
             import
         ),
@@ -950,19 +950,19 @@ mod tests {
 
     #[test]
     fn an_image_too_large_for_a_reply_is_refused_before_it_is_encoded() {
-        use frameforge_plugin::Host as _;
+        use lumen_plugin::Host as _;
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let image = |signature: &[u8], len: usize| {
             let mut b = signature.to_vec();
             b.resize(len, 0);
-            frameforge_doc::ImageData::new(Arc::new(b), 1, 1)
+            lumen_doc::ImageData::new(Arc::new(b), 1, 1)
         };
         let (png, tiff) = (|len| image(b"\x89PNG\r\n\x1a\n", len), |len| image(b"II*\0", len));
         /// A store that fails the test if anything loads from it.
         #[derive(Debug)]
         struct NeverLoad;
-        impl frameforge_doc::ImageLoader for NeverLoad {
+        impl lumen_doc::ImageLoader for NeverLoad {
             fn store_id(&self) -> u64 {
                 1
             }
@@ -984,8 +984,8 @@ mod tests {
         images.insert("t+".into(), tiff(fits + 3));
         // Its base64 alone is the whole limit, so the reply's other fields pass it.
         images.insert("at".into(), png(max / 4 * 3));
-        let huge = frameforge_doc::ImageData::MAX_BYTES;
-        images.insert("lazy".into(), frameforge_doc::ImageData::lazy("lazy".into(), huge, 1, 1, Arc::new(NeverLoad)));
+        let huge = lumen_doc::ImageData::MAX_BYTES;
+        images.insert("lazy".into(), lumen_doc::ImageData::lazy("lazy".into(), huge, 1, 1, Arc::new(NeverLoad)));
         let m = Manifest::parse(r#"{"id":"x.y","name":"X","main":"plugin.wasm"}"#).unwrap();
         let mut host = EngineHost { s: &mut s, manifest: &m, saves: 0, requests: 0 };
         let fitted = host.call("image.data", r#"{"image":"t"}"#).unwrap();

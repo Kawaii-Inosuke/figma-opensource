@@ -1,8 +1,8 @@
 //! A frame that doesn't clip its content exports its drop shadows without their spread, as the
 //! renderer draws them (#2777); one that clips keeps it.
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Document, Effect, EffectKind, NodeKind, Shadow};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Document, Effect, EffectKind, NodeKind, Shadow};
 
 use crate::{SvgOptions, export_svg};
 

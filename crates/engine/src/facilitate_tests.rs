@@ -1,7 +1,7 @@
 //! A board's timer and votes: the commands, what undo leaves alone, saving, live sessions, clicks
 //! that vote, and junk parameters.
 
-use frameforge_doc::{BoardTimer, NodeId, VoteScope};
+use lumen_doc::{BoardTimer, NodeId, VoteScope};
 use serde_json::{Value, json};
 
 use crate::board_tests::{board, id};
@@ -198,7 +198,7 @@ fn a_vote_shows_its_prompt_while_it_runs_and_in_its_results() {
     ex(&mut s, "board.vote", json!({"action": "clear"}));
     ex(&mut s, "board.vote", json!({"action": "start", "prompt": "Why? ".repeat(500)}));
     let kept = s.doc().unwrap().vote.as_ref().unwrap().prompt.clone();
-    assert!(kept.chars().count() <= frameforge_doc::VOTE_PROMPT_MAX && kept.starts_with("Why? Why?") && !kept.ends_with(' '), "{kept}");
+    assert!(kept.chars().count() <= lumen_doc::VOTE_PROMPT_MAX && kept.starts_with("Why? Why?") && !kept.ends_with(' '), "{kept}");
     ex(&mut s, "board.vote", json!({"action": "clear"}));
     for p in [json!(5), json!(["a"]), json!({"a": 1})] {
         assert!(s.execute("board.vote", &json!({"action": "start", "prompt": p})).is_err(), "{p}");
@@ -234,24 +234,24 @@ fn the_timer_and_votes_save_and_old_files_open() {
     ex(&mut s, "board.vote", json!({"action": "start", "on": "stickies", "prompt": "Lunch?"}));
     ex(&mut s, "board.vote", json!({"action": "cast", "id": a}));
     let doc = s.doc().unwrap().clone();
-    let bytes = frameforge_format::save_bytes(&doc, None).unwrap();
-    let (back, _) = frameforge_format::load_bytes(&bytes).unwrap();
+    let bytes = lumen_format::save_bytes(&doc, None).unwrap();
+    let (back, _) = lumen_format::load_bytes(&bytes).unwrap();
     assert_eq!((back.timer, &back.vote, &back.votes), (doc.timer, &doc.vote, &doc.votes));
     assert_eq!(back.vote.as_ref().map(|v| v.prompt.as_str()), Some("Lunch?"), "the prompt is saved");
-    let mut v = frameforge_format::to_json(&doc).unwrap();
+    let mut v = lumen_format::to_json(&doc).unwrap();
     // A vote from before prompts: it opens with none.
     let mut no_prompt = v.clone();
     assert!(no_prompt["vote"].as_object_mut().unwrap().remove("prompt").is_some(), "saved as prompt");
-    let (old, _) = frameforge_format::from_json(&no_prompt.to_string()).unwrap();
+    let (old, _) = lumen_format::from_json(&no_prompt.to_string()).unwrap();
     assert!(old.vote.as_ref().is_some_and(|v| v.prompt.is_empty() && v.per_person == 3));
     // A file from before: none of the fields.
     for k in ["timer", "vote", "votes"] {
         assert!(v.as_object_mut().unwrap().remove(k).is_some(), "{k} is saved");
     }
-    let (old, _) = frameforge_format::from_json(&v.to_string()).unwrap();
+    let (old, _) = lumen_format::from_json(&v.to_string()).unwrap();
     assert!(old.timer.is_none() && old.vote.is_none() && old.votes.is_empty());
     // Design files don't write them.
-    let plain = frameforge_format::to_json(&frameforge_doc::Document::new("D")).unwrap();
+    let plain = lumen_format::to_json(&lumen_doc::Document::new("D")).unwrap();
     assert!(plain.get("timer").is_none() && plain.get("vote").is_none() && plain.get("votes").is_none());
 }
 
@@ -282,7 +282,7 @@ fn everyone_in_a_live_session_shares_the_timer_and_the_vote() {
     // Who voted shows by the names people go by in the session, kept with the results when it
     // ends (this room delivers no join messages, so peer 2 is added as one would add them).
     let me = room.s(0).live_mut().and_then(|l| l.info.as_ref()).map(|i| i.name.clone()).expect("in the session");
-    let peer2 = frameforge_collab::Peer { client_id: 2, name: "Grace".into(), color: "#00AA88".into() };
+    let peer2 = lumen_collab::Peer { client_id: 2, name: "Grace".into(), color: "#00AA88".into() };
     room.s(0).live_mut().expect("in the session").peers.insert(2, peer2);
     ex(room.s(0), "board.vote", json!({"action": "end"}));
     room.settle();

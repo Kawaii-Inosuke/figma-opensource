@@ -1,12 +1,12 @@
 //! Property mapping for the REST file JSON: JSON readers, enums, paints, effects, strokes,
 //! corners, constraints, auto layout, layout grids and export settings.
 
-use frameforge_doc::color::{
+use lumen_doc::color::{
     BlendMode, Color, ColorStop, Gradient, GradientKind, ImageFilters, ImagePaint, ImageScaleMode, Paint, PaintKind, PatternAlign, PatternPaint,
     PatternTile,
 };
-use frameforge_doc::geom::Affine;
-use frameforge_doc::{
+use lumen_doc::geom::Affine;
+use lumen_doc::{
     AutoLayout, Blur, BlurType, CellAlign, ChildLayout, Constraints, ContentAlign, CrossAlign, Effect, EffectKind, ExportFormat, ExportSetting,
     ExportSize, Glass, GridAlign, GridKind, GridTrack, HConstraint, LayoutGrid, LayoutMode, MainAlign, Noise, NoiseMode, Shadow, Sizing, StrokeAlign,
     StrokeCap, StrokeJoin, StrokeProps, Texture, VConstraint, WidthPoint, WidthProfile,
@@ -201,7 +201,7 @@ fn image(cx: &mut Ctx, p: &Value) -> ImagePaint {
     }
     let fig = cx.fig_sources.is_some();
     if has_filters && fig {
-        cx.warn("image filters use Frameforge's approximate renderer");
+        cx.warn("image filters use Lumen's approximate renderer");
     }
     ImagePaint {
         image: cx.image_key(text(p, "imageRef").unwrap_or("")),
@@ -411,9 +411,9 @@ pub(super) fn stroke_props(v: &Value, sp: &mut StrokeProps) {
     }
 }
 
-/// `[tl, tr, br, bl]` radii, smoothing and (Frameforge's own `cornerStyle`, which `.sketch` import
+/// `[tl, tr, br, bl]` radii, smoothing and (Lumen's own `cornerStyle`, which `.sketch` import
 /// writes) the corner style, when the node sets them.
-pub(super) fn corners(v: &Value, c: &mut frameforge_doc::Corners) {
+pub(super) fn corners(v: &Value, c: &mut lumen_doc::Corners) {
     if let Some(r) = len(v, "cornerRadius") {
         c.radii = [r; 4];
     }

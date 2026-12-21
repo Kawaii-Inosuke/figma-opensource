@@ -4,9 +4,9 @@
 
 use std::sync::Arc;
 
-use frameforge_color::{ImageScaleMode, Paint, PaintKind};
-use frameforge_doc::{Document, ImageData, NodeId, NodeKind};
-use frameforge_geom::Affine;
+use lumen_color::{ImageScaleMode, Paint, PaintKind};
+use lumen_doc::{Document, ImageData, NodeId, NodeKind};
+use lumen_geom::Affine;
 
 use crate::{Options, Pixmap, View, encode_png, render_view};
 

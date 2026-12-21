@@ -171,8 +171,8 @@ mod tests {
         let id = d.create(page, NodeKind::Rectangle, "Card", 10.0, 20.0, 100.0, 50.0).unwrap();
         let n = d.node_mut(id).unwrap();
         let pos = n.motion.ensure_track(AnimProperty::Position);
-        pos.set_key(0, AnimValue::Vec2(frameforge_geom::Vec2::new(10.0, 20.0)), Some(Ease::bezier(0.07, 0.97, 0.58, 1.0)));
-        pos.set_key(1500, AnimValue::Vec2(frameforge_geom::Vec2::new(300.0, 20.0)), None);
+        pos.set_key(0, AnimValue::Vec2(lumen_geom::Vec2::new(10.0, 20.0)), Some(Ease::bezier(0.07, 0.97, 0.58, 1.0)));
+        pos.set_key(1500, AnimValue::Vec2(lumen_geom::Vec2::new(300.0, 20.0)), None);
         n.motion.clips = vec![Clip::new(ClipKind::Opacity, ClipMode::In)];
         d.timelines.insert(page, TimelineSettings { duration_ms: 4000, fps: 30, looping: true });
         (d, page, id)

@@ -3,9 +3,9 @@
 //! through `board.stamp`, as from the Stamp tool; an emote plays through `board.emote`.
 
 use egui::{Color32, CornerRadius, Event, Key, Pos2, Rect, Sense, Stroke, Vec2, pos2, vec2};
-use frameforge_doc::{NodeId, Stamp};
-use frameforge_engine::board::{EMOTE_SECS, Emote};
-use frameforge_geom::BezPath;
+use lumen_doc::{NodeId, Stamp};
+use lumen_engine::board::{EMOTE_SECS, Emote};
+use lumen_geom::BezPath;
 use serde_json::json;
 
 use crate::FigApp;
@@ -132,7 +132,7 @@ fn key_pressed(ctx: &egui::Context) -> bool {
 /// gesture on the canvas (which would then miss its release).
 fn try_open(app: &mut FigApp, ctx: &egui::Context) {
     let editing = app.session.ds().is_ok_and(|d| d.text_edit.is_some());
-    let board = app.session.doc().is_ok_and(frameforge_engine::board::is_board);
+    let board = app.session.doc().is_ok_and(lumen_engine::board::is_board);
     if !board || editing || gesture(app, ctx) || a11y::field_focused(ctx) || a11y::overlay_open(app, ctx) || !key_pressed(ctx) {
         return;
     }

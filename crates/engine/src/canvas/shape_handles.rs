@@ -22,8 +22,8 @@
 //! The Move tool's gesture (`tools.rs`) writes the result through `node.set` (`cornerRadius`,
 //! `topLeftRadius`…, `innerRadius`, `pointCount`; text: [`scale_text`]), one undo step per drag.
 
-use frameforge_doc::{Document, Node, NodeId, NodeKind};
-use frameforge_geom::{Affine, Point, Vec2};
+use lumen_doc::{Document, Node, NodeId, NodeKind};
+use lumen_geom::{Affine, Point, Vec2};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
@@ -86,8 +86,8 @@ fn corners(n: &Node) -> Vec<(Corner, f64)> {
     let (w, h) = (n.width, n.height);
     let r = n.corners.radii;
     match n.kind {
-        NodeKind::Polygon { count } => top(&frameforge_geom::polygon_points(w, h, count), r[0]),
-        NodeKind::Star { count, inner_ratio } => top(&frameforge_geom::star_points(w, h, count, inner_ratio), r[0]),
+        NodeKind::Polygon { count } => top(&lumen_geom::polygon_points(w, h, count), r[0]),
+        NodeKind::Star { count, inner_ratio } => top(&lumen_geom::star_points(w, h, count, inner_ratio), r[0]),
         _ if n.kind.has_independent_corners() => {
             let max_r = w.min(h) / 2.0;
             let quarter = std::f64::consts::FRAC_PI_4;
@@ -169,7 +169,7 @@ pub fn scale_text(doc: &mut Document, id: NodeId, start: Point, p: Point, zoom: 
     // `base * (target / base)` can miss `target` by a rounding error (49 to 1 gives 0.999…): pin
     // what was the base size to `target` and keep every run within 1 to 5000.
     if let NodeKind::Text(t) = &mut doc.get_mut(id)?.kind {
-        let pin = |st: &mut frameforge_doc::TextStyle, b: f64| st.font_size = if b == base { target } else { st.font_size.clamp(1.0, 5000.0) };
+        let pin = |st: &mut lumen_doc::TextStyle, b: f64| st.font_size = if b == base { target } else { st.font_size.clamp(1.0, 5000.0) };
         pin(&mut t.style, base);
         for (r, b) in t.runs.iter_mut().zip(before.into_iter().skip(1)) {
             pin(&mut r.style, b);
@@ -180,15 +180,15 @@ pub fn scale_text(doc: &mut Document, id: NodeId, start: Point, p: Point, zoom: 
 
 /// A star's ratio handle (local) for `ratio`.
 fn ratio_point(n: &Node, count: u32, ratio: f64) -> Option<Point> {
-    frameforge_geom::star_points(n.width, n.height, count, ratio).get(1).copied()
+    lumen_geom::star_points(n.width, n.height, count, ratio).get(1).copied()
 }
 
 /// The Count handle (local): a polygon's vertex 1 or a star's outer point 1, the first clockwise
 /// from the top.
 fn count_point(n: &Node) -> Option<Point> {
     match n.kind {
-        NodeKind::Polygon { count } => frameforge_geom::polygon_points(n.width, n.height, count).get(1).copied(),
-        NodeKind::Star { count, inner_ratio } => frameforge_geom::star_points(n.width, n.height, count, inner_ratio).get(2).copied(),
+        NodeKind::Polygon { count } => lumen_geom::polygon_points(n.width, n.height, count).get(1).copied(),
+        NodeKind::Star { count, inner_ratio } => lumen_geom::star_points(n.width, n.height, count, inner_ratio).get(2).copied(),
         _ => None,
     }
 }

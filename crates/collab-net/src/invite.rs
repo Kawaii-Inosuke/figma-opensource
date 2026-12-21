@@ -2,13 +2,13 @@
 //!
 //! An app hosting on its local network serves TLS with a certificate of its own (nobody vouches
 //! for it), so its links name it: `cert=<SHA-256, URL-safe base64>` beside a `wss://` server
-//! (`frameforge://join?server=wss://…&cert=…&file=…&token=…`, `wss://…/?cert=…&file=…&token=…`). A
+//! (`lumen://join?server=wss://…&cert=…&file=…&token=…`, `wss://…/?cert=…&file=…&token=…`). A
 //! guest then connects only to a host presenting exactly that certificate.
 //!
 //! An invite (or share) link names a session's endpoint, its file and a token:
-//! `frameforge://join?host=<host:port>&file=<id>&token=<secret>` for a plain `ws://` endpoint at `/`
-//! (what the desktop app hosts), `frameforge://join?server=<ws(s)://host[:port][/path]>&file=…&token=…`
-//! for any endpoint (a `frameforge-server` behind a TLS reverse proxy, under a path), or the same
+//! `lumen://join?host=<host:port>&file=<id>&token=<secret>` for a plain `ws://` endpoint at `/`
+//! (what the desktop app hosts), `lumen://join?server=<ws(s)://host[:port][/path]>&file=…&token=…`
+//! for any endpoint (a `lumen-server` behind a TLS reverse proxy, under a path), or the same
 //! session as a WebSocket URL `ws(s)://host[:port][/path]?file=<id>&token=<secret>`.
 //!
 //! The token never travels in the WebSocket request (a proxy's logs would keep it): the client
@@ -17,23 +17,23 @@
 //! link or an address.
 //!
 //! A join by code names the server to ask and the code:
-//! `frameforge://join?server=<ws(s)://…>&code=<code>` ([`Invite::parse_join`]); the server says which
+//! `lumen://join?server=<ws(s)://…>&code=<code>` ([`Invite::parse_join`]); the server says which
 //! file and token the code stands for.
 //!
 //! A file of a server's team list is named by the server and the file, without a token:
-//! `frameforge://join?server=<ws(s)://…>&file=<id>&team=1` ([`Invite::team_link`]); the server hands
+//! `lumen://join?server=<ws(s)://…>&file=<id>&team=1` ([`Invite::team_link`]); the server hands
 //! out the file's team link to whoever asks, while the file is shared. Such a link carries no
 //! secret: whoever can reach the server may join with it.
 
 use base64::Engine as _;
-use frameforge_collab::address::{Address, MAX_LINK, clean, safe_path, valid_host};
+use lumen_collab::address::{Address, MAX_LINK, clean, safe_path, valid_host};
 
 /// Where a session or a server listens: `ws://host:port/path` or `wss://…` (TLS).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Endpoint {
     /// `host:port` (an IP address, `[v6]:port`, or a host name).
     pub host: String,
-    /// The path it answers on: `/`, or a reverse proxy's prefix (`/frameforge/`).
+    /// The path it answers on: `/`, or a reverse proxy's prefix (`/lumen/`).
     pub path: String,
     /// `wss://`: TLS (a reverse proxy in front of the server, or an app's own certificate).
     pub secure: bool,
@@ -70,7 +70,7 @@ pub enum Lookup {
 /// The query key of a certificate pin.
 const CERT: &str = "cert";
 
-const NOT: &str = "that's not a live session invite: expected frameforge://join?host=…&file=…&token=… or ws://host:port/?file=…&token=…";
+const NOT: &str = "that's not a live session invite: expected lumen://join?host=…&file=…&token=… or ws://host:port/?file=…&token=…";
 
 impl Endpoint {
     /// A plain `ws://host/` endpoint.
@@ -182,22 +182,22 @@ impl Invite {
         Self { server: Endpoint::plain(host), file: file.into(), token: token.into() }
     }
 
-    /// The `frameforge://join?…` link.
+    /// The `lumen://join?…` link.
     pub fn link(&self) -> String {
         if self.server.is_plain() {
-            format!("frameforge://join?host={}&file={}&token={}", self.server.host, self.file, self.token)
+            format!("lumen://join?host={}&file={}&token={}", self.server.host, self.file, self.token)
         } else {
-            format!("frameforge://join?server={}&{}file={}&token={}", self.server.url(), self.server.cert_pair(), self.file, self.token)
+            format!("lumen://join?server={}&{}file={}&token={}", self.server.url(), self.server.cert_pair(), self.file, self.token)
         }
     }
 
-    /// The `frameforge://join?…&team=1` link to this invite's file on its server's team list (no
+    /// The `lumen://join?…&team=1` link to this invite's file on its server's team list (no
     /// token: the server gives the team link to whoever asks).
     pub fn team_link(&self) -> String {
         if self.server.is_plain() {
-            format!("frameforge://join?host={}&file={}&team=1", self.server.host, self.file)
+            format!("lumen://join?host={}&file={}&team=1", self.server.host, self.file)
         } else {
-            format!("frameforge://join?server={}&{}file={}&team=1", self.server.url(), self.server.cert_pair(), self.file)
+            format!("lumen://join?server={}&{}file={}&team=1", self.server.url(), self.server.cert_pair(), self.file)
         }
     }
 
@@ -252,7 +252,7 @@ impl Invite {
             return Err(NOT.into());
         }
         let (scheme, rest) = link.split_once("://").ok_or(NOT)?;
-        let (server, query) = if scheme.eq_ignore_ascii_case("frameforge") {
+        let (server, query) = if scheme.eq_ignore_ascii_case("lumen") {
             let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
             if !path.trim_end_matches('/').eq_ignore_ascii_case("join") {
                 return Err(NOT.into());
@@ -275,7 +275,7 @@ impl Invite {
         };
         let get = |k: &str| query.iter().find(|(key, _)| key == k).map(|(_, v)| v.clone());
         if let Some(code) = get("code") {
-            let code = frameforge_collab::code::normalize(&code).ok().filter(|c| c.len() == frameforge_collab::code::ONLINE_LEN);
+            let code = lumen_collab::code::normalize(&code).ok().filter(|c| c.len() == lumen_collab::code::ONLINE_LEN);
             let code = code.ok_or("the link's join code isn't one")?;
             return Ok((Invite { server, file: String::new(), token: String::new() }, Some(Lookup::Code(code))));
         }

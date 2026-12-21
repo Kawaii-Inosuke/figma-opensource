@@ -5,8 +5,8 @@
 use super::proto_variable_tests::{FLAG, LABEL, SPACE, THEME, alias, at, variables_json};
 use super::tests::pointers;
 use super::*;
-use frameforge_doc::proto::{Action, ConditionalBlock, Expr, ExprOp, Transition, walk};
-use frameforge_doc::{VariableValue, Variables};
+use lumen_doc::proto::{Action, ConditionalBlock, Expr, ExprOp, Transition, walk};
+use lumen_doc::{VariableValue, Variables};
 use serde_json::json;
 
 fn data(ty: &str, value: Value) -> Value {

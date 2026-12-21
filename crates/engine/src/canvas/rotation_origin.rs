@@ -4,8 +4,8 @@
 //! file. The corner rotation handles, the rotation field, `transform.rotate` and the 90° and 180°
 //! rotations turn about it.
 
-use frameforge_doc::{Document, NodeId};
-use frameforge_geom::Point;
+use lumen_doc::{Document, NodeId};
+use lumen_geom::Point;
 
 use crate::cmd::edit::roots;
 use crate::tools::{UNMEASURED_SNAP_PX, selection_box};

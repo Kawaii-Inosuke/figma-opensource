@@ -6,14 +6,14 @@
 use std::sync::Arc;
 
 use egui::{Color32, Context, LayerId, Painter, Rect, pos2, vec2};
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::{Value, json};
 
 use super::overlays::{SelectionGeometry, overlays, selection_geometry};
 use crate::theme::{Tokens, set_canvas_page};
 use crate::{FigApp, NoServices};
-use frameforge_engine::tools::{PointerEvent, PointerKind};
+use lumen_engine::tools::{PointerEvent, PointerKind};
 
 fn id(v: Value) -> NodeId {
     NodeId(v["id"].as_u64().unwrap())

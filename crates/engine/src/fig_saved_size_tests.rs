@@ -3,7 +3,7 @@
 //! around it on the next edit. The saved size holds until the text itself changes.
 
 use base64::Engine as _;
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -26,7 +26,7 @@ fn opened(resize: &str) -> (Session, NodeId, NodeId) {
     // One file per call: tests run in parallel.
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let k = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let path = std::env::temp_dir().join(format!("frameforge-saved-size-{}-{k}.fig", std::process::id()));
+    let path = std::env::temp_dir().join(format!("lumen-saved-size-{}-{k}.fig", std::process::id()));
     std::fs::write(&path, base64::engine::general_purpose::STANDARD.decode(exported["data"].as_str().unwrap()).unwrap()).unwrap();
     let mut opened = Session::new();
     opened.execute("file.open", &json!({"path": path.to_string_lossy()})).unwrap();

@@ -3,8 +3,8 @@
 
 use egui::accesskit::{Node, Role, Toggled};
 use egui::{Pos2, pos2};
-use frameforge_engine::Session;
-use frameforge_engine::tools::ToolId;
+use lumen_engine::Session;
+use lumen_engine::tools::ToolId;
 
 use crate::RightTab;
 use crate::layers_drag_tests::Ui;
@@ -134,7 +134,7 @@ fn the_pencil_chosen_in_design_mode_stays_in_design_mode() {
 /// not, in both themes: its body's fill (the field colour, or the accent on a light pill) doesn't.
 #[test]
 fn a_standing_tool_outline_reads_against_the_pill_chosen_or_not() {
-    let color = |x: egui::Color32| frameforge_color::Color::from_rgba8(x.r(), x.g(), x.b(), 255);
+    let color = |x: egui::Color32| lumen_color::Color::from_rgba8(x.r(), x.g(), x.b(), 255);
     for t in [crate::theme::Tokens::light(), crate::theme::Tokens::dark()] {
         for active in [false, true] {
             let ratio = color(crate::toolbar::stand_edge(&t, active)).contrast(color(t.panel));
@@ -167,7 +167,7 @@ fn pencil_colours(u: &mut Ui) -> Vec<egui::Color32> {
 fn the_pencils_lead_shows_both_automatic_colours_or_the_chosen_one() {
     let mut u = Ui::new(Session::new());
     click(&mut u, "Draw");
-    let black = crate::theme::c32(frameforge_engine::tools::PENCIL_STROKE.0);
+    let black = crate::theme::c32(lumen_engine::tools::PENCIL_STROKE.0);
     for theme in ["light", "dark"] {
         u.app.session.prefs.theme = theme.into();
         u.frame(vec![]);

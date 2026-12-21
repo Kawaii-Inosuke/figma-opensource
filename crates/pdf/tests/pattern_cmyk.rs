@@ -2,9 +2,9 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Document, NodeKind, PrintSettings};
-use frameforge_pdf::{PdfOptions, export_pdf};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Document, NodeKind, PrintSettings};
+use lumen_pdf::{PdfOptions, export_pdf};
 use std::io::Read;
 
 /// Every zlib stream of `pdf`, inflated and joined.

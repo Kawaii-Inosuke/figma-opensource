@@ -6,9 +6,9 @@
 
 use egui::text::{CCursor, CCursorRange, LayoutJob, TextFormat};
 use egui::{Align2, Color32, CornerRadius, Id, Key, Modifiers, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
-use frameforge_doc::{Comment, Message, NodeId, mention_ranges};
-use frameforge_engine::ToolId;
-use frameforge_engine::cmd::comment::{self as cc, Filter, Query, Sort};
+use lumen_doc::{Comment, Message, NodeId, mention_ranges};
+use lumen_engine::ToolId;
+use lumen_engine::cmd::comment::{self as cc, Filter, Query, Sort};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -238,7 +238,7 @@ impl Pin {
             author: c.first.author.clone(),
             resolved: c.resolved,
             unread: c.is_unread(me),
-            mine: frameforge_doc::is_user(&c.first.author, me, legacy_user),
+            mine: lumen_doc::is_user(&c.first.author, me, legacy_user),
             at,
         }
     }
@@ -363,7 +363,7 @@ fn paint_pin(painter: &egui::Painter, r: Rect, p: &Pin, hot: bool) {
     painter.rect_stroke(r, BUBBLE, Stroke::new(1.0, Color32::from_black_alpha(30)), StrokeKind::Inside);
     let fill = if p.resolved { Color32::from_gray(150) } else { author_color(&p.author) };
     painter.circle_filled(r.center(), 11.0, fill);
-    painter.text(r.center(), Align2::CENTER_CENTER, frameforge_engine::live::initials(&p.author), semibold(9.0), Color32::WHITE);
+    painter.text(r.center(), Align2::CENTER_CENTER, lumen_engine::live::initials(&p.author), semibold(9.0), Color32::WHITE);
     if p.unread {
         let c = r.right_top() + vec2(-2.0, 2.0);
         painter.circle_filled(c, 4.5, Color32::WHITE);

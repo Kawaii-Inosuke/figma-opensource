@@ -13,9 +13,9 @@ fn a_file_put_on_a_server_keeps_its_published_library_when_saved() {
     s.execute("style.create", &json!({"type": "paint", "name": "Brand", "value": "#ff0000"})).unwrap();
     s.execute("library.publish", &json!({})).unwrap();
     let library = s.doc().unwrap().published.clone().expect("the file's library");
-    let dir = std::env::temp_dir().join(format!("frameforge-live-library-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-live-library-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("system.frameforge");
+    let path = dir.join("system.lumen");
     s.execute("file.saveAs", &json!({"path": path})).unwrap();
 
     s.execute("collab.publish", &json!({"server": "ws://127.0.0.1:47900/?key=k"})).unwrap();
@@ -46,7 +46,7 @@ fn a_file_put_on_a_server_keeps_its_published_library_when_saved() {
     assert_eq!(kept(&s), Some(library.manifest.id.clone()), "and undo");
 
     s.execute("file.save", &json!({})).unwrap();
-    let saved = frameforge_format::read_library(std::fs::File::open(&path).unwrap()).unwrap();
+    let saved = lumen_format::read_library(std::fs::File::open(&path).unwrap()).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(saved.map(|l| l.manifest.id.clone()), Some(library.manifest.id.clone()), "the saved file still holds its library");
 }

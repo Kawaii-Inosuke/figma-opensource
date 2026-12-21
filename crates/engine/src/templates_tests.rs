@@ -2,8 +2,8 @@
 //! and exports; `template.list` and `file.newFromTemplate` open them (and survive junk); and
 //! building stays fast.
 
-use frameforge_color::Color;
-use frameforge_doc::{Document, NodeKind};
+use lumen_color::Color;
+use lumen_doc::{Document, NodeKind};
 use serde_json::{Value, json};
 
 use crate::templates::{Kind, TEMPLATES, find};
@@ -13,12 +13,12 @@ fn built(id: &str) -> Document {
     // Other tests index the system fonts while these run; text measured before and after would
     // differ, so they are indexed first (a machine without fonts measures with the built-in ones).
     static FONTS: std::sync::Once = std::sync::Once::new();
-    FONTS.call_once(frameforge_text::scan_system_fonts);
+    FONTS.call_once(lumen_text::scan_system_fonts);
     find(id).unwrap().build(Color::DEFAULT_PAGE).unwrap_or_else(|e| panic!("{id}: {e}"))
 }
 
 fn json_of(doc: &Document) -> String {
-    frameforge_format::to_json(doc).unwrap().to_string()
+    lumen_format::to_json(doc).unwrap().to_string()
 }
 
 fn count(doc: &Document, f: impl Fn(&NodeKind) -> bool) -> usize {
@@ -77,7 +77,7 @@ fn templates_use_the_features_they_show() {
     assert!(ds.ids().filter(|id| ds.node(*id).is_some_and(|n| !n.bound.is_empty())).count() > 50, "layers bound to variables");
     assert_eq!(ds.ids().filter(|id| ds.node(*id).is_some_and(|n| !n.var_modes.is_empty())).count(), 4, "frames in Light and in Dark");
     let grid = built("dashboard");
-    assert!(grid.ids().any(|id| grid.node(id).is_some_and(|n| n.layout.as_ref().is_some_and(|l| l.mode == frameforge_doc::LayoutMode::Grid))));
+    assert!(grid.ids().any(|id| grid.node(id).is_some_and(|n| n.layout.as_ref().is_some_and(|l| l.mode == lumen_doc::LayoutMode::Grid))));
     assert!(count(&grid, |k| matches!(k, NodeKind::Vector { .. })) >= 8, "charts drawn from vectors");
     let icons = built("icon-set");
     assert_eq!(components(&icons), 54);
@@ -86,7 +86,7 @@ fn templates_use_the_features_they_show() {
     for id in icons.ids().filter(|id| icons.node(*id).is_some_and(|n| matches!(n.kind, NodeKind::Component { .. }))) {
         let icon = icons.node(id).unwrap();
         let glyph = icons.node(icon.children[0]).unwrap();
-        let at = frameforge_geom::translation(glyph.transform);
+        let at = lumen_geom::translation(glyph.transform);
         let live = 2.0 - 1e-6..=22.0 + 1e-6;
         assert!(
             live.contains(&at.x) && live.contains(&at.y) && live.contains(&(at.x + glyph.width)) && live.contains(&(at.y + glyph.height)),
@@ -104,8 +104,8 @@ fn templates_use_the_features_they_show() {
 fn templates_save_and_reopen_losslessly() {
     for t in TEMPLATES {
         let doc = built(t.id);
-        let bytes = frameforge_format::save_bytes(&doc, None).unwrap();
-        let (back, notes) = frameforge_format::load_bytes(&bytes).unwrap();
+        let bytes = lumen_format::save_bytes(&doc, None).unwrap();
+        let (back, notes) = lumen_format::load_bytes(&bytes).unwrap();
         assert_eq!(notes, Vec::<String>::new(), "{}: nothing to repair", t.id);
         assert_eq!(json_of(&back), json_of(&doc), "{}", t.id);
     }

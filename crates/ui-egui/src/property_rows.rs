@@ -16,7 +16,7 @@
 //! goes by what the system clipboard holds, as it does for copied layers.
 
 use egui::{Color32, Context, Rect, Response};
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::json;
 
 use crate::{FigApp, RightTab};
@@ -52,9 +52,9 @@ impl PropertyKind {
     /// stands for copied layers, so a paste never makes a text layer of it.
     fn marker(self) -> &'static str {
         match self {
-            PropertyKind::Fill => "frameforge://clipboard/fill",
-            PropertyKind::Stroke => "frameforge://clipboard/stroke",
-            PropertyKind::Effect => "frameforge://clipboard/effect",
+            PropertyKind::Fill => "lumen://clipboard/fill",
+            PropertyKind::Stroke => "lumen://clipboard/stroke",
+            PropertyKind::Effect => "lumen://clipboard/effect",
         }
     }
 
@@ -169,8 +169,8 @@ pub(crate) fn fill(app: &FigApp, kind: PropertyKind, index: usize, selected: Col
 pub(crate) fn follow(app: &mut FigApp, kind: PropertyKind, from: usize, to: Option<usize>) {
     let Some(h) = app.ui.property_row.as_mut().filter(|h| h.kind == kind) else { return };
     let moved = match to {
-        Some(to) => Some(frameforge_engine::cmd::lists::moved_index(h.index, from, to)),
-        None => frameforge_engine::cmd::lists::removed_index(h.index, from),
+        Some(to) => Some(lumen_engine::cmd::lists::moved_index(h.index, from, to)),
+        None => lumen_engine::cmd::lists::removed_index(h.index, from),
     };
     match moved {
         Some(i) => h.index = i,
@@ -203,7 +203,7 @@ pub(crate) fn copy(app: &mut FigApp, kind: PropertyKind, index: usize, ids: &[No
         let text = match kind {
             PropertyKind::Effect => None,
             PropertyKind::Fill | PropertyKind::Stroke => {
-                serde_json::from_value::<frameforge_color::Paint>(copied).ok().and_then(|p| p.solid_color()).map(frameforge_color::Color::to_css_hex)
+                serde_json::from_value::<lumen_color::Paint>(copied).ok().and_then(|p| p.solid_color()).map(lumen_color::Color::to_css_hex)
             }
         }
         .unwrap_or_else(|| kind.marker().to_string());

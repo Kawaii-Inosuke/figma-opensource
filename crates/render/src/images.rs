@@ -12,16 +12,16 @@
 //! everywhere (canvas, exports). The presenter plays them: [`frame_at`] decodes every frame on
 //! first use (capped by [`MAX_FRAMES`] and [`MAX_ANIMATION_BYTES`]) and picks the one due.
 //!
-//! Videos are kept the same way (see [`frameforge_format::video`]): their first frame is the image
+//! Videos are kept the same way (see [`lumen_format::video`]): their first frame is the image
 //! everywhere, and the presenter plays them, decoding one frame at a time ([`frame_at`]).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use craft_image_codecs::{ChannelLayout, SampleType};
-use frameforge_color::{ColorProfile, ImageFilters, ImagePaint, PaintKind};
-use frameforge_doc::{Document, ImageData, NodeId};
-use frameforge_format::video::{Clip, Player};
+use lumen_color::{ColorProfile, ImageFilters, ImagePaint, PaintKind};
+use lumen_doc::{Document, ImageData, NodeId};
+use lumen_format::video::{Clip, Player};
 use tiny_skia::Pixmap;
 
 use crate::image_stats::{self, Step};
@@ -190,15 +190,15 @@ fn decode_in(bytes: &[u8], target: ColorProfile) -> Option<(Pixmap, bool)> {
 /// from their header, before any pixels are decoded), scaled down to at most `max_side` wide and
 /// tall.
 pub(crate) fn decode_within(bytes: &[u8], target: ColorProfile, max_side: u32, max_bytes: u64) -> Option<(Pixmap, bool)> {
-    if frameforge_format::jpeg::finer_than_first(bytes) {
+    if lumen_format::jpeg::finer_than_first(bytes) {
         return None;
     }
-    if let Some(p) = frameforge_format::video::poster(bytes) {
+    if let Some(p) = lumen_format::video::poster(bytes) {
         return Some((shrink(premultiplied_rgba(p.width, p.height, &p.rgba)?, max_side)?, true));
     }
     let opts = craft_image_codecs::DecodeOptions {
         limits: craft_image_codecs::Limits::new(u32::MAX, u32::MAX, u64::MAX, max_bytes),
-        keep_orientation: frameforge_format::keeps_stored_orientation(bytes),
+        keep_orientation: lumen_format::keeps_stored_orientation(bytes),
     };
     let img = craft_image_codecs::decode_with(bytes, &opts).ok()?;
     let source = crate::image_profile::Source::from_decoded(bytes, img.icc.as_deref());
@@ -449,9 +449,9 @@ pub fn is_video(hash: &str, data: Option<&ImageData>) -> bool {
     }
     let mut head = Head(Vec::with_capacity(HEAD_BYTES));
     let read = data.stream_to(&mut head);
-    let v = if frameforge_format::video::looks_like_movie(&head.0) {
+    let v = if lumen_format::video::looks_like_movie(&head.0) {
         let Some(bytes) = data.bytes() else { return false };
-        frameforge_format::video::size(&bytes).is_some()
+        lumen_format::video::size(&bytes).is_some()
     } else if head.0.len() == HEAD_BYTES || matches!(read, Ok(true)) {
         false
     } else {
@@ -853,7 +853,7 @@ fn exposure_curve(x: f64, gain: f64) -> f64 {
 /// [`exposure_curve`] at a gain of 2^(2e); brightened colours fade towards white.
 fn exposed(rgb: [f32; 3], e: f32) -> [f32; 3] {
     let gain = 2f64.powf(f64::from(e.clamp(-1.0, 1.0)) * 2.0);
-    frameforge_color::srgb_from_oklab_cones(frameforge_color::oklab_cones(rgb).map(|c| exposure_curve(c, gain)))
+    lumen_color::srgb_from_oklab_cones(lumen_color::oklab_cones(rgb).map(|c| exposure_curve(c, gain)))
 }
 
 /// Image adjustments (exposure, and approximations of contrast, saturation, temperature, tint,

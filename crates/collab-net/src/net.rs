@@ -37,7 +37,7 @@ thread_local! {
 }
 
 /// The bytes a connection was handed and has written since it last had none waiting, reported to
-/// its session's inbox as upload progress ([`frameforge_engine::live::Event::Upload`]). It lives on
+/// its session's inbox as upload progress ([`lumen_engine::live::Event::Upload`]). It lives on
 /// the thread that writes.
 pub(crate) struct Sending {
     inbox: Inbox,

@@ -2,8 +2,8 @@
 //! shared edge falls inside a device pixel (#544). Edges, and parts of edges, that touch nothing
 //! keep their exact coverage.
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Document, NodeKind};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Document, NodeKind};
 
 use super::*;
 

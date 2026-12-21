@@ -4,7 +4,7 @@
 use serde_json::json;
 
 use super::*;
-use frameforge_doc::color::{PatternAlign, PatternTile};
+use lumen_doc::color::{PatternAlign, PatternTile};
 
 fn file(children: Value) -> Value {
     json!({"name": "Fixture", "schemaVersion": 0, "document": {"id": "0:0", "name": "Document", "type": "DOCUMENT",
@@ -19,7 +19,7 @@ fn node<'a>(doc: &'a Document, name: &str) -> &'a Node {
     doc.nodes().find(|n| n.name == name).unwrap_or_else(|| panic!("no layer {name}"))
 }
 
-fn pattern(n: &Node) -> &frameforge_doc::color::PatternPaint {
+fn pattern(n: &Node) -> &lumen_doc::color::PatternPaint {
     match n.fills.first().map(|p| &p.kind) {
         Some(PaintKind::Pattern(p)) => p,
         other => panic!("{} has no pattern fill: {other:?}", n.name),
@@ -43,7 +43,7 @@ fn a_pattern_fill_tiles_its_source_layer_with_its_settings() {
     assert_eq!((p.scale, p.spacing), (0.5, (4.0, 2.0)));
     assert!(matches!(&cta.strokes[0].kind, PaintKind::Pattern(s) if s.source == p.source), "a pattern stroke too");
     let paint = &cta.fills[0];
-    assert!((paint.opacity - 0.07).abs() < 1e-6 && paint.blend == frameforge_doc::color::BlendMode::Lighten);
+    assert!((paint.opacity - 0.07).abs() < 1e-6 && paint.blend == lumen_doc::color::BlendMode::Lighten);
 }
 
 #[test]
@@ -69,6 +69,6 @@ fn out_of_range_settings_are_clamped() {
     let v = file(json!([layer("1:1", "Filled", json!([fill])), layer("1:9", "Tile", json!([]))]));
     let (doc, _) = import(&v, &no_images).unwrap();
     let p = pattern(node(&doc, "Filled"));
-    assert_eq!(p.scale, frameforge_doc::color::PatternPaint::SCALE_RANGE.1);
-    assert_eq!(p.spacing, (0.0, frameforge_doc::color::PatternPaint::MAX_SPACING));
+    assert_eq!(p.scale, lumen_doc::color::PatternPaint::SCALE_RANGE.1);
+    assert_eq!(p.spacing, (0.0, lumen_doc::color::PatternPaint::MAX_SPACING));
 }

@@ -4,8 +4,8 @@
 
 use egui::accesskit::Role;
 use egui::{Pos2, pos2};
-use frameforge_doc::{NodeId, NodeKind, Region, Segment, VectorNetwork, Vertex};
-use frameforge_engine::Session;
+use lumen_doc::{NodeId, NodeKind, Region, Segment, VectorNetwork, Vertex};
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -35,9 +35,9 @@ pub(crate) fn two_region_vector(s: &mut Session) -> NodeId {
         n.regions =
             vec![Region { loops: vec![vec![0, 1, 2, 3]], ..Default::default() }, Region { loops: vec![vec![4, 5, 6, 7]], ..Default::default() }];
         node.kind = NodeKind::Vector { network: n.into() };
-        node.transform = frameforge_geom::Affine::IDENTITY;
-        node.fills = vec![frameforge_color::Paint::solid(frameforge_color::Color::DEFAULT_SHAPE)];
-        frameforge_engine::vectoredit::refit(doc, id).unwrap();
+        node.transform = lumen_geom::Affine::IDENTITY;
+        node.fills = vec![lumen_color::Paint::solid(lumen_color::Color::DEFAULT_SHAPE)];
+        lumen_engine::vectoredit::refit(doc, id).unwrap();
     }
     id
 }
@@ -92,7 +92,7 @@ fn fill_section(c: &[(Role, String, String, Pos2)]) -> (Vec<String>, bool, bool)
 #[test]
 fn a_selected_regions_rows_leave_out_the_layers_style_and_variable() {
     let mut u = ui();
-    let red = frameforge_color::Color::from_hex("#FF0000").unwrap().to_hex();
+    let red = lumen_color::Color::from_hex("#FF0000").unwrap().to_hex();
     let (rows, detach, styles) = fill_section(&controls(&mut u));
     assert_eq!(rows, [red], "the region's own red, as a hex field");
     assert!(!detach, "the layer's variable binding is not the region's");

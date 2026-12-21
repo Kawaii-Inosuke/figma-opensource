@@ -2,21 +2,21 @@
 //! icon that can't be drawn is remembered as missing instead of read again every frame. The Actions
 //! palette and the Plugins window paint each plugin's SVG or PNG icon, and its colour behind a letter.
 
-use frameforge_engine::Session;
-use frameforge_engine::plugins::InstalledPlugin;
+use lumen_engine::Session;
+use lumen_engine::plugins::InstalledPlugin;
 use serde_json::json;
 
 const SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24"><rect width="48" height="24" fill="#02DA96"/></svg>"##;
 
 /// A session with plugin `id` installed from a folder whose `assets/icon.svg` holds `svg`.
 fn session(id: &str, svg: &str) -> (std::path::PathBuf, Session) {
-    let dir = std::env::temp_dir().join(format!("frameforge-plugin-tile-{id}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-plugin-tile-{id}-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("assets")).unwrap();
     std::fs::write(dir.join("assets").join("icon.svg"), svg).unwrap();
     let mut s = Session::new();
     let plugin: InstalledPlugin = serde_json::from_value(json!({
         "manifest": {"id": id, "name": "Tile", "main": "plugin.wasm", "icon": "icon.svg"},
-        "path": dir.join("frameforge-plugin.json").to_string_lossy(),
+        "path": dir.join("lumen-plugin.json").to_string_lossy(),
     }))
     .unwrap();
     s.prefs.plugins.push(plugin);
@@ -52,7 +52,7 @@ fn an_svg_icon_fits_the_tile_and_a_broken_one_is_kept_as_missing() {
 #[test]
 fn the_letter_reads_on_every_tile_colour() {
     let contrast = |a: egui::Color32, b: egui::Color32| {
-        let c = |x: egui::Color32| frameforge_color::Color::from_rgba8(x.r(), x.g(), x.b(), 255);
+        let c = |x: egui::Color32| lumen_color::Color::from_rgba8(x.r(), x.g(), x.b(), 255);
         c(a).contrast(c(b))
     };
     // Greys across the black/white boundary, and a green whose ink a cruder brightness gets wrong.
@@ -79,7 +79,7 @@ fn fills(shapes: &[egui::epaint::ClippedShape]) -> Vec<(egui::Color32, egui::Tex
 
 #[test]
 fn the_palette_and_the_plugins_window_draw_each_plugins_tile() {
-    let dir = std::env::temp_dir().join(format!("frameforge-plugin-tiles-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-plugin-tiles-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("assets")).unwrap();
     std::fs::write(dir.join("assets").join("icon.svg"), SVG).unwrap();
     let mut png = std::io::Cursor::new(Vec::new());
@@ -93,8 +93,8 @@ fn the_palette_and_the_plugins_window_draw_each_plugins_tile() {
         json!({"id": "org.test.violet", "name": "Violet", "main": "p.wasm", "color": "#7A3FD0"}),
         json!({"id": "org.test.plain", "name": "Plain", "main": "p.wasm"}),
     ] {
-        let manifest = frameforge_engine::plugins::Manifest::from_value(&manifest).unwrap();
-        s.prefs.plugins.push(InstalledPlugin { manifest, path: Some(dir.join("frameforge-plugin.json").to_string_lossy().into()), source: None });
+        let manifest = lumen_engine::plugins::Manifest::from_value(&manifest).unwrap();
+        s.prefs.plugins.push(InstalledPlugin { manifest, path: Some(dir.join("lumen-plugin.json").to_string_lossy().into()), source: None });
     }
     let mut u = crate::layers_drag_tests::Ui::new(s);
     // One surface at a time: the palette and the Plugins window overlap.

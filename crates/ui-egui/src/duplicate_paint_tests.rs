@@ -1,8 +1,8 @@
 //! A duplicate's fill is its own: recolouring it, with the picker that was open on the original,
 //! leaves the original as it was (#586).
 
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::colorpicker::PickerTarget;

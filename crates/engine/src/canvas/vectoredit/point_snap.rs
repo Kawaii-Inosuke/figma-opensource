@@ -7,9 +7,9 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use frameforge_doc::{Document, NodeId, NodeKind};
-use frameforge_geom::kurbo::ParamCurve;
-use frameforge_geom::{Point, Vec2};
+use lumen_doc::{Document, NodeId, NodeKind};
+use lumen_geom::kurbo::ParamCurve;
+use lumen_geom::{Point, Vec2};
 
 use crate::snap::{Guide, Targets};
 use crate::tools::{PointerEvent, SNAP_PX};
@@ -40,7 +40,7 @@ pub fn targets_moving(
     others: &[(NodeId, Vec<usize>)],
 ) -> Targets {
     // Points are snapped on the page.
-    let mut t = Targets::gather_in(doc, page, edited.as_slice(), frameforge_geom::Affine::IDENTITY);
+    let mut t = Targets::gather_in(doc, page, edited.as_slice(), lumen_geom::Affine::IDENTITY);
     let mut budget = MAX_POINTS;
     for p in extra.iter().take(budget) {
         t.add_point(*p);

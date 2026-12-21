@@ -1,6 +1,6 @@
 //! A control request naming its `document` acts on that file, and the tab in front stays in front.
 
-use frameforge_engine::Session;
+use lumen_engine::Session;
 use serde_json::{Value, json};
 
 use crate::{FigApp, NoServices};
@@ -36,8 +36,8 @@ fn a_call_naming_the_back_file_edits_it_and_leaves_the_front_one_alone() {
     assert_eq!(listed[0]["id"], json!(back));
     assert!(handle(&mut app, "ui.render", json!({"document": back})).is_ok());
     // An open file's path names it too.
-    app.session.docs[0].path = Some("/work/back.frameforge".into());
-    let doc = handle(&mut app, "document.inspect", json!({"depth": 0, "document": "/work/back.frameforge"})).unwrap();
+    app.session.docs[0].path = Some("/work/back.lumen".into());
+    let doc = handle(&mut app, "document.inspect", json!({"depth": 0, "document": "/work/back.lumen"})).unwrap();
     assert_eq!(doc["id"], json!(back));
     assert_eq!(app.session.active, 1);
 }
@@ -200,9 +200,9 @@ fn a_failed_direct_group_rolls_back_ui_requests_and_document_selection() {
     let frame = handle(&mut app, "engine.execute", json!({"command": "frame.create", "params": {}})).unwrap()["id"].clone();
     let revision = app.session.document_selection_revision();
     app.session.request_ui("panel.assets", json!({}));
-    let result: Result<(), frameforge_engine::EngineError> = app.session.grouped("failed presentation", |session| {
+    let result: Result<(), lumen_engine::EngineError> = app.session.grouped("failed presentation", |session| {
         session.execute("proto.present", &json!({"start": frame}))?;
-        Err(frameforge_engine::EngineError::Other("abort".into()))
+        Err(lumen_engine::EngineError::Other("abort".into()))
     });
     assert!(result.is_err());
     assert_eq!(app.session.document_selection_revision(), revision);

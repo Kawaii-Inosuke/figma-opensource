@@ -3,7 +3,7 @@
 //! Each mark's pixels are computed from its page position alone, so bands and partial renders line
 //! up. Nothing is allocated per mark.
 
-use frameforge_color::Color;
+use lumen_color::Color;
 use tiny_skia::Pixmap;
 
 use crate::View;

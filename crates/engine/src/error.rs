@@ -30,10 +30,10 @@ pub enum EngineError {
     Internal { cmd: String, msg: String },
 }
 
-impl From<frameforge_doc::DocError> for EngineError {
-    fn from(e: frameforge_doc::DocError) -> Self {
+impl From<lumen_doc::DocError> for EngineError {
+    fn from(e: lumen_doc::DocError) -> Self {
         match e {
-            frameforge_doc::DocError::NoNode(id) => EngineError::NoNode(id),
+            lumen_doc::DocError::NoNode(id) => EngineError::NoNode(id),
             other => EngineError::Other(other.to_string()),
         }
     }

@@ -2,8 +2,8 @@
 //! drag): the handle's arrow shows, Alt shows the outlined one, and a drag moves the handle.
 
 use egui::{Event, Modifiers, PointerButton};
-use frameforge_engine::Session;
-use frameforge_engine::tools::Cursor;
+use lumen_engine::Session;
+use lumen_engine::tools::Cursor;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -12,14 +12,14 @@ use crate::layers_drag_tests::Ui;
 fn a_handle_under_the_pointer_shows_its_arrow_and_drags() {
     let mut s = Session::new();
     let id = s.execute("vector.create", &json!({"points": [[100, 100], [150, 150], [200, 100]], "closed": false})).unwrap()["id"].as_u64().unwrap();
-    let id = frameforge_doc::NodeId(id);
+    let id = lumen_doc::NodeId(id);
     s.execute("vector.edit.begin", &json!({"id": id})).unwrap();
     s.execute("vector.edit.tool", &json!({"tool": "bend"})).unwrap();
     let mut u = Ui::new(s);
     u.frame(vec![]);
     let doc = u.app.session.doc().unwrap().clone();
     let w = doc.world_transform(id);
-    let frameforge_doc::NodeKind::Vector { network } = &doc.node(id).unwrap().kind else { panic!("vector") };
+    let lumen_doc::NodeKind::Vector { network } = &doc.node(id).unwrap().kind else { panic!("vector") };
     let mid = w * network.vertices[1].point();
     // Bend the middle point with a click there, then take the Move tool and select it.
     let p = u.app.to_screen(mid.x, mid.y);
@@ -30,10 +30,10 @@ fn a_handle_under_the_pointer_shows_its_arrow_and_drags() {
     u.app.session.execute("vector.edit.select", &json!({"vertices": [1]})).unwrap();
     u.frame(vec![]);
     let doc = u.app.session.doc().unwrap().clone();
-    let frameforge_doc::NodeKind::Vector { network } = &doc.node(id).unwrap().kind else { panic!("vector") };
+    let lumen_doc::NodeKind::Vector { network } = &doc.node(id).unwrap().kind else { panic!("vector") };
     let (sg, st) = network.incident(1)[0];
     let h = network.handle(sg, st).unwrap();
-    let end = w * frameforge_geom::Point::new(network.vertices[1].x + h.0, network.vertices[1].y + h.1);
+    let end = w * lumen_geom::Point::new(network.vertices[1].x + h.0, network.vertices[1].y + h.1);
     let at = u.app.to_screen(end.x, end.y);
     u.frame(vec![Event::PointerMoved(at)]);
     u.frame(vec![]);
@@ -47,6 +47,6 @@ fn a_handle_under_the_pointer_shows_its_arrow_and_drags() {
     u.frame(vec![Event::PointerButton { pos: to, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE }]);
     u.frame(vec![]);
     let doc = u.app.session.doc().unwrap().clone();
-    let frameforge_doc::NodeKind::Vector { network } = &doc.node(id).unwrap().kind else { panic!("vector") };
+    let lumen_doc::NodeKind::Vector { network } = &doc.node(id).unwrap().kind else { panic!("vector") };
     assert_ne!(network.handle(sg, st).unwrap(), h, "the drag moved the handle");
 }

@@ -81,7 +81,7 @@ pub struct Prefs {
     /// The desktop app starts on the Home screen instead of reopening the files open when it last
     /// quit.
     pub start_on_home: bool,
-    /// `frameforge://` invite links open this app (`collab.registerLinks`); `None`: on for installed
+    /// `lumen://` invite links open this app (`collab.registerLinks`); `None`: on for installed
     /// builds, off for development builds.
     pub invite_links: Option<bool>,
     /// Installed plugins (Plugins menu), in menu order.
@@ -173,13 +173,13 @@ pub struct Prefs {
     pub shortcuts: BTreeMap<String, Vec<String>>,
     /// What agents in the open window may do (`pref.agents`, the Agents page of Preferences): Allow
     /// Agent Control, the port they connect on, the folders they open from and save to, and what
-    /// `frameforge-cli mcp` does while Frameforge is closed. `frameforge-cli` reads the same key from the
+    /// `lumen-cli mcp` does while Lumen is closed. `lumen-cli` reads the same key from the
     /// saved preferences.
     #[serde(skip_serializing_if = "is_default_agents", deserialize_with = "read_agents")]
     pub agents: AgentSettings,
     /// The collaboration servers agents in the open window may reach (`pref.agents`
     /// `allowedServers`, the AI agents page of Preferences), as `--automation-allow-server` gives
-    /// them to `frameforge-cli mcp`: `ws://` or `wss://` addresses, never with a key. Empty: agents
+    /// them to `lumen-cli mcp`: `ws://` or `wss://` addresses, never with a key. Empty: agents
     /// reach no server.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub agent_servers: Vec<String>,
@@ -314,25 +314,25 @@ pub struct DefaultProps {
 #[derive(Clone, Debug, Default)]
 pub struct Clipboard {
     /// Copied subtrees: (root, nodes) in z-order.
-    pub nodes: Vec<(NodeId, Vec<frameforge_doc::Node>)>,
-    pub images: std::collections::BTreeMap<String, frameforge_doc::ImageData>,
+    pub nodes: Vec<(NodeId, Vec<lumen_doc::Node>)>,
+    pub images: std::collections::BTreeMap<String, lumen_doc::ImageData>,
     /// Copied properties (Copy properties / Paste properties).
     pub props: Option<Value>,
     /// The file the copied properties came from: their style and variable ids name its styles and
     /// variables, and in another file the same ids can name unrelated ones.
     pub props_source_doc: u64,
     /// A copied fill or stroke row (`fill.copy`, `stroke.copy`): whether it's a fill, and the paint.
-    pub paint: Option<(bool, frameforge_color::Paint)>,
+    pub paint: Option<(bool, lumen_color::Paint)>,
     /// The stroke settings (`weight`, alignment, sides…) copied with a stroke's paint.
-    pub stroke: Option<frameforge_doc::StrokeProps>,
+    pub stroke: Option<lumen_doc::StrokeProps>,
     /// The image data the copied paint names, carried so a paste into another file has it.
-    pub paint_images: std::collections::BTreeMap<String, frameforge_doc::ImageData>,
+    pub paint_images: std::collections::BTreeMap<String, lumen_doc::ImageData>,
     /// The file the copied paint came from: a pattern's node id only means anything there.
     pub paint_source_doc: u64,
     /// A copied effect row (`effect.copy`).
-    pub effect: Option<frameforge_doc::Effect>,
+    pub effect: Option<lumen_doc::Effect>,
     /// The page-space bounds of the copied selection.
-    pub bounds: Option<frameforge_geom::Rect>,
+    pub bounds: Option<lumen_geom::Rect>,
     pub source_doc: u64,
     /// Copied component/set roots, excluding cuts and originals discarded by undo (ids are reused).
     pub copied_components: std::collections::BTreeSet<NodeId>,

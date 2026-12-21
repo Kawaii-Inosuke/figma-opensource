@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use frameforge_color::{ImageScaleMode, Paint};
-use frameforge_doc::{Document, ImageData, NodeId, NodeKind};
+use lumen_color::{ImageScaleMode, Paint};
+use lumen_doc::{Document, ImageData, NodeId, NodeKind};
 use tiny_skia::Pixmap;
 
 use crate::images::{self, MAX_CACHED_BYTES};

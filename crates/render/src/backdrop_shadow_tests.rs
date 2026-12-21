@@ -3,8 +3,8 @@
 //! shape, and the blur reads what lies under the layer with its own shadow there, so a shadow
 //! that shows behind transparent areas is seen, blurred, through the layer.
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Blur, Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Blur, Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
 
 use super::*;
 

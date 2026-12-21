@@ -7,7 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_doc::{Document, FIGMA_MAIN_KEY, FIGMA_MAIN_PROPS, NodeId, NodeKind, PropDef, PublishedLibrary};
+use lumen_doc::{Document, FIGMA_MAIN_KEY, FIGMA_MAIN_PROPS, NodeId, NodeKind, PropDef, PublishedLibrary};
 use serde_json::Value;
 
 use crate::Result;
@@ -47,7 +47,7 @@ fn keyed_components(lib: &PublishedLibrary) -> BTreeMap<&str, NodeId> {
 
 /// The layers under `root` that are its own: not those inside a nested instance or a frame waiting
 /// for one, which bind their own component's properties.
-fn own_layers(doc: &Document, root: NodeId) -> Vec<&frameforge_doc::Node> {
+fn own_layers(doc: &Document, root: NodeId) -> Vec<&lumen_doc::Node> {
     let mut own = Vec::new();
     let mut stack: Vec<NodeId> = doc.node(root).map(|n| n.children.clone()).unwrap_or_default();
     while let Some(n) = stack.pop().and_then(|i| doc.node(i)) {
@@ -71,11 +71,11 @@ fn props_for(doc: &Document, frame: NodeId, main: NodeId) -> BTreeMap<String, Va
         Some(Value::Object(kept)) => kept,
         _ => serde_json::Map::new(),
     };
-    let short = frameforge_format::rest::short_prop_name;
+    let short = lumen_format::rest::short_prop_name;
     let main_own: BTreeSet<NodeId> = own_layers(doc, main).iter().map(|n| n.id).collect();
     let mains: Vec<(NodeId, String)> = path_map(doc, main, false).into_iter().filter(|(m, _)| main_own.contains(m)).collect();
     let frame_at: BTreeMap<String, NodeId> = path_map(doc, frame, false).into_iter().map(|(id, p)| (p, id)).collect();
-    let value = |field: &str, layer: &frameforge_doc::Node| match (field, &layer.kind) {
+    let value = |field: &str, layer: &lumen_doc::Node| match (field, &layer.kind) {
         ("characters", NodeKind::Text(t)) => Some(Value::String(t.characters.clone())),
         ("visible", _) => Some(Value::Bool(layer.visible)),
         _ => None,

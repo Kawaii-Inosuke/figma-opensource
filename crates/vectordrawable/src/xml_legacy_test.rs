@@ -1,4 +1,4 @@
-// Test-only parity oracle: Frameforge XML writer before shared cutover.
+// Test-only parity oracle: Lumen XML writer before shared cutover.
 // Original writer by Filip Strajnar (8b5441eb), with subsequent contributor fixes.
 //! The pretty-printed XML: elements two spaces deeper per level, one attribute per line four
 //! spaces past its element (as Android Studio formats drawables). Numbers are compact (at most
@@ -6,7 +6,7 @@
 
 use std::fmt::Write as _;
 
-use frameforge_color::Color;
+use lumen_color::Color;
 
 use crate::model::{Fill, GradKind, GroupItem, Item, ItemKind, NativeStroke, PathItem};
 
@@ -189,7 +189,7 @@ fn path(o: &mut Out, depth: usize, p: &PathItem) {
 #[cfg(test)]
 mod shared_wire_tests {
     use super::*;
-    use frameforge_geom::BezPath;
+    use lumen_geom::BezPath;
 
     #[test]
     fn shared_attributes_preserve_exact_xml() {

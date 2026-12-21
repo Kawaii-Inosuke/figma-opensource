@@ -1,65 +1,65 @@
 //! Decoded `.fig` message → REST API file JSON, which [`crate::rest`] then imports. The mapping
-//! is `craft_fig::rest`; Frameforge gives it its own connector routing and text measure, so an
+//! is `craft_fig::rest`; Lumen gives it its own connector routing and text measure, so an
 //! imported connector runs as one drawn here, and takes the networks it hands over.
 
 use craft_fig::rest::{self, Geometry, RouteEnd, Routing, SavedRuns, Side};
-use frameforge_doc::geom::{Affine, Point, measure};
-use frameforge_doc::{BoardShape, ConnectorPath, VectorNetwork};
+use lumen_doc::geom::{Affine, Point, measure};
+use lumen_doc::{BoardShape, ConnectorPath, VectorNetwork};
 use serde_json::Value;
 
 use super::kiwi::Kv;
 
 mod board_items;
 
-/// Frameforge's board routing and text measure, for the mapping.
+/// Lumen's board routing and text measure, for the mapping.
 struct FigGeometry;
 
-fn end(e: RouteEnd) -> frameforge_doc::RouteEnd {
+fn end(e: RouteEnd) -> lumen_doc::RouteEnd {
     match e {
-        RouteEnd::Point(p) => frameforge_doc::RouteEnd::Point(p),
-        RouteEnd::Box(b, s) => frameforge_doc::RouteEnd::Box(b, side(s)),
+        RouteEnd::Point(p) => lumen_doc::RouteEnd::Point(p),
+        RouteEnd::Box(b, s) => lumen_doc::RouteEnd::Box(b, side(s)),
     }
 }
 
-fn side(s: Side) -> frameforge_doc::Side {
+fn side(s: Side) -> lumen_doc::Side {
     match s {
-        Side::Auto => frameforge_doc::Side::Auto,
-        Side::Top => frameforge_doc::Side::Top,
-        Side::Right => frameforge_doc::Side::Right,
-        Side::Bottom => frameforge_doc::Side::Bottom,
-        Side::Left => frameforge_doc::Side::Left,
+        Side::Auto => lumen_doc::Side::Auto,
+        Side::Top => lumen_doc::Side::Top,
+        Side::Right => lumen_doc::Side::Right,
+        Side::Bottom => lumen_doc::Side::Bottom,
+        Side::Left => lumen_doc::Side::Left,
     }
 }
 
-fn side_back(s: frameforge_doc::Side) -> Side {
+fn side_back(s: lumen_doc::Side) -> Side {
     match s {
-        frameforge_doc::Side::Auto => Side::Auto,
-        frameforge_doc::Side::Top => Side::Top,
-        frameforge_doc::Side::Right => Side::Right,
-        frameforge_doc::Side::Bottom => Side::Bottom,
-        frameforge_doc::Side::Left => Side::Left,
+        lumen_doc::Side::Auto => Side::Auto,
+        lumen_doc::Side::Top => Side::Top,
+        lumen_doc::Side::Right => Side::Right,
+        lumen_doc::Side::Bottom => Side::Bottom,
+        lumen_doc::Side::Left => Side::Left,
     }
 }
 
 impl Geometry for FigGeometry {
     fn route(&self, from: RouteEnd, to: RouteEnd, routing: Routing, saved: Option<&SavedRuns>) -> Option<Vec<Point>> {
         let routing = match routing {
-            Routing::Straight => frameforge_doc::Routing::Straight,
-            Routing::Elbow => frameforge_doc::Routing::Elbow,
-            Routing::Curved => frameforge_doc::Routing::Curved,
+            Routing::Straight => lumen_doc::Routing::Straight,
+            Routing::Elbow => lumen_doc::Routing::Elbow,
+            Routing::Curved => lumen_doc::Routing::Curved,
         };
         let path = saved.map(|s| ConnectorPath::Runs { across: s.across, at: s.at.clone() });
-        frameforge_doc::route_along(end(from), end(to), routing, path.as_ref())
+        lumen_doc::route_along(end(from), end(to), routing, path.as_ref())
     }
 
     fn attach(&self, from: RouteEnd, to: RouteEnd) -> ((Point, Option<Side>), (Point, Option<Side>)) {
         let (a, b) = (end(from), end(to));
-        let ((p0, p1), (s0, s1)) = (frameforge_doc::attach_points(a, b), frameforge_doc::attached_sides(a, b));
+        let ((p0, p1), (s0, s1)) = (lumen_doc::attach_points(a, b), lumen_doc::attached_sides(a, b));
         ((p0, s0.map(side_back)), (p1, s1.map(side_back)))
     }
 
     fn text_path_measurable(&self, d: &str) -> bool {
-        let path = frameforge_doc::geom::svg_path(d).unwrap_or_default();
+        let path = lumen_doc::geom::svg_path(d).unwrap_or_default();
         measure::polylines(&path).and_then(|lines| lines.first().map(|line| line.length() > 1e-9)).unwrap_or(false)
     }
 }
@@ -169,7 +169,7 @@ fn far_padding(msg: &Kv, json: &mut Value, sides: [bool; 2]) {
 }
 
 /// Where [`video_fills`] keeps a video paint's still frame (not a field of the format).
-const VIDEO_STILL: &str = "frameforgeVideoStill";
+const VIDEO_STILL: &str = "lumenVideoStill";
 
 /// Turn every video paint in `msg` into an image paint of its video, before the layers are mapped:
 /// the editor keeps a video fill as an image fill whose bytes are the video, so the shared mapper
@@ -734,8 +734,8 @@ fn span(boundaries: &[f64], start: f64, end: Option<f64>) -> (usize, usize) {
     (first, last)
 }
 
-/// FigJam shapes whose generated records are complete are native board items in Frameforge. The
-/// shared mapper owns the neutral generated layers; this adapter supplies only Frameforge's board
+/// FigJam shapes whose generated records are complete are native board items in Lumen. The
+/// shared mapper owns the neutral generated layers; this adapter supplies only Lumen's board
 /// shape model, outline, and layout semantics.
 fn native_board_shapes(msg: &Kv, json: &mut Value, warnings: &mut Vec<String>) {
     let Some(changes) = msg.get("nodeChanges") else { return };
@@ -755,7 +755,7 @@ fn native_board_shapes(msg: &Kv, json: &mut Value, warnings: &mut Vec<String>) {
         };
         let kind = node.get("shapeWithTextType").and_then(Kv::str).unwrap_or("SQUARE");
         let Some(shape) = board_shape(kind) else {
-            warnings.push(format!("shape with text kind {} has no Frameforge outline; kept as a frame", crate::rest::props::clip_str(kind)));
+            warnings.push(format!("shape with text kind {} has no Lumen outline; kept as a frame", crate::rest::props::clip_str(kind)));
             continue;
         };
         // An outer text fallback means the generated body was absent or invalid. Keep the shared
@@ -894,7 +894,7 @@ fn page_transform(records: &std::collections::HashMap<String, &Kv>, id: &str) ->
 }
 
 /// A whiteboard file's connectors are native board connectors: the line the shared mapper drew
-/// stays, and the connector is attached to the layers it joins, so Frameforge routes it again when
+/// stays, and the connector is attached to the layers it joins, so Lumen routes it again when
 /// they move. A free end's point is in the connector's parent's space and becomes a page point;
 /// a labelled connector (a frame holding its line and label) becomes the line and a board label.
 /// Returns how many it attached.
@@ -1084,7 +1084,7 @@ fn uncount(warnings: &mut Vec<String>, what: &str, n: usize) {
     }
 }
 
-/// The shared snapshot mapper omits a generated text child whose characters are empty. Frameforge
+/// The shared snapshot mapper omits a generated text child whose characters are empty. Lumen
 /// still keeps that empty child on a native shape, matching its prior mapper behavior.
 fn generated_empty_body(node: &Kv) -> bool {
     fn record<'a, 's>(node: &'a Kv<'s>, field: &str) -> Option<&'a Kv<'s>> {
@@ -1108,7 +1108,7 @@ fn generated_empty_body(node: &Kv) -> bool {
     style.get("textData").and_then(|v| v.get("characters")).and_then(Kv::str) == Some("")
 }
 
-/// FigJam's `shapeWithTextType` values that have a corresponding Frameforge board outline.
+/// FigJam's `shapeWithTextType` values that have a corresponding Lumen board outline.
 pub(super) fn board_shape(kind: &str) -> Option<BoardShape> {
     Some(match kind {
         "SQUARE" => BoardShape::Rectangle,
@@ -1156,7 +1156,7 @@ pub(super) fn adapt_warning(w: String) -> Option<String> {
 #[cfg(test)]
 mod glass_settings_tests {
     use super::*;
-    use frameforge_doc::EffectKind;
+    use lumen_doc::EffectKind;
 
     fn guid(local: u64) -> Kv<'static> {
         Kv::Object(vec![("sessionID", Kv::Uint(1)), ("localID", Kv::Uint(local))])

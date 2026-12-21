@@ -2,7 +2,7 @@
 
 use crate::components::tests::{ex, idv, node};
 use crate::{EngineError, Session};
-use frameforge_doc::*;
+use lumen_doc::*;
 use serde_json::json;
 
 fn rect(s: &mut Session) -> NodeId {

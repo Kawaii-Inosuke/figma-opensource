@@ -1,6 +1,6 @@
 //! Animation commands: keyframes, clips, a layer's motion and its timeline settings.
 //!
-//! The playback itself lives in `frameforge_doc::anim`; these commands are the one way the editor, the
+//! The playback itself lives in `lumen_doc::anim`; these commands are the one way the editor, the
 //! control channel and MCP change a document's animation, so an edit is an undo step, a read-only
 //! document refuses it, and every change is normalized the same way.
 //!
@@ -11,7 +11,7 @@
 use super::CommandSpec;
 use crate::params::{boolean, num, opt_id, parse, req_id, req_num, req_string, req_targets, string};
 use crate::{EngineError, Result, Session, bad, spec};
-use frameforge_doc::anim::motion::{self, AnimProperty, Clip, ClipKind, ClipMode, Ease, NodeMotion};
+use lumen_doc::anim::motion::{self, AnimProperty, Clip, ClipKind, ClipMode, Ease, NodeMotion};
 use serde_json::{Value, json};
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
@@ -101,7 +101,7 @@ fn mode_of(name: &str) -> Option<ClipMode> {
 }
 
 /// The layer's motion, or an error naming the layer that isn't there.
-fn motion_mut(doc: &mut frameforge_doc::Document, node: frameforge_doc::NodeId) -> Result<&mut NodeMotion> {
+fn motion_mut(doc: &mut lumen_doc::Document, node: lumen_doc::NodeId) -> Result<&mut NodeMotion> {
     doc.node_mut(node).map(|n| &mut n.motion).ok_or(EngineError::NoNode(node))
 }
 
@@ -348,7 +348,7 @@ mod tests {
     fn keyframes_clips_and_tracks_edit_through_their_commands() {
         let mut s = Session::new();
         let id = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).expect("rect")["id"].clone();
-        let node = frameforge_doc::NodeId(id.as_u64().expect("id"));
+        let node = lumen_doc::NodeId(id.as_u64().expect("id"));
         for t in [0, 500, 1000] {
             s.execute("motion.keyframe", &json!({"ids": [id], "property": "Opacity", "time": t, "value": {"Scalar": 0.5}})).expect("key");
         }

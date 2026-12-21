@@ -126,7 +126,7 @@ pub(super) fn reattach(s: &mut Session, p: &Value) -> Result<Value> {
     }
     *(if from { &mut c.from } else { &mut c.to }) = end;
     // A path shaped by hand was for where the end was; a straight line's own bends stay.
-    if !matches!(c.path, Some(frameforge_doc::ConnectorPath::Bends { .. })) {
+    if !matches!(c.path, Some(lumen_doc::ConnectorPath::Bends { .. })) {
         c.path = None;
     }
     let doc = s.doc_mut()?;

@@ -1,5 +1,5 @@
-use frameforge_doc::proto::{Expr, ExprOp, MAX_ACTION_DEPTH};
-use frameforge_doc::{VariableType, VariableValue};
+use lumen_doc::proto::{Expr, ExprOp, MAX_ACTION_DEPTH};
+use lumen_doc::{VariableType, VariableValue};
 
 use super::common::key_codes;
 use super::{

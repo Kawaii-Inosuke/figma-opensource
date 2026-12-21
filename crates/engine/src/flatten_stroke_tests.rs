@@ -1,8 +1,8 @@
 //! A flattened layer is one shape: an inside or outside stroke follows the outline of everything
 //! it fills, not each of the shapes it was made from (#2982).
 
-use frameforge_doc::{NodeId, NodeKind};
-use frameforge_geom::{Point, Shape};
+use lumen_doc::{NodeId, NodeKind};
+use lumen_geom::{Point, Shape};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -15,10 +15,10 @@ fn made(s: &mut Session, cmd: &str, p: Value) -> NodeId {
 fn stroked_at(s: &Session, id: NodeId, at: Point) -> bool {
     let doc = s.doc().unwrap();
     let n = doc.node(id).unwrap();
-    let (area, rule) = frameforge_render::stroke_fill(doc, n).unwrap();
+    let (area, rule) = lumen_render::stroke_fill(doc, n).unwrap();
     let local = n.transform.inverse() * at;
     let w = area.winding(local);
-    if rule == frameforge_render::FillRule::EvenOdd { w % 2 != 0 } else { w != 0 }
+    if rule == lumen_render::FillRule::EvenOdd { w % 2 != 0 } else { w != 0 }
 }
 
 #[test]
@@ -48,7 +48,7 @@ fn a_flattened_layer_is_filled_where_its_shapes_meet_under_an_inside_stroke() {
     let v = made(&mut s, "vector.flatten", json!({"ids": [a, b]}));
     s.execute("node.set", &json!({"id": v, "props": {"fills": ["#ff0000"], "stroke": "#000000", "strokeWeight": 10, "strokeAlign": "inside"}}))
         .unwrap();
-    let pix = frameforge_render::render_node(s.doc().unwrap(), v, 1.0).unwrap();
+    let pix = lumen_render::render_node(s.doc().unwrap(), v, 1.0).unwrap();
     let at = |x: u32, y: u32| pix.pixel(x, y).unwrap().demultiply();
     for y in [28, 30, 32, 98, 100, 102] {
         let p = at(50, y);

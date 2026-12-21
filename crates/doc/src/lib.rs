@@ -1,4 +1,4 @@
-//! The Frameforge document model.
+//! The Lumen document model.
 //!
 //! A [`Document`] holds pages; each page is the root of a tree of [`Node`]s (frames, groups, shapes,
 //! text, components, instances…). Nodes are stored by id in a map of `Arc`s, so cloning a document
@@ -46,8 +46,8 @@ pub use colors::*;
 pub use comments::*;
 pub use design_review::{DesignPreset, DesignReview, GRID_MAX, GRID_MIN, MAX_BRAND_COLORS, MAX_DISABLED, MAX_RADII};
 pub use facilitation::*;
-pub use frameforge_color as color;
-pub use frameforge_geom as geom;
+pub use lumen_color as color;
+pub use lumen_geom as geom;
 pub use font_record::FontRecord;
 pub use handoff::*;
 pub use image_data::{ImageData, ImageLoader};
@@ -61,8 +61,8 @@ pub use text::*;
 pub use vector::*;
 pub use vector_faces::Face;
 
-use frameforge_color::{Color, ColorProfile};
-use frameforge_geom::{Affine, Point, Rect};
+use lumen_color::{Color, ColorProfile};
+use lumen_geom::{Affine, Point, Rect};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -76,7 +76,7 @@ struct Walk<'a> {
 }
 
 /// Deepest descendant [`Document::world_render_bounds`] follows: as deep as the renderer draws
-/// (`frameforge_render::MAX_EXPORT_DEPTH`), so a crafted chain can't overflow the stack (#1062).
+/// (`lumen_render::MAX_EXPORT_DEPTH`), so a crafted chain can't overflow the stack (#1062).
 const MAX_RENDER_DEPTH: usize = 256;
 
 /// Stable node identifier, unique within a document.
@@ -85,8 +85,8 @@ const MAX_RENDER_DEPTH: usize = 256;
 pub struct NodeId(pub u64);
 
 impl NodeId {
-    /// What a layer's link starts with: `frameforge://node/<id>`.
-    pub const LINK_PREFIX: &str = "frameforge://node/";
+    /// What a layer's link starts with: `lumen://node/<id>`.
+    pub const LINK_PREFIX: &str = "lumen://node/";
 
     /// The layer's link, as Copy link to selection copies it: an agent given it can pass it
     /// wherever a layer id goes, and read it as a resource.
@@ -104,7 +104,7 @@ impl std::fmt::Display for NodeId {
 impl std::str::FromStr for NodeId {
     type Err = std::num::ParseIntError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        // Accept "12", the "0:12" form other tools write and a layer's link ("frameforge://node/12").
+        // Accept "12", the "0:12" form other tools write and a layer's link ("lumen://node/12").
         let t = s.trim();
         let t = t.strip_prefix(Self::LINK_PREFIX).unwrap_or(t);
         let t = t.rsplit(':').next().unwrap_or(t);
@@ -847,7 +847,7 @@ impl Document {
         if n.is_page() {
             return self.page_content_bounds(id);
         }
-        Some(frameforge_geom::transform_rect_bbox(self.world_transform(id), n.local_rect()))
+        Some(lumen_geom::transform_rect_bbox(self.world_transform(id), n.local_rect()))
     }
 
     /// Bounds of everything painted by a node, effects and strokes included (page coordinates):
@@ -936,7 +936,7 @@ impl Document {
         // Children bounds in the group's current local space (a mask stands for what it masks).
         let mut local: Option<Rect> = None;
         for (c, cn) in self.box_children(n) {
-            let r = frameforge_geom::transform_rect_bbox(inv * self.world_transform(c), cn.local_rect());
+            let r = lumen_geom::transform_rect_bbox(inv * self.world_transform(c), cn.local_rect());
             local = Some(local.map_or(r, |l| l.union(r)));
         }
         let Some(local) = local else { return Ok(()) };
@@ -986,7 +986,7 @@ impl Document {
     }
 
     /// Drop the Figma identity (see [`Node::drop_figma_identity`]) from `root` and every layer under
-    /// it. For copies Frameforge makes of layers.
+    /// it. For copies Lumen makes of layers.
     pub fn drop_figma_identity_in(&mut self, root: NodeId) {
         for i in self.subtree(root) {
             if self.node(i).is_some_and(Node::has_figma_identity)
@@ -1066,7 +1066,7 @@ impl Document {
             }
             // A pattern tiling a layer of the copy tiles the copy's layer.
             for p in c.fills.iter_mut().chain(c.strokes.iter_mut()) {
-                if let frameforge_color::PaintKind::Pattern(pt) = &mut p.kind
+                if let lumen_color::PaintKind::Pattern(pt) = &mut p.kind
                     && let Some(m) = map.get(&NodeId(pt.source))
                 {
                     pt.source = m.0;
@@ -1078,10 +1078,10 @@ impl Document {
                     .iter()
                     .filter_map(|r| r.fills.as_deref())
                     .flatten()
-                    .any(|p| matches!(&p.kind, frameforge_color::PaintKind::Pattern(pt) if map.contains_key(&NodeId(pt.source))))
+                    .any(|p| matches!(&p.kind, lumen_color::PaintKind::Pattern(pt) if map.contains_key(&NodeId(pt.source))))
             {
                 for p in network.regions.iter_mut().filter_map(|r| r.fills.as_mut()).flatten() {
-                    if let frameforge_color::PaintKind::Pattern(pt) = &mut p.kind
+                    if let lumen_color::PaintKind::Pattern(pt) = &mut p.kind
                         && let Some(m) = map.get(&NodeId(pt.source))
                     {
                         pt.source = m.0;

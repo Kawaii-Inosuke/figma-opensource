@@ -1,6 +1,6 @@
 use super::*;
-use frameforge_doc::{StrokeAlign, StrokeCap, StrokeJoin};
-use frameforge_geom::Affine;
+use lumen_doc::{StrokeAlign, StrokeCap, StrokeJoin};
+use lumen_geom::Affine;
 
 fn stroked(align: StrokeAlign) -> (Document, NodeId) {
     let (mut d, p) = doc();
@@ -62,7 +62,7 @@ fn a_uniform_scale_scales_the_stroke_width() {
 
 #[test]
 fn strokes_android_cant_draw_are_their_filled_outline() {
-    type Edit = fn(&mut frameforge_doc::Node);
+    type Edit = fn(&mut lumen_doc::Node);
     let cases: [(&str, Edit); 4] = [
         ("inside", |n| n.stroke.align = StrokeAlign::Inside),
         ("outside", |n| n.stroke.align = StrokeAlign::Outside),
@@ -77,7 +77,7 @@ fn strokes_android_cant_draw_are_their_filled_outline() {
             let paths = paths_of(&out.xml);
             assert!(!out.xml.contains("strokeColor"), "{what}:\n{}", out.xml);
             assert!(!paths.is_empty() && paths.iter().all(|p| p.get("fillColor") == Some("#112233")), "{what}:\n{}", out.xml);
-            // Rings fill even-odd in Frameforge: rewritten, or kept as the rule in exact/ignore.
+            // Rings fill even-odd in Lumen: rewritten, or kept as the rule in exact/ignore.
             let ring = what == "inside" || what == "outside";
             let kept = paths.iter().any(|p| p.get("fillType") == Some("evenOdd"));
             match compat {
@@ -99,7 +99,7 @@ fn an_inside_stroke_outline_covers_only_the_ring() {
     let out = export(&d, &[r], Compat::BestEffort);
     let data = paths_of(&out.xml)[0].get("pathData").unwrap().to_string();
     let path = parse_path(&data);
-    use frameforge_geom::Shape;
+    use lumen_geom::Shape;
     // Viewport = the rectangle itself (inside strokes don't grow it): (0,0)–(40,30).
     assert_ne!(path.winding((1.0, 1.0).into()), 0, "on the ring");
     assert_eq!(path.winding((20.0, 15.0).into()), 0, "the hole");
@@ -123,17 +123,17 @@ fn a_line_stroke_is_native_with_its_caps() {
 #[test]
 fn a_gradient_stroke_is_an_outline_filled_with_the_gradient() {
     let (mut d, r) = stroked(StrokeAlign::Center);
-    d.get_mut(r).unwrap().strokes = vec![Paint::gradient(frameforge_color::Gradient::default_for(frameforge_color::GradientKind::Linear, hex("FF0000")))];
+    d.get_mut(r).unwrap().strokes = vec![Paint::gradient(lumen_color::Gradient::default_for(lumen_color::GradientKind::Linear, hex("FF0000")))];
     let out = export(&d, &[r], Compat::BestEffort);
     assert!(!out.xml.contains("strokeColor") && out.xml.contains("android:type=\"linear\""), "{}", out.xml);
 }
 
 /// Parse path data as written ("M0,0 L1,0 C… Z") back into a path.
-pub(super) fn parse_path(s: &str) -> frameforge_geom::BezPath {
-    let mut p = frameforge_geom::BezPath::new();
+pub(super) fn parse_path(s: &str) -> lumen_geom::BezPath {
+    let mut p = lumen_geom::BezPath::new();
     let mut cmd = ' ';
-    let mut pts: Vec<frameforge_geom::Point> = Vec::new();
-    let flush = |cmd: char, pts: &mut Vec<frameforge_geom::Point>, p: &mut frameforge_geom::BezPath| {
+    let mut pts: Vec<lumen_geom::Point> = Vec::new();
+    let flush = |cmd: char, pts: &mut Vec<lumen_geom::Point>, p: &mut lumen_geom::BezPath| {
         match (cmd, pts.as_slice()) {
             (' ', []) => {}
             ('M', [a]) => p.move_to(*a),
@@ -153,7 +153,7 @@ pub(super) fn parse_path(s: &str) -> frameforge_geom::BezPath {
             rest = &tok[1..];
         }
         if let Some((x, y)) = rest.split_once(',') {
-            pts.push(frameforge_geom::Point::new(x.parse().unwrap(), y.parse().unwrap()));
+            pts.push(lumen_geom::Point::new(x.parse().unwrap(), y.parse().unwrap()));
         }
     }
     flush(cmd, &mut pts, &mut p);

@@ -8,7 +8,7 @@ use super::{
 const MAX_STASH: usize = 1 << 20;
 
 /// Whether a width profile reaches further on one side of the path than on the other.
-pub(super) fn one_sided(p: &frameforge_doc::WidthProfile) -> bool {
+pub(super) fn one_sided(p: &lumen_doc::WidthProfile) -> bool {
     p.points.iter().any(|q| q.bias.abs() > 1e-6)
 }
 
@@ -32,12 +32,12 @@ pub(super) fn outlined(n: &Node) -> Option<(Node, String)> {
     {
         return None;
     }
-    let path = frameforge_doc::geometry::stroke_geometry(n)?;
+    let path = lumen_doc::geometry::stroke_geometry(n)?;
     let net = match &n.kind {
-        NodeKind::Vector { network } => Some(frameforge_doc::geometry::drawn_network(network, n.corners.smoothing)),
+        NodeKind::Vector { network } => Some(lumen_doc::geometry::drawn_network(network, n.corners.smoothing)),
         _ => None,
     };
-    let area = frameforge_pathops::stroke_outline_of(&path, sp, frameforge_doc::geometry::is_closed(n), net.as_deref());
+    let area = lumen_pathops::stroke_outline_of(&path, sp, lumen_doc::geometry::is_closed(n), net.as_deref());
     if area.elements().is_empty() || area.elements().len() > MAX_NETWORK / 4 {
         return None;
     }
@@ -357,7 +357,7 @@ pub(super) fn position(p: TextPosition) -> Kv<'static> {
 }
 
 /// Layout grid `index` of a layer, with the variables `bound` to its fields.
-pub(super) fn layout_grid(g: &frameforge_doc::LayoutGrid, index: usize, bound: &Bound) -> Kv<'static> {
+pub(super) fn layout_grid(g: &lumen_doc::LayoutGrid, index: usize, bound: &Bound) -> Kv<'static> {
     let (pattern, axis) = match g.kind {
         GridKind::Grid => ("GRID", "X"),
         GridKind::Columns => ("STRIPES", "X"),
@@ -385,14 +385,14 @@ pub(super) fn layout_grid(g: &frameforge_doc::LayoutGrid, index: usize, bound: &
     o(f)
 }
 
-pub(super) fn export_setting(x: &frameforge_doc::ExportSetting) -> Kv<'static> {
+pub(super) fn export_setting(x: &lumen_doc::ExportSetting) -> Kv<'static> {
     let format = match x.format {
         // The format has no WebP export setting.
-        frameforge_doc::ExportFormat::Png | frameforge_doc::ExportFormat::Webp => "PNG",
-        frameforge_doc::ExportFormat::Jpg => "JPEG",
+        lumen_doc::ExportFormat::Png | lumen_doc::ExportFormat::Webp => "PNG",
+        lumen_doc::ExportFormat::Jpg => "JPEG",
         // Nor an Android Vector Drawable one: the nearest is the other vector format.
-        frameforge_doc::ExportFormat::Svg | frameforge_doc::ExportFormat::VectorDrawable => "SVG",
-        frameforge_doc::ExportFormat::Pdf => "PDF",
+        lumen_doc::ExportFormat::Svg | lumen_doc::ExportFormat::VectorDrawable => "SVG",
+        lumen_doc::ExportFormat::Pdf => "PDF",
     };
     let (ty, value) = match x.size {
         ExportSize::Scale { value } => ("CONTENT_SCALE", value),

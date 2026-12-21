@@ -2,9 +2,9 @@
 //! player: gestures go through egui headless on the harness's clock (a frame is 1/60 s).
 
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
-use frameforge_doc::NodeId;
-use frameforge_doc::proto::OverlayPosition;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_doc::proto::OverlayPosition;
+use lumen_engine::Session;
 use serde_json::{Value, json};
 
 use super::overlay_rect;

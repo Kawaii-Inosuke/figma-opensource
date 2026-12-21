@@ -1,8 +1,8 @@
 //! Masks in SVG export: vector masks as clip paths, alpha and luminance masks as the mask layer
 //! drawn (gradients and opacity kept), alpha ones marked `mask-type:alpha`.
 
-use frameforge_color::{Color, ColorStop, Gradient, GradientKind, Paint};
-use frameforge_doc::{Document, MaskType, NodeId, NodeKind};
+use lumen_color::{Color, ColorStop, Gradient, GradientKind, Paint};
+use lumen_doc::{Document, MaskType, NodeId, NodeKind};
 
 use super::*;
 

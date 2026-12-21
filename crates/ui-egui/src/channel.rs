@@ -31,10 +31,10 @@ pub fn is_nightly() -> bool {
     channel().nightly
 }
 
-/// The app's name: the window title, About and the launcher's dialog say "Frameforge Nightly" for
+/// The app's name: the window title, About and the launcher's dialog say "Lumen Nightly" for
 /// the Nightly build, so a window is never mistaken for the stable app's.
 pub fn name() -> &'static str {
-    if is_nightly() { "Frameforge Nightly" } else { "Frameforge" }
+    if is_nightly() { "Lumen Nightly" } else { "Lumen" }
 }
 
 /// The name people see: window titles and dialogs ("Lumen", "Lumen Nightly"). [`name`] stays the
@@ -71,7 +71,7 @@ mod tests {
     fn without_an_installed_identity_the_app_is_the_stable_one() {
         // The other tests and the web build never install an identity.
         assert!(!is_nightly());
-        assert_eq!(name(), "Frameforge");
+        assert_eq!(name(), "Lumen");
         assert_eq!(version(), crate::dialogs::VERSION);
     }
 }

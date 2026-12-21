@@ -2,8 +2,8 @@
 
 use std::time::{Duration, Instant};
 
-use frameforge_doc::BoolOp;
-use frameforge_geom::kurbo::{BezPath, Rect, Shape};
+use lumen_doc::BoolOp;
+use lumen_geom::kurbo::{BezPath, Rect, Shape};
 
 use crate::{Complexity, FoldBudget, MAX_CROSSINGS, MAX_FOLD_SEGMENTS, MAX_SEGMENTS, PathOpsError, boolean, complexity, faces, simplify};
 

@@ -4,11 +4,11 @@ use serde_json::{Value, json};
 
 use crate::backend::Backend;
 
-pub const DOC_URI: &str = "frameforge://document";
-pub const COMMANDS_URI: &str = "frameforge://commands";
-pub const COMMENTS_URI: &str = "frameforge://comments";
-pub const NODE_TEMPLATE: &str = "frameforge://node/{id}";
-pub const COMMAND_TEMPLATE: &str = "frameforge://command/{id}";
+pub const DOC_URI: &str = "lumen://document";
+pub const COMMANDS_URI: &str = "lumen://commands";
+pub const COMMENTS_URI: &str = "lumen://comments";
+pub const NODE_TEMPLATE: &str = "lumen://node/{id}";
+pub const COMMAND_TEMPLATE: &str = "lumen://command/{id}";
 
 pub enum ReadError {
     NotFound(String),
@@ -18,7 +18,7 @@ pub enum ReadError {
 pub fn list() -> Value {
     json!({"resources": [
         {"uri": DOC_URI, "name": "document", "title": "Active document", "description": "The active document as JSON (current page's layer tree, pages, styles, selection, history), like inspect_document.", "mimeType": "application/json"},
-        {"uri": COMMANDS_URI, "name": "commands", "title": "Command catalog", "description": "Every Frameforge command with label, menu, shortcut and parameter docs.", "mimeType": "application/json"},
+        {"uri": COMMANDS_URI, "name": "commands", "title": "Command catalog", "description": "Every Lumen command with label, menu, shortcut and parameter docs.", "mimeType": "application/json"},
         {"uri": COMMENTS_URI, "name": "comments", "title": "Open comments", "description": "Every open comment thread on every page, as JSON (the same objects as comment.list).", "mimeType": "application/json"},
     ]})
 }
@@ -26,7 +26,7 @@ pub fn list() -> Value {
 pub fn templates() -> Value {
     json!({"resourceTemplates": [
         {"uriTemplate": NODE_TEMPLATE, "name": "node", "title": "Layer", "description": "One layer and its children (depth 2) as JSON.", "mimeType": "application/json"},
-        {"uriTemplate": COMMAND_TEMPLATE, "name": "command", "title": "Command", "description": "One command's label, menu path, shortcut and parameter docs, e.g. frameforge://command/layout.add.", "mimeType": "application/json"},
+        {"uriTemplate": COMMAND_TEMPLATE, "name": "command", "title": "Command", "description": "One command's label, menu path, shortcut and parameter docs, e.g. lumen://command/layout.add.", "mimeType": "application/json"},
     ]})
 }
 
@@ -40,8 +40,8 @@ pub fn read(b: &mut dyn Backend, uri: &str) -> Result<Value, ReadError> {
     if uri == COMMENTS_URI {
         return b.call("engine.execute", json!({"command": "comment.list", "params": {"page": "all", "filter": "open"}})).map_err(ReadError::Backend);
     }
-    if let Some(id) = uri.strip_prefix(frameforge_doc::NodeId::LINK_PREFIX) {
-        let Some(id) = frameforge_engine::params::id_of(&Value::String(id.to_string())) else { return Err(ReadError::NotFound(uri.into())) };
+    if let Some(id) = uri.strip_prefix(lumen_doc::NodeId::LINK_PREFIX) {
+        let Some(id) = lumen_engine::params::id_of(&Value::String(id.to_string())) else { return Err(ReadError::NotFound(uri.into())) };
         return match b.call("node.get", json!({"id": id.0, "depth": 2})) {
             Ok(Value::Null) => Err(ReadError::NotFound(uri.into())),
             Ok(v) => Ok(v),
@@ -49,7 +49,7 @@ pub fn read(b: &mut dyn Backend, uri: &str) -> Result<Value, ReadError> {
             Err(e) => Err(ReadError::Backend(e)),
         };
     }
-    if let Some(id) = uri.strip_prefix("frameforge://command/") {
+    if let Some(id) = uri.strip_prefix("lumen://command/") {
         let all = b.call("engine.commands", json!({})).map_err(ReadError::Backend)?;
         return all
             .as_array()

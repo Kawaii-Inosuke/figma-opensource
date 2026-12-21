@@ -3,8 +3,8 @@
 
 use egui::accesskit::Node;
 use egui::{Event, PointerButton, Pos2, Rect, pos2};
-use frameforge_doc::{NodeId, NodeKind};
-use frameforge_engine::Session;
+use lumen_doc::{NodeId, NodeKind};
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

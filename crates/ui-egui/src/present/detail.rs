@@ -3,14 +3,14 @@
 //! in. The newest request wins: it replaces one still waiting, never queues. The browser has no thread for it
 //! and renders inline.
 
-use frameforge_doc::{Document, NodeId};
+use lumen_doc::{Document, NodeId};
 
 /// What to render: `rect` (page units) of the frame `id` at `scale` pixels a unit, `time` seconds
 /// into its animated GIFs.
 pub(super) struct Ask {
     pub doc: Document,
     pub id: NodeId,
-    pub rect: frameforge_geom::Rect,
+    pub rect: lumen_geom::Rect,
     pub scale: f64,
     pub time: f64,
 }
@@ -21,7 +21,7 @@ pub(super) struct Asked {
     pub seq: u64,
     pub id: NodeId,
     pub key: (u64, u64, u64),
-    pub bounds: frameforge_geom::Rect,
+    pub bounds: lumen_geom::Rect,
     /// The text layout generation when it was asked for.
     pub fonts: u64,
 }
@@ -34,7 +34,7 @@ pub(super) struct Answer {
 
 fn render(ask: &Ask) -> Option<egui::ColorImage> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let pix = frameforge_render::render_area_at(&ask.doc, &[ask.id], ask.rect, ask.scale, ask.time)?;
+        let pix = lumen_render::render_area_at(&ask.doc, &[ask.id], ask.rect, ask.scale, ask.time)?;
         Some(crate::render_worker::screen_image(&pix, ask.doc.color_profile))
     }))
     .ok()
@@ -81,7 +81,7 @@ impl DetailWorker {
         let slot = Slot::default();
         let (done, rx) = std::sync::mpsc::channel();
         let (ctx, viewport, asks) = (ctx.clone(), ctx.viewport_id(), slot.clone());
-        let spawned = std::thread::Builder::new().name("frameforge-present-detail".into()).stack_size(frameforge_render::RENDER_STACK).spawn(move || {
+        let spawned = std::thread::Builder::new().name("lumen-present-detail".into()).stack_size(lumen_render::RENDER_STACK).spawn(move || {
             loop {
                 let (seq, ask) = {
                     let mut pending = lock(&asks);
@@ -186,7 +186,7 @@ mod tests {
             None
         });
         let doc = Document::new("detail");
-        let ask = |time| Ask { doc: doc.clone(), id: doc.pages[0], rect: frameforge_geom::Rect::new(0.0, 0.0, 10.0, 10.0), scale: 1.0, time };
+        let ask = |time| Ask { doc: doc.clone(), id: doc.pages[0], rect: lumen_geom::Rect::new(0.0, 0.0, 10.0, 10.0), scale: 1.0, time };
         worker.submit(ask(1.0));
         assert_eq!(started.recv_timeout(Duration::from_secs(60)), Ok(1.0), "the first render is busy");
         for t in [2.0, 3.0, 4.0] {

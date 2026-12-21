@@ -7,8 +7,8 @@ mod shapes;
 mod strokes;
 mod xml_out;
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Document, NodeId, NodeKind};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Document, NodeId, NodeKind};
 
 use crate::{Compat, VdExport, VdOptions, try_export};
 

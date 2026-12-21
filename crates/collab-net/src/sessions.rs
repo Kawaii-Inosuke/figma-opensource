@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use frameforge_engine::live::{Event, SessionId};
+use lumen_engine::live::{Event, SessionId};
 
 use crate::inbox::{Inbox, Waker};
 

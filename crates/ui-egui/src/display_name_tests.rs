@@ -4,7 +4,7 @@
 use std::sync::{Arc, Mutex};
 
 use egui::{Event, Key, Modifiers};
-use frameforge_engine::Prefs;
+use lumen_engine::Prefs;
 
 use crate::Services;
 use crate::live_tests::{Harness, has_text, text_center};

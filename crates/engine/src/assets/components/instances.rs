@@ -432,7 +432,7 @@ pub(super) fn sync_instance_from(doc: &mut Document, inst: NodeId, before: Optio
         // scaled again: it takes its own value back. Effects taken from the other main stay.
         for (i, e, frost, owned) in capped {
             let Some(n) = doc.node_mut(i).filter(|n| owned || n.overrides.contains("effects")) else { continue };
-            if let Some(frameforge_doc::EffectKind::Glass(g)) = n.effects.get_mut(e).map(|fx| &mut fx.kind) {
+            if let Some(lumen_doc::EffectKind::Glass(g)) = n.effects.get_mut(e).map(|fx| &mut fx.kind) {
                 g.frost = frost;
             }
         }
@@ -497,8 +497,8 @@ fn capped_frost(doc: &Document, inst: NodeId, k: f64) -> Vec<(NodeId, usize, f64
         let owned = content.contains(&i);
         let Some(n) = doc.node(i).filter(|n| owned || n.overrides.contains("effects")) else { continue };
         for (e, fx) in n.effects.iter().enumerate() {
-            if let frameforge_doc::EffectKind::Glass(g) = &fx.kind
-                && g.sanitized().frost * k > frameforge_doc::Glass::MAX_FROST * (1.0 + 1e-9)
+            if let lumen_doc::EffectKind::Glass(g) = &fx.kind
+                && g.sanitized().frost * k > lumen_doc::Glass::MAX_FROST * (1.0 + 1e-9)
             {
                 out.push((i, e, g.frost, owned));
             }

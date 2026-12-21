@@ -1,10 +1,10 @@
 //! Layers with a video fill show a video mark in the layers panel.
 
-use frameforge_color::{ImageScaleMode, Paint};
+use lumen_color::{ImageScaleMode, Paint};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use frameforge_doc::{Document, ImageData, ImageLoader, NodeId, NodeKind};
+use lumen_doc::{Document, ImageData, ImageLoader, NodeId, NodeKind};
 
 use crate::icons::Icon;
 use crate::layers::node_icon;
@@ -13,8 +13,8 @@ use crate::layers::node_icon;
 fn a_shape_filled_with_a_video_shows_a_play_mark() {
     let mut d = Document::new("t");
     let page = d.add_page("Page 1");
-    let bytes = frameforge_format::video::test_clip(&[30, 220]).unwrap();
-    let (video, ..) = frameforge_format::add_image(&mut d, bytes).unwrap();
+    let bytes = lumen_format::video::test_clip(&[30, 220]).unwrap();
+    let (video, ..) = lumen_format::add_image(&mut d, bytes).unwrap();
     let mut filled = |kind: NodeKind, hash: &str| {
         let id = d.create(page, kind, "Layer", 0.0, 0.0, 32.0, 32.0).unwrap();
         d.get_mut(id).unwrap().fills = vec![Paint::image(hash.to_string(), ImageScaleMode::Fill)];
@@ -43,7 +43,7 @@ fn rect_with(key: &str, data: ImageData) -> (Document, NodeId) {
 
 #[test]
 fn a_name_another_document_uses_for_a_picture_keeps_the_image_mark() {
-    let clip = Arc::new(frameforge_format::video::test_clip(&[30, 220]).unwrap());
+    let clip = Arc::new(lumen_format::video::test_clip(&[30, 220]).unwrap());
     let still = Arc::new(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec());
     let (video_doc, a) = rect_with("shared-name", ImageData::new(clip, 2, 2));
     let (still_doc, b) = rect_with("shared-name", ImageData::new(still, 1, 1));

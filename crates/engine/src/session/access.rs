@@ -19,8 +19,8 @@ impl Session {
         self.document_selection_revision
     }
 
-    /// What an open file's link starts with: `frameforge://file/<id>`.
-    pub const FILE_LINK_PREFIX: &str = "frameforge://file/";
+    /// What an open file's link starts with: `lumen://file/<id>`.
+    pub const FILE_LINK_PREFIX: &str = "lumen://file/";
 
     /// The link of open file `uid`, as a file tab's Copy file ID copies it: it names that file and
     /// no other, wherever a `document` goes, also as text pasted into a prompt.

@@ -17,9 +17,9 @@
 
 use std::fmt::Write as _;
 
-use frameforge_doc::color::Paint;
-use frameforge_doc::geom::Rect;
-use frameforge_doc::{Document, Node, NodeId, NodeKind};
+use lumen_doc::color::Paint;
+use lumen_doc::geom::Rect;
+use lumen_doc::{Document, Node, NodeId, NodeKind};
 use serde_json::{Value, json};
 
 /// The largest squared difference of one 8-bit channel.

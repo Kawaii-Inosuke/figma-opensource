@@ -1,7 +1,7 @@
-//! A layer's link (what Copy link to selection copies, `frameforge://node/<id>`) names that layer
+//! A layer's link (what Copy link to selection copies, `lumen://node/<id>`) names that layer
 //! wherever a command takes a layer id, so an agent can be handed the link as it was copied (#2295).
 
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -37,7 +37,7 @@ fn a_link_reads_back_as_its_id_and_a_broken_one_is_refused() {
     for id in [NodeId(0), NodeId(7), NodeId(u64::MAX)] {
         assert_eq!(id_of(&json!(id.link())), Some(id), "{}", id.link());
     }
-    for broken in ["frameforge://node/", "frameforge://node/x", "frameforge://node/+3", "frameforge://comment/3"] {
+    for broken in ["lumen://node/", "lumen://node/x", "lumen://node/+3", "lumen://comment/3"] {
         assert_eq!(id_of(&json!(broken)), None, "{broken}");
     }
 }

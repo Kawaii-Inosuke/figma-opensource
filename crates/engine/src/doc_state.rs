@@ -84,10 +84,10 @@ pub struct DocState {
     /// Vector edit mode: the vector being edited, its selected points and the edit tool.
     pub vector_edit: Option<vectoredit::VectorEdit>,
     pub uid: u64,
-    /// The file's version history, oldest first (saved in the `.frameforge` file; not undoable).
-    pub versions: Vec<frameforge_format::Version>,
-    /// The file's branches (saved in the `.frameforge` file; not undoable).
-    pub branches: Vec<frameforge_format::Branch>,
+    /// The file's version history, oldest first (saved in the `.lumen` file; not undoable).
+    pub versions: Vec<lumen_format::Version>,
+    /// The file's branches (saved in the `.lumen` file; not undoable).
+    pub branches: Vec<lumen_format::Branch>,
     /// This tab shows a branch: the `uid` of its main file's tab and the branch id. Its edits go
     /// into the main file's branch (and are saved with the main file).
     pub branch_of: Option<(u64, String)>,
@@ -114,7 +114,7 @@ pub struct DocState {
     pub(crate) last_duplicate: Option<cmd::edit::Duplicated>,
     images_left_in_file: Option<(String, usize)>,
     /// The file on disk as this tab last read or wrote it: a save refuses to replace what another
-    /// app (frameforge-cli, say) wrote to it since (#1330).
+    /// app (lumen-cli, say) wrote to it since (#1330).
     pub(crate) on_disk: Option<library::Stamp>,
     /// A failed external refresh and its next automatic retry (transient, never saved).
     pub refresh_failure: Option<cmd::file::RefreshFailure>,
@@ -123,7 +123,7 @@ pub struct DocState {
     pub(crate) disk_conflict: Option<library::Stamp>,
     /// Image fills being edited in another app (`image.editInPhotoCraft`; not saved).
     pub(crate) image_edits: Vec<cmd::image::ImageEdit>,
-    /// The stamp each edited image file had when Frameforge last wrote it (not saved).
+    /// The stamp each edited image file had when Lumen last wrote it (not saved).
     pub(crate) image_writes: BTreeMap<String, file_access::Stamp>,
     /// Where each page's view was left in this session (its centre and zoom; see
     /// [`Self::open_page`]; not saved).
@@ -239,13 +239,13 @@ impl DocState {
     pub(crate) fn pin_lazy_images_before_replace(
         &mut self,
         path: &str,
-        live: &BTreeMap<String, frameforge_doc::ImageData>,
-    ) -> crate::Result<Vec<Arc<dyn frameforge_doc::ImageLoader>>> {
+        live: &BTreeMap<String, lumen_doc::ImageData>,
+    ) -> crate::Result<Vec<Arc<dyn lumen_doc::ImageLoader>>> {
         let mut seen = BTreeSet::new();
         let mut stores = Vec::new();
-        let mut pinned_cache: BTreeMap<(u64, String), frameforge_doc::ImageData> = BTreeMap::new();
+        let mut pinned_cache: BTreeMap<(u64, String), lumen_doc::ImageData> = BTreeMap::new();
         let mut pin_doc = |doc_arc: &mut Arc<Document>| -> crate::Result<()> {
-            let mut to_pin: Vec<(String, frameforge_doc::ImageData)> = Vec::new();
+            let mut to_pin: Vec<(String, lumen_doc::ImageData)> = Vec::new();
             for (k, img) in &doc_arc.images {
                 if let Some(loader) = img.loader()
                     && let Some(src) = loader.source_path()
@@ -307,19 +307,19 @@ impl DocState {
     }
 
     /// With the version history read from its file.
-    pub fn with_versions(mut self, versions: Vec<frameforge_format::Version>) -> Self {
+    pub fn with_versions(mut self, versions: Vec<lumen_format::Version>) -> Self {
         self.versions = versions;
         self
     }
 
     /// With the branches read from its file.
-    pub fn with_branches(mut self, branches: Vec<frameforge_format::Branch>) -> Self {
+    pub fn with_branches(mut self, branches: Vec<lumen_format::Branch>) -> Self {
         self.branches = branches;
         self
     }
 
     /// The branches, for editing (the file then has unsaved changes).
-    pub fn branches_mut(&mut self) -> &mut Vec<frameforge_format::Branch> {
+    pub fn branches_mut(&mut self) -> &mut Vec<lumen_format::Branch> {
         self.versions_changed = true;
         &mut self.branches
     }
@@ -330,7 +330,7 @@ impl DocState {
     }
 
     /// The version history, for editing (the file then has unsaved changes).
-    pub fn versions_mut(&mut self) -> &mut Vec<frameforge_format::Version> {
+    pub fn versions_mut(&mut self) -> &mut Vec<lumen_format::Version> {
         self.versions_changed = true;
         &mut self.versions
     }

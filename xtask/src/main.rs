@@ -11,7 +11,7 @@
 //!   (what a merge that keeps both sides leaves)
 //! - `parity`  menu-catalog coverage → docs/parity-checklist.md
 //! - `version` print the version, or `version set X.Y.Z`
-//! - `icon`    regenerate the app icon PNGs/ICO from assets/app-icon/frameforge.svg (needs resvg)
+//! - `icon`    regenerate the app icon PNGs/ICO from assets/app-icon/lumen.svg (needs resvg)
 //! - `wasm`    check the core crates and web app for wasm32, and build the plugin SDK and examples
 //! - `plugins` format-check, lint, test and build the plugin SDK and example plugins (`plugins/`, a
 //!   workspace of its own) for wasm32: `<target>/plugins/dist/<example>/` holds each manifest and
@@ -100,15 +100,15 @@ fn wasm() -> bool {
         "--target",
         "wasm32-unknown-unknown",
         "-p",
-        "frameforge-collab",
+        "lumen-collab",
         "-p",
-        "frameforge-collab-net",
+        "lumen-collab-net",
         "-p",
-        "frameforge-engine",
+        "lumen-engine",
         "-p",
-        "frameforge-ui-egui",
+        "lumen-ui-egui",
         "-p",
-        "frameforge-web",
+        "lumen-web",
     ])) && plugins()
 }
 
@@ -140,7 +140,7 @@ fn plugins() -> bool {
         let module = format!("{}.wasm", name.replace('-', "_"));
         let dist = target.join("plugins/dist").join(name);
         let copied = std::fs::create_dir_all(&dist)
-            .and_then(|()| std::fs::copy(root.join("plugins/examples").join(name).join("frameforge-plugin.json"), dist.join("frameforge-plugin.json")))
+            .and_then(|()| std::fs::copy(root.join("plugins/examples").join(name).join("lumen-plugin.json"), dist.join("lumen-plugin.json")))
             .and_then(|_| std::fs::copy(target.join("wasm32-unknown-unknown/release").join(&module), dist.join(&module)));
         match copied {
             Ok(bytes) => eprintln!("plugins: {} ({} KB)", dist.display(), bytes / 1024),
@@ -153,15 +153,15 @@ fn plugins() -> bool {
     true
 }
 
-/// Engine/render timings (`frameforge-cli perf`) and UI frame timings (an ignored test driving the
+/// Engine/render timings (`lumen-cli perf`) and UI frame timings (an ignored test driving the
 /// whole UI headless), release builds, for each comma-separated document size in layers.
 fn bench(sizes: &str) -> bool {
-    run(cargo().args(["run", "--release", "-p", "frameforge-cli", "--", "perf", "--layers", sizes]))
-        && run(cargo().env("FRAMEFORGE_BENCH_LAYERS", sizes).args([
+    run(cargo().args(["run", "--release", "-p", "lumen-cli", "--", "perf", "--layers", sizes]))
+        && run(cargo().env("LUMEN_BENCH_LAYERS", sizes).args([
             "test",
             "--release",
             "-p",
-            "frameforge-ui-egui",
+            "lumen-ui-egui",
             "--lib",
             "perf_ui_frames",
             "--",
@@ -233,7 +233,7 @@ fn parity() -> bool {
         "edit.copyAsPng",
         "edit.copyLink",
     ];
-    let (done, total, missing) = frameforge_engine::catalog::parity(&extra);
+    let (done, total, missing) = lumen_engine::catalog::parity(&extra);
     let pct = done as f64 * 100.0 / total.max(1) as f64;
     // The generation date: the date of the last commit (no clock dependency in xtask).
     let date = Command::new("git")
@@ -245,8 +245,8 @@ fn parity() -> bool {
         .map(|d| d.trim().to_string())
         .unwrap_or_default();
     let mut md = format!(
-        "# Parity checklist\n\n> **Generated:** {date} by `cargo xtask parity`. Do not edit by hand.\n\nFrameforge commands registered for the incumbent's main menu and toolbar ({} commands in the engine).\n\n**{done} / {total} menu items ({pct:.1}%)**\n\n",
-        frameforge_engine::all_commands().len()
+        "# Parity checklist\n\n> **Generated:** {date} by `cargo xtask parity`. Do not edit by hand.\n\nLumen commands registered for the incumbent's main menu and toolbar ({} commands in the engine).\n\n**{done} / {total} menu items ({pct:.1}%)**\n\n",
+        lumen_engine::all_commands().len()
     );
     if missing.is_empty() {
         md.push_str("Every catalog item has a command.\n");
@@ -256,16 +256,16 @@ fn parity() -> bool {
             md.push_str(&format!("- `{m}`\n"));
         }
     }
-    let rows = frameforge_engine::catalog::headless_rows();
+    let rows = lumen_engine::catalog::headless_rows();
     let ids: Vec<(&str, bool)> = rows.iter().map(|r| (r.id, r.value == "yes")).collect();
-    let errs = frameforge_engine::catalog::headless_errors(frameforge_engine::catalog::HEADLESS, &ids);
+    let errs = lumen_engine::catalog::headless_errors(lumen_engine::catalog::HEADLESS, &ids);
     if !errs.is_empty() {
         eprintln!("parity: RFC-0052 headless marks in crates/engine/src/catalog.rs:\n  {}", errs.join("\n  "));
         return false;
     }
-    let (yes, no, partial, unknown) = frameforge_engine::catalog::headless_counts(&rows);
+    let (yes, no, partial, unknown) = lumen_engine::catalog::headless_counts(&rows);
     md.push_str(&format!(
-        "\n## Headless\n\n**Headless ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): {yes} yes, {} no (window {}, os {}, engine-gap {}), {partial} partial, {unknown} unknown.**\n\nAn item is `headless: yes` when its id is in the engine registry that `frameforge-cli` and the MCP server load. The UI-layer ids that light up a menu item above don't count. Other values are the hand marks in `HEADLESS` (`crates/engine/src/catalog.rs`), or `unknown`.\n",
+        "\n## Headless\n\n**Headless ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): {yes} yes, {} no (window {}, os {}, engine-gap {}), {partial} partial, {unknown} unknown.**\n\nAn item is `headless: yes` when its id is in the engine registry that `lumen-cli` and the MCP server load. The UI-layer ids that light up a menu item above don't count. Other values are the hand marks in `HEADLESS` (`crates/engine/src/catalog.rs`), or `unknown`.\n",
         no.iter().sum::<usize>(),
         no[0],
         no[1],

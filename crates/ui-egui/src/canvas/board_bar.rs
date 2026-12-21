@@ -3,10 +3,10 @@
 //! board tools' flyouts share.
 
 use egui::{Color32, CornerRadius, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use frameforge_doc::{BOARD_COLORS, BoardItem, BoardShape, CodeLanguage, NodeId, NodeKind, Routing, Stamp, StrokeCap, TapePattern};
-use frameforge_engine::ToolId;
-use frameforge_engine::board::{BoardTool, MindSides, STICKY_SIZES, TEXT_SIZES};
-use frameforge_engine::board_grid::GridStyle;
+use lumen_doc::{BOARD_COLORS, BoardItem, BoardShape, CodeLanguage, NodeId, NodeKind, Routing, Stamp, StrokeCap, TapePattern};
+use lumen_engine::ToolId;
+use lumen_engine::board::{BoardTool, MindSides, STICKY_SIZES, TEXT_SIZES};
+use lumen_engine::board_grid::GridStyle;
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -18,10 +18,10 @@ use crate::toolbar::Options;
 
 /// What a swatch shows.
 pub(crate) enum Mark {
-    Color(frameforge_color::Color),
+    Color(lumen_color::Color),
     Shape(BoardShape),
     Stamp(Stamp),
-    Tape(TapePattern, frameforge_color::Color),
+    Tape(TapePattern, lumen_color::Color),
     Icon(Icon),
 }
 
@@ -101,30 +101,30 @@ pub(crate) fn paint_choice(p: &egui::Painter, r: Rect, mark: &Mark, ink: Color32
         }
         Mark::Shape(s) => {
             let path = s.path(14.0, 14.0);
-            let path = frameforge_geom::Affine::translate((1.0, 1.0)) * path;
+            let path = lumen_geom::Affine::translate((1.0, 1.0)) * path;
             icons::paint_outlines(p, r, 16.0, &[(&path, false)], ink, 1.2);
         }
         Mark::Icon(icon) => icons::paint(p, r, *icon, ink),
         Mark::Tape(t, c) => {
             // A short strip of the tape, as the canvas draws it, across the swatch.
-            let (len, w) = (64.0, frameforge_doc::TAPE_WIDTH);
-            let at = frameforge_geom::Affine::translate((0.0, (len - w) / 2.0));
-            let (outline, print) = (at * frameforge_doc::tape_outline(len, w), at * t.path(len, w));
+            let (len, w) = (64.0, lumen_doc::TAPE_WIDTH);
+            let at = lumen_geom::Affine::translate((0.0, (len - w) / 2.0));
+            let (outline, print) = (at * lumen_doc::tape_outline(len, w), at * t.path(len, w));
             icons::paint_outlines(p, r, len, &[(&outline, true)], c32(*c), 1.0);
             icons::paint_outlines(p, r, len, &[(&print, true)], Color32::from_black_alpha(70), 1.0);
             icons::paint_outlines(p, r, len, &[(&outline, false)], ink, 2.0);
         }
         Mark::Stamp(s) => {
             p.circle_filled(r.center(), r.width().min(r.height()) / 2.0, c32(s.color()));
-            let parts: Vec<(frameforge_geom::BezPath, bool)> =
-                s.mark().iter().filter_map(|m| frameforge_geom::BezPath::from_svg(m.d).ok().map(|b| (b, m.filled))).collect();
-            let refs: Vec<(&frameforge_geom::BezPath, bool)> = parts.iter().map(|(b, f)| (b, *f)).collect();
-            icons::paint_outlines(p, r, frameforge_doc::STAMP_SIZE, &refs, Color32::WHITE, 3.0);
+            let parts: Vec<(lumen_geom::BezPath, bool)> =
+                s.mark().iter().filter_map(|m| lumen_geom::BezPath::from_svg(m.d).ok().map(|b| (b, m.filled))).collect();
+            let refs: Vec<(&lumen_geom::BezPath, bool)> = parts.iter().map(|(b, f)| (b, *f)).collect();
+            icons::paint_outlines(p, r, lumen_doc::STAMP_SIZE, &refs, Color32::WHITE, 3.0);
         }
     }
 }
 
-fn c32(c: frameforge_color::Color) -> Color32 {
+fn c32(c: lumen_color::Color) -> Color32 {
     let [r, g, b, a] = c.to_rgba8();
     Color32::from_rgba_unmultiplied(r, g, b, a)
 }
@@ -180,10 +180,10 @@ fn has(app: &FigApp) -> Option<Has> {
         match &n.board {
             Some(BoardItem::Sticky { .. }) => {
                 h.color = true;
-                let size = frameforge_engine::board::text_of(&ds.doc, n.id)
+                let size = lumen_engine::board::text_of(&ds.doc, n.id)
                     .and_then(|t| ds.doc.node(t))
                     .and_then(|t| t.kind.text())
-                    .map_or(frameforge_engine::board::STICKY_TEXT_SIZE, |t| t.style.font_size);
+                    .map_or(lumen_engine::board::STICKY_TEXT_SIZE, |t| t.style.font_size);
                 h.sticky.get_or_insert(size);
             }
             Some(BoardItem::Ink) => h.color = true,
@@ -212,7 +212,7 @@ fn has(app: &FigApp) -> Option<Has> {
                 // A node's text takes the board colours as its colour.
                 h.color = true;
                 h.text = true;
-                h.mind = h.mind.or_else(|| frameforge_engine::board::mind_sides(&ds.doc, n.id));
+                h.mind = h.mind.or_else(|| lumen_engine::board::mind_sides(&ds.doc, n.id));
             }
             Some(BoardItem::Label { .. }) => h.text = true,
             Some(BoardItem::Table) => {
@@ -227,7 +227,7 @@ fn has(app: &FigApp) -> Option<Has> {
                 h.color = true;
                 h.tape.get_or_insert_with(|| (*pattern, Vec::new())).1.push(n.id);
             }
-            None if ds.selection.len() == 1 && n.kind.is_shape() && frameforge_engine::cmd::image::top_image_fill(n).is_some() => h.crop = Some(n.id),
+            None if ds.selection.len() == 1 && n.kind.is_shape() && lumen_engine::cmd::image::top_image_fill(n).is_some() => h.crop = Some(n.id),
             Some(BoardItem::Stamp { .. } | BoardItem::Link { .. }) | None => {}
         }
     }
@@ -317,7 +317,7 @@ pub(crate) fn place(sel: Rect, size: egui::Vec2, canvas: Rect) -> Pos2 {
 /// the file can be edited.
 pub fn show(app: &mut FigApp, ctx: &egui::Context) {
     let editable = app.session.active_read_only().is_none();
-    if app.session.tool.busy() || !editable || !app.session.doc().is_ok_and(frameforge_engine::board::is_board) || crate::board_connect::dragging(ctx) {
+    if app.session.tool.busy() || !editable || !app.session.doc().is_ok_and(lumen_engine::board::is_board) || crate::board_connect::dragging(ctx) {
         return;
     }
     let Some(h) = has(app) else { return };
@@ -397,7 +397,7 @@ fn color_part(app: &mut FigApp, ui: &mut Ui, mut x: f32, cy: f32, t: &Tokens, li
         }
         paint_choice(ui.painter(), r, &Mark::Color(*c), t.icon);
         if resp.clicked() {
-            let cell = frameforge_engine::board_table::active_cell(&app.session);
+            let cell = lumen_engine::board_table::active_cell(&app.session);
             app.run("board.setColor", cell.map_or(json!({"color": name}), |c| json!({"ids": [c], "color": name})));
         }
         x += SWATCH + GAP;
@@ -659,8 +659,8 @@ fn line_part(app: &mut FigApp, ui: &mut Ui, line: &Line, at: Pos2, t: &Tokens) {
 }
 
 /// Whether connector `c`'s start lies to the right of its end on the canvas.
-fn start_right(doc: &frameforge_doc::Document, c: &frameforge_doc::Connector) -> bool {
-    let points = frameforge_engine::board::route(doc, c).unwrap_or_default();
+fn start_right(doc: &lumen_doc::Document, c: &lumen_doc::Connector) -> bool {
+    let points = lumen_engine::board::route(doc, c).unwrap_or_default();
     matches!((points.first(), points.last()), (Some(a), Some(b)) if a.x > b.x)
 }
 
@@ -753,9 +753,9 @@ const LINE_MIN_GAP: f64 = 10.0;
 /// A board page's grid on its background `bg` as the preferences set it (`board.grid`), for the
 /// canvas render to draw under the layers: dark marks on a light page, light ones on a dark page,
 /// in the theme's ink. `None` on design files and with the grid off.
-pub fn dots(app: &FigApp, bg: Color32, t: &Tokens) -> Option<frameforge_render::Dots> {
+pub fn dots(app: &FigApp, bg: Color32, t: &Tokens) -> Option<lumen_render::Dots> {
     let ds = app.session.ds().ok()?;
-    if !frameforge_engine::board::is_board(&ds.doc) {
+    if !lumen_engine::board::is_board(&ds.doc) {
         return None;
     }
     let g = app.session.prefs.board_grid.clone().sanitized();
@@ -776,12 +776,12 @@ pub fn dots(app: &FigApp, bg: Color32, t: &Tokens) -> Option<frameforge_render::
     let alpha = (base * g.contrast as f32).clamp(0.0, 1.0);
     // Graph paper's in-between lines stay fainter than its strong ones even zoomed in.
     let faded = alpha * fade * if g.style == GridStyle::Graph { 0.5 } else { 1.0 };
-    let color = |a: f32| frameforge_color::Color::from_rgba8(ink.r(), ink.g(), ink.b(), (a * 255.0).round() as u8);
+    let color = |a: f32| lumen_color::Color::from_rgba8(ink.r(), ink.g(), ink.b(), (a * 255.0).round() as u8);
     // Dots are about a point and a half across on screen, growing a little zoomed in, scaled by
     // the size setting (1, the default, keeps the usual dots).
     let k = g.size;
     let size = if lines { k.max(0.5) / zoom } else { (1.5 * zoom.sqrt()).clamp(1.0, 3.0) * k / zoom };
-    Some(frameforge_render::Dots { step, size, color: color(alpha), faded: color(faded), lines, major })
+    Some(lumen_render::Dots { step, size, color: color(alpha), faded: color(faded), lines, major })
 }
 
 /// The grid's spacing on the page at `zoom`, starting from `base` and multiplied by `major` until
@@ -829,13 +829,13 @@ pub(crate) fn grid_settings(app: &mut FigApp, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let (mut spacing, mut major) = (g.spacing, g.major);
             ui.label(tr("Spacing"));
-            let (lo, hi) = frameforge_engine::board_grid::SPACING;
+            let (lo, hi) = lumen_engine::board_grid::SPACING;
             if ui.add(egui::DragValue::new(&mut spacing).range(lo..=hi)).changed() {
                 set = Some(json!({"spacing": spacing}));
             }
             if g.style == GridStyle::Graph {
                 ui.label(tr("Strong line every"));
-                let (lo, hi) = frameforge_engine::board_grid::MAJOR;
+                let (lo, hi) = lumen_engine::board_grid::MAJOR;
                 if ui.add(egui::DragValue::new(&mut major).range(lo..=hi)).changed() {
                     set = Some(json!({"major": major}));
                 }
@@ -844,12 +844,12 @@ pub(crate) fn grid_settings(app: &mut FigApp, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let (mut size, mut contrast) = (g.size, g.contrast);
             ui.label(tr("Size"));
-            let (lo, hi) = frameforge_engine::board_grid::SIZE;
+            let (lo, hi) = lumen_engine::board_grid::SIZE;
             if ui.add(egui::Slider::new(&mut size, lo..=hi).max_decimals(2)).changed() {
                 set = Some(json!({"size": size}));
             }
             ui.label(tr("Contrast"));
-            let (lo, hi) = frameforge_engine::board_grid::CONTRAST;
+            let (lo, hi) = lumen_engine::board_grid::CONTRAST;
             if ui.add(egui::Slider::new(&mut contrast, lo..=hi).max_decimals(2)).changed() {
                 set = Some(json!({"contrast": contrast}));
             }

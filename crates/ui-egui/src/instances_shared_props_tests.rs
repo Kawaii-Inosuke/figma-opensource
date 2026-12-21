@@ -1,6 +1,6 @@
 use egui::accesskit::{Node, Role};
-use frameforge_doc::{NodeId, NodeKind};
-use frameforge_engine::Session;
+use lumen_doc::{NodeId, NodeKind};
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::component_swap_default_tests::{centre, click, tree};

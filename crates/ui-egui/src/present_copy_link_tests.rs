@@ -49,7 +49,7 @@ fn cmd_l_over_the_preview_pane_copies_a_link_that_presents_the_frame_it_shows() 
     let at = u.pane().center();
     cmd_l(&mut u, at);
     let link = copied.lock().unwrap().clone().expect("a link on the clipboard");
-    assert_eq!(link, frameforge_engine::cmd::proto::present_link(b));
+    assert_eq!(link, lumen_engine::cmd::proto::present_link(b));
     assert_eq!(u.app.ui.toast.as_ref().map(|t| t.0.as_str()), Some("Link copied"));
     assert!(u.app.ui.preview.is_some() && u.app.ui.present.is_none(), "the pane stays open, nothing presents");
     // The link presents from the pane's frame (B), not from the selected layer's (A).
@@ -66,7 +66,7 @@ fn cmd_l_away_from_the_pane_is_the_editors_shortcut() {
     u.run("proto.preview", json!({"start": b}));
     let pane = u.pane();
     cmd_l(&mut u, pos2(pane.min.x - 200.0, pane.center().y));
-    let present = frameforge_engine::cmd::proto::present_link(b);
+    let present = lumen_engine::cmd::proto::present_link(b);
     assert_ne!(copied.lock().unwrap().as_deref(), Some(present.as_str()), "the pane leaves the key to the editor");
 }
 
@@ -80,7 +80,7 @@ fn cmd_l_in_the_pane_waits_while_text_is_being_edited() {
     u.run("proto.preview", json!({"start": b}));
     let at = u.pane().center();
     cmd_l(&mut u, at);
-    let present = frameforge_engine::cmd::proto::present_link(b);
+    let present = lumen_engine::cmd::proto::present_link(b);
     assert_ne!(copied.lock().unwrap().as_deref(), Some(present.as_str()), "typing keeps the key");
 }
 
@@ -102,7 +102,7 @@ fn cmd_l_copies_the_frame_on_screen_as_it_is_pressed_when_the_prototype_moves_on
     u.frame(vec![k(true), k(false), press]);
     assert_eq!(u.preview()["current"], json!(a), "the press moved the prototype on in the key's frame");
     let link = copied.lock().unwrap().clone().expect("a link on the clipboard");
-    assert_eq!(link, frameforge_engine::cmd::proto::present_link(b), "the link is to the frame on screen as the key was pressed");
+    assert_eq!(link, lumen_engine::cmd::proto::present_link(b), "the link is to the frame on screen as the key was pressed");
 }
 
 /// The preview's own OS window, driven as a native build drives an immediate viewport: a pass of
@@ -166,7 +166,7 @@ fn cmd_l_in_the_popped_out_preview_copies_the_link_and_says_so_in_that_window() 
     window.lock().unwrap().events = vec![egui::Event::PointerMoved(pos2(180.0, 320.0)), k(true), k(false)];
     let mut editor = texts(&u.frame_output(vec![]));
     let link = copied.lock().unwrap().clone().expect("a link on the clipboard");
-    assert_eq!(link, frameforge_engine::cmd::proto::present_link(b));
+    assert_eq!(link, lumen_engine::cmd::proto::present_link(b));
     // The toast shows in the preview's window (from the next pass: egui sizes a new area unseen
     // first, as it does the editor's toasts), and not in the editor's.
     editor.extend(texts(&u.frame_output(vec![])));

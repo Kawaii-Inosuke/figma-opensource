@@ -5,8 +5,8 @@
 //! hashed from its position and the layer: they stay put when the canvas pans or renders in pieces,
 //! scale with the layer when zooming, and every export draws the same grains.
 
-use frameforge_doc::{Noise, NoiseMode, Texture};
-use frameforge_geom::Affine;
+use lumen_doc::{Noise, NoiseMode, Texture};
+use lumen_geom::Affine;
 use tiny_skia::Pixmap;
 
 /// A well-mixed 64-bit hash of a grain cell.

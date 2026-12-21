@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use frameforge_color::{Color, ImageScaleMode, Paint};
-use frameforge_doc::{Document, Effect, EffectKind, ImageData, NodeId, NodeKind, Shadow};
+use lumen_color::{Color, ImageScaleMode, Paint};
+use lumen_doc::{Document, Effect, EffectKind, ImageData, NodeId, NodeKind, Shadow};
 
 use super::{Pixmap, View, render_nodes_into, shadow};
 

@@ -1,14 +1,14 @@
 //! Image pixels for picking: a click selects an image fill only where its pixels show (#2564).
 
-use frameforge_color::{ImagePaint, ImageScaleMode};
-use frameforge_doc::{Document, Node};
-use frameforge_geom::Point;
+use lumen_color::{ImagePaint, ImageScaleMode};
+use lumen_doc::{Document, Node};
+use lumen_geom::Point;
 
 /// Whether `paint` of `n` has a pixel with some alpha at local point `lp`; `None` when the image can't be decoded or its transform can't be inverted.
 pub fn coverage(doc: &Document, paint: &ImagePaint, n: &Node, lp: Point) -> Option<bool> {
-    let pm = frameforge_render::images::get(&paint.image, doc.images.get(&paint.image), &paint.filters, doc.color_profile)?;
+    let pm = lumen_render::images::get(&paint.image, doc.images.get(&paint.image), &paint.filters, doc.color_profile)?;
     let (iw, ih) = (f64::from(pm.width()), f64::from(pm.height()));
-    let inv = frameforge_render::paint::image_transform(paint, iw, ih, n.width, n.height).invert()?;
+    let inv = lumen_render::paint::image_transform(paint, iw, ih, n.width, n.height).invert()?;
     let (x, y) = (lp.x as f32, lp.y as f32);
     let (mut u, mut v) = (inv.sx * x + inv.kx * y + inv.tx, inv.ky * x + inv.sy * y + inv.ty);
     let (w, h) = (pm.width() as f32, pm.height() as f32);

@@ -4,7 +4,7 @@
 //! gesture only translates plain layers ([`crate::selection_cache::moved`]), the layers are
 //! rendered once into a texture of their own (the sprite) and drawn each frame at the same
 //! shifted place as the outline, while the base render is made once without them
-//! ([`frameforge_render::Options::skip`]) from the document the gesture started from, so no render
+//! ([`lumen_render::Options::skip`]) from the document the gesture started from, so no render
 //! is requested again until the gesture ends.
 //!
 //! A layer's own effects are in the sprite. A background blur or glass in it reads what lies under
@@ -20,8 +20,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Weak};
 
 use egui::{Color32, Rect, pos2};
-use frameforge_color::BlendMode;
-use frameforge_doc::{Document, EffectKind, Node, NodeId, NodeKind};
+use lumen_color::BlendMode;
+use lumen_doc::{Document, EffectKind, Node, NodeId, NodeKind};
 use web_time::Instant;
 
 use super::{CanvasState, FigApp};
@@ -36,7 +36,7 @@ pub(super) struct Sprite {
     /// Where the first of them was, in page units (the final shift is read off its move).
     root_at: (f64, f64),
     /// The page area the sprite shows when not shifted, and its pixels.
-    view: frameforge_render::View,
+    view: lumen_render::View,
     /// The pointer-driven shift (page units) while it drags, then the final one.
     delta: (f64, f64),
     zoom: f64,
@@ -46,10 +46,10 @@ pub(super) struct Sprite {
     /// The document and page the sprite belongs to: another one on screen ends it.
     of: (u64, NodeId),
     /// Page rectangle the layers are clipped to (the clipping frames above them).
-    clip: Option<frameforge_geom::Rect>,
+    clip: Option<lumen_geom::Rect>,
     /// What the layers paint, unshifted (page units), and what the page draws above them.
-    bounds: frameforge_geom::Rect,
-    above: Vec<frameforge_geom::Rect>,
+    bounds: lumen_geom::Rect,
+    above: Vec<lumen_geom::Rect>,
     /// The gesture is over (or the plan stopped holding): the sprite stays until the image of the
     /// document without a skip, asked for at or after `release`, is on screen.
     ending: bool,
@@ -71,21 +71,21 @@ struct Live {
 
 /// Start the thread that renders the `roots` of `base` (over the `page` layers, in `bounds` at
 /// `scale`) moved by each shift it is sent, the latest first; it ends with the sprite.
-fn live(ctx: &egui::Context, base: &Arc<Document>, roots: &[NodeId], page: Vec<NodeId>, bounds: frameforge_geom::Rect, scale: f64) -> Option<Live> {
+fn live(ctx: &egui::Context, base: &Arc<Document>, roots: &[NodeId], page: Vec<NodeId>, bounds: lumen_geom::Rect, scale: f64) -> Option<Live> {
     let (to, shifts) = channel::<(f64, f64)>();
     let (done, from) = channel();
     let (ctx, base, roots) = (ctx.clone(), base.clone(), roots.to_vec());
     let render = move || {
         while let Ok(first) = shifts.recv() {
             let by = shifts.try_iter().last().unwrap_or(first);
-            let Some(pix) = frameforge_render::render_area_moved(&base, &roots, &page, bounds, scale, by) else { continue };
+            let Some(pix) = lumen_render::render_area_moved(&base, &roots, &page, bounds, scale, by) else { continue };
             if done.send((by, crate::render_worker::screen_image(&pix, base.color_profile))).is_err() {
                 return;
             }
             ctx.request_repaint();
         }
     };
-    std::thread::Builder::new().name("frameforge-drag-sprite".into()).stack_size(frameforge_render::RENDER_STACK).spawn(render).ok()?;
+    std::thread::Builder::new().name("lumen-drag-sprite".into()).stack_size(lumen_render::RENDER_STACK).spawn(render).ok()?;
     Some(Live { to, from, sent: (0.0, 0.0), shown: (0.0, 0.0) })
 }
 
@@ -234,7 +234,7 @@ pub(super) fn sync(app: &mut FigApp, ctx: &egui::Context, ppp: f32, max_side: u3
 }
 
 /// What the canvas shows that the sprite can't stand in for.
-fn view_allows(ds: &frameforge_engine::DocState) -> bool {
+fn view_allows(ds: &lumen_engine::DocState) -> bool {
     !ds.view.outlines
         && !ds.view.outlines_selection
         && !ds.view.outline_hidden
@@ -243,7 +243,7 @@ fn view_allows(ds: &frameforge_engine::DocState) -> bool {
         && !(ds.view.proof_srgb && !ds.doc.color_profile.is_srgb())
 }
 
-/// The largest scale `frameforge_render::render_area` renders at (it clamps to this).
+/// The largest scale `lumen_render::render_area` renders at (it clamps to this).
 const RENDER_AREA_MAX_SCALE: f64 = 64.0;
 
 /// Normal, or the pass-through of groups and frames (which draws like it unless the layers in them blend).
@@ -263,7 +263,7 @@ fn shadow_blends_beneath(doc: &Document, n: &Node) -> bool {
 /// Whether layer `id` can be drawn apart from the rest: it blends normally and what it sits in is
 /// plain (its own effects are drawn with it, unless a shadow blends with what lies beneath, see
 /// [`shadow_blends_beneath`]).
-fn plain(doc: &Document, id: NodeId, clip: &mut Option<frameforge_geom::Rect>) -> bool {
+fn plain(doc: &Document, id: NodeId, clip: &mut Option<lumen_geom::Rect>) -> bool {
     let Some(n) = doc.node(id) else { return false };
     // Its own effects are drawn into the sprite (backdrop ones read where it is: see [`Live`]).
     if !ordinary(n.blend) || n.is_mask || shadow_blends_beneath(doc, n) {
@@ -294,7 +294,7 @@ fn plain(doc: &Document, id: NodeId, clip: &mut Option<frameforge_geom::Rect>) -
             }
             // Its world box is the clip only when the frame is axis-aligned: for a rotated or skewed
             // one it is just the box around the real clip, and the layers would paint outside it.
-            if !frameforge_geom::is_axis_aligned(doc.world_transform(a.id)) {
+            if !lumen_geom::is_axis_aligned(doc.world_transform(a.id)) {
                 return false;
             }
             let Some(b) = doc.world_bounds(a.id) else { return false };
@@ -308,8 +308,8 @@ fn plain(doc: &Document, id: NodeId, clip: &mut Option<frameforge_geom::Rect>) -
 
 /// Whether layers painting `bounds` (clipped to `clip`), shifted by `d`, would show over one of the
 /// `above` areas, which the page draws above them.
-fn covers(bounds: frameforge_geom::Rect, clip: Option<frameforge_geom::Rect>, above: &[frameforge_geom::Rect], d: (f64, f64)) -> bool {
-    let at = bounds + frameforge_geom::Vec2::new(d.0, d.1);
+fn covers(bounds: lumen_geom::Rect, clip: Option<lumen_geom::Rect>, above: &[lumen_geom::Rect], d: (f64, f64)) -> bool {
+    let at = bounds + lumen_geom::Vec2::new(d.0, d.1);
     let at = clip.map_or(at, |c| c.intersect(at));
     above.iter().any(|a| {
         let i = a.intersect(at);
@@ -319,7 +319,7 @@ fn covers(bounds: frameforge_geom::Rect, clip: Option<frameforge_geom::Rect>, ab
 
 /// The page areas of what draws above the `roots` (not in `sel`): at every level up to the page, the
 /// visible layers painted after the one holding a root (in its parent's paint order).
-fn above(doc: &Document, roots: &[NodeId], sel: &[NodeId]) -> Vec<frameforge_geom::Rect> {
+fn above(doc: &Document, roots: &[NodeId], sel: &[NodeId]) -> Vec<lumen_geom::Rect> {
     let mut out = Vec::new();
     for r in roots {
         let mut child = *r;
@@ -362,7 +362,7 @@ fn plan(
     if crate::theme::Tokens::get(ctx).dark {
         let section = |i: NodeId| base.node(i).is_some_and(|n| matches!(n.kind, NodeKind::Section { .. }));
         let dragged = || sel.iter().flat_map(|i| base.subtree(*i));
-        let reads_page = dragged().any(|i| base.node(i).is_some_and(frameforge_render::backdrop::has_effects));
+        let reads_page = dragged().any(|i| base.node(i).is_some_and(lumen_render::backdrop::has_effects));
         let page = || base.page_of(sel[0]).map(|p| base.subtree(p)).unwrap_or_default();
         if dragged().any(section) || (reads_page && page().into_iter().any(section)) {
             return None;
@@ -405,17 +405,17 @@ fn plan(
         return None;
     }
     let page_layers = base.node(page).map(|p| p.children.clone()).unwrap_or_default();
-    let pix = frameforge_render::render_area_over(base, &roots, &page_layers, bounds, scale)?;
+    let pix = lumen_render::render_area_over(base, &roots, &page_layers, bounds, scale)?;
     // What came back is what the texture is made of: the same limits again.
     let (pw, ph) = (f64::from(pix.width()), f64::from(pix.height()));
     if !(pw <= side && ph <= side && pw * ph <= canvas_px * MAX_AREA_FACTOR) {
         return None;
     }
-    let view = frameforge_render::View { origin: (bounds.x0, bounds.y0), scale, width: pix.width(), height: pix.height() };
-    let tex = ctx.load_texture("frameforge-drag-sprite", crate::render_worker::screen_image(&pix, base.color_profile), egui::TextureOptions::LINEAR);
+    let view = lumen_render::View { origin: (bounds.x0, bounds.y0), scale, width: pix.width(), height: pix.height() };
+    let tex = ctx.load_texture("lumen-drag-sprite", crate::render_worker::screen_image(&pix, base.color_profile), egui::TextureOptions::LINEAR);
     let t = base.world_transform(roots[0]).translation();
     let reads_under =
-        roots.iter().flat_map(|i| base.subtree(*i)).any(|i| base.node(i).is_some_and(|n| n.visible && frameforge_render::backdrop::has_effects(n)));
+        roots.iter().flat_map(|i| base.subtree(*i)).any(|i| base.node(i).is_some_and(|n| n.visible && lumen_render::backdrop::has_effects(n)));
     let live = if reads_under { live(ctx, base, &roots, page_layers, bounds, scale) } else { None };
     Some(Sprite {
         tex,
@@ -439,14 +439,14 @@ fn plan(
 #[cfg(test)]
 mod plain_tests {
     use super::plain;
-    use frameforge_engine::Session;
+    use lumen_engine::Session;
     use serde_json::{Value, json};
 
-    fn id(v: &Value) -> frameforge_doc::NodeId {
-        frameforge_engine::params::id_of(&v["id"]).or_else(|| frameforge_engine::params::id_of(&v["ids"][0])).unwrap()
+    fn id(v: &Value) -> lumen_doc::NodeId {
+        lumen_engine::params::id_of(&v["id"]).or_else(|| lumen_engine::params::id_of(&v["ids"][0])).unwrap()
     }
 
-    fn rect(s: &mut Session, x: f64) -> frameforge_doc::NodeId {
+    fn rect(s: &mut Session, x: f64) -> lumen_doc::NodeId {
         id(&s.execute("shape.rectangle", &json!({"x": x, "y": 0, "width": 40, "height": 40})).unwrap())
     }
 
@@ -458,7 +458,7 @@ mod plain_tests {
         assert!(plain(s.doc().unwrap(), a, &mut None), "in a plain group it is plain");
         s.execute("bool.union", &json!({"ids": [g, c]})).unwrap();
         let doc = s.doc().unwrap();
-        assert!(doc.ancestors(a).iter().any(|p| matches!(doc.node(*p).map(|n| &n.kind), Some(frameforge_doc::NodeKind::BooleanOp { .. }))));
+        assert!(doc.ancestors(a).iter().any(|p| matches!(doc.node(*p).map(|n| &n.kind), Some(lumen_doc::NodeKind::BooleanOp { .. }))));
         assert!(!plain(doc, a, &mut None), "its group sits in a boolean result");
     }
 
@@ -474,7 +474,7 @@ mod plain_tests {
         assert!(!plain(doc, a, &mut None), "its group is masked");
     }
 
-    fn frame_with_child(s: &mut Session, props: Value) -> (frameforge_doc::NodeId, frameforge_doc::NodeId) {
+    fn frame_with_child(s: &mut Session, props: Value) -> (lumen_doc::NodeId, lumen_doc::NodeId) {
         let f = id(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 200, "height": 200})).unwrap());
         s.execute("node.set", &json!({"id": f, "props": props})).unwrap();
         let c = id(&s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 40, "height": 40, "parent": f})).unwrap());
@@ -494,7 +494,7 @@ mod plain_tests {
             let mut s = Session::new();
             let (f, c) = frame_with_child(&mut s, props.clone());
             let n = s.doc().unwrap().node(f).unwrap();
-            assert!(n.opacity < 1.0 || !n.effects.is_empty() || n.blend != frameforge_color::BlendMode::PassThrough, "{props} took");
+            assert!(n.opacity < 1.0 || !n.effects.is_empty() || n.blend != lumen_color::BlendMode::PassThrough, "{props} took");
             assert!(!plain(s.doc().unwrap(), c, &mut None), "an ancestor with {props}");
         }
     }
@@ -553,7 +553,7 @@ mod plain_tests {
         s.execute("node.set", &json!({"ids": [f], "props": {"layoutMode": "HORIZONTAL"}})).unwrap();
         let first = id(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 40, "height": 40, "parent": f})).unwrap());
         let last = id(&s.execute("shape.rectangle", &json!({"x": 50, "y": 0, "width": 40, "height": 40, "parent": f})).unwrap());
-        let bounds = |doc: &frameforge_doc::Document, i| doc.world_render_bounds(i).unwrap();
+        let bounds = |doc: &lumen_doc::Document, i| doc.world_render_bounds(i).unwrap();
         let doc = s.doc().unwrap();
         assert_eq!(super::above(doc, &[first], &[first]), vec![bounds(doc, last)], "in order: the last child is above the first");
         assert!(super::above(doc, &[last], &[last]).is_empty());
@@ -595,13 +595,13 @@ mod plain_tests {
         let mut s = Session::new();
         let r = rect(&mut s, 0.0);
         let mut doc = s.doc().unwrap().clone();
-        for e in [frameforge_doc::Effect::drop_shadow(), frameforge_doc::Effect::inner_shadow()] {
+        for e in [lumen_doc::Effect::drop_shadow(), lumen_doc::Effect::inner_shadow()] {
             doc.node_mut(r).unwrap().effects = vec![e];
             assert!(plain(&doc, r, &mut None), "a normal shadow is drawn with the layer");
-            if let frameforge_doc::EffectKind::DropShadow(sh) | frameforge_doc::EffectKind::InnerShadow(sh) =
+            if let lumen_doc::EffectKind::DropShadow(sh) | lumen_doc::EffectKind::InnerShadow(sh) =
                 &mut doc.node_mut(r).unwrap().effects[0].kind
             {
-                sh.blend = frameforge_color::BlendMode::Multiply;
+                sh.blend = lumen_color::BlendMode::Multiply;
             }
             assert!(!plain(&doc, r, &mut None), "a multiply shadow keeps the old way");
         }
@@ -613,16 +613,16 @@ mod plain_tests {
         let mut s = Session::new();
         let (f, c) = frame_with_child(&mut s, json!({"clip": false}));
         let mut doc = s.doc().unwrap().clone();
-        let mut shadow = frameforge_doc::Effect::drop_shadow();
-        if let frameforge_doc::EffectKind::DropShadow(sh) = &mut shadow.kind {
-            sh.blend = frameforge_color::BlendMode::Multiply;
+        let mut shadow = lumen_doc::Effect::drop_shadow();
+        if let lumen_doc::EffectKind::DropShadow(sh) = &mut shadow.kind {
+            sh.blend = lumen_color::BlendMode::Multiply;
         }
         doc.node_mut(c).unwrap().effects = vec![shadow];
-        for (blend, through) in [(frameforge_color::BlendMode::PassThrough, true), (frameforge_color::BlendMode::Normal, false)] {
+        for (blend, through) in [(lumen_color::BlendMode::PassThrough, true), (lumen_color::BlendMode::Normal, false)] {
             doc.node_mut(f).unwrap().blend = blend;
             assert_eq!(plain(&doc, f, &mut None), !through, "{blend:?}: the frame isolates its children only when not pass-through");
         }
-        doc.node_mut(f).unwrap().blend = frameforge_color::BlendMode::PassThrough;
+        doc.node_mut(f).unwrap().blend = lumen_color::BlendMode::PassThrough;
         doc.node_mut(c).unwrap().visible = false;
         assert!(plain(&doc, f, &mut None), "a hidden child draws no shadow");
     }

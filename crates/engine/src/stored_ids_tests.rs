@@ -3,8 +3,8 @@
 //! before one named like it, and the Tailwind export and expressions read the stored id. Names still
 //! work where a person types them.
 
-use frameforge_doc::VariableValue;
-use frameforge_doc::proto::Expr;
+use lumen_doc::VariableValue;
+use lumen_doc::proto::Expr;
 use serde_json::{Value, json};
 
 use crate::Session;

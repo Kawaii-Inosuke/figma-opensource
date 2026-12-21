@@ -3,9 +3,9 @@
 //! pattern as it is. The numbers in [`the_public_example_comes_out_the_same`] are from a public
 //! explanation of how the fit works.
 
-use frameforge_doc::{StrokeAlign, StrokeProps, WidthProfile};
-use frameforge_geom::Point;
-use frameforge_geom::kurbo::{BezPath, Rect, Shape};
+use lumen_doc::{StrokeAlign, StrokeProps, WidthProfile};
+use lumen_geom::Point;
+use lumen_geom::kurbo::{BezPath, Rect, Shape};
 
 use crate::width::{dash_pattern, line_dashes, subpath_dashes};
 use crate::{stroke_center, stroke_outline};

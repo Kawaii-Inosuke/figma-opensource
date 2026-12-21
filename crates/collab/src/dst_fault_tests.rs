@@ -6,13 +6,13 @@
 //! for an older app) and end converged, valid, with sequence numbers that never go back, deleted
 //! ids that aren't live, and no undo that reverted someone else's write.
 //!
-//! One seed: `FRAMEFORGE_DST_SEED=7 cargo test -p frameforge-collab dst_fault`.
+//! One seed: `LUMEN_DST_SEED=7 cargo test -p lumen-collab dst_fault`.
 
 use std::collections::BTreeMap;
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Collection, Comment, Document, Message, Mode, NodeId, NodeKind, TextData, Variable, VariableType, VariableValue};
-use frameforge_geom::Affine;
+use lumen_color::{Color, Paint};
+use lumen_doc::{Collection, Comment, Document, Message, Mode, NodeId, NodeKind, TextData, Variable, VariableType, VariableValue};
+use lumen_geom::Affine;
 
 use crate::delta_snapshot_tests::LEGACY_CLIENT_VERSION;
 use crate::server::MAX_DELETED;
@@ -437,7 +437,7 @@ fn the_fixture_and_every_kind_of_edit_stay_valid() {
 
 #[test]
 fn dst_fault_injection_converges_on_every_seed() {
-    let seeds: Vec<u64> = match std::env::var("FRAMEFORGE_DST_SEED").ok().and_then(|s| s.parse().ok()) {
+    let seeds: Vec<u64> = match std::env::var("LUMEN_DST_SEED").ok().and_then(|s| s.parse().ok()) {
         Some(one) => vec![one],
         None => (0..32).collect(),
     };

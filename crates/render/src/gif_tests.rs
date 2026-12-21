@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use frameforge_color::{ColorProfile, ImageFilters, ImageScaleMode, Paint};
-use frameforge_doc::{Document, ImageData, NodeKind};
+use lumen_color::{ColorProfile, ImageFilters, ImageScaleMode, Paint};
+use lumen_doc::{Document, ImageData, NodeKind};
 use image::codecs::gif::{GifEncoder, Repeat};
 use image::{Delay, Frame, RgbaImage};
 

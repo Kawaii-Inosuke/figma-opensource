@@ -3,8 +3,8 @@
 //! comes round. Videos play from when their screen shows, or their overlay opens; the player's
 //! clock for them is [`Presenter::media_clock`]. No sound is played: mute is state only.
 
-use frameforge_color::{ImagePaint, PaintKind, Playhead};
-use frameforge_doc::proto::{MAX_VIDEO_SECS, VideoOp};
+use lumen_color::{ImagePaint, PaintKind, Playhead};
+use lumen_doc::proto::{MAX_VIDEO_SECS, VideoOp};
 
 use super::{Document, NodeId, OverlayState, Presenter, Trigger, Value, json};
 
@@ -19,7 +19,7 @@ pub(super) struct Media {
 fn video(doc: &Document, id: NodeId) -> Option<(&ImagePaint, f64, f64)> {
     doc.node(id)?.fills.iter().find_map(|p| match &p.kind {
         PaintKind::Image(img) => {
-            frameforge_render::images::video_timing(&img.image, doc.images.get(&img.image)).map(|(total, frame)| (img, total, frame))
+            lumen_render::images::video_timing(&img.image, doc.images.get(&img.image)).map(|(total, frame)| (img, total, frame))
         }
         _ => None,
     })
@@ -90,7 +90,7 @@ impl Presenter {
         let ended = !img.video.looping && m.playhead.time(t) >= total;
         let mut shown = img.clone();
         shown.video.playhead = Some(m.playhead);
-        let Some((at, playing)) = frameforge_render::images::video_at(&shown, doc.images.get(&img.image), t) else { return false };
+        let Some((at, playing)) = lumen_render::images::video_at(&shown, doc.images.get(&img.image), t) else { return false };
         let at = at.rem_euclid(total);
         let n = secs(n);
         let seek = |to: f64| to.clamp(0.0, total);
@@ -196,7 +196,7 @@ impl Presenter {
                 let m = self.media_of(img, id);
                 let mut shown = img.clone();
                 shown.video.playhead = Some(m.playhead);
-                let (at, playing) = frameforge_render::images::video_at(&shown, doc.images.get(&img.image), t)?;
+                let (at, playing) = lumen_render::images::video_at(&shown, doc.images.get(&img.image), t)?;
                 Some(json!({"id": id, "time": at, "playing": playing, "muted": m.muted, "sound": false}))
             })
             .collect();

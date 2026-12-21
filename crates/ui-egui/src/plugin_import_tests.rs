@@ -2,7 +2,7 @@
 //! nothing until the user approves the hosts it shows; one that doesn't read the web is imported at
 //! once.
 
-use frameforge_engine::Session;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -10,14 +10,14 @@ use crate::plugins_browse_tests::{centre, click, named, shows};
 
 /// A plugin folder in the temp folder whose manifest has `permissions`; its manifest's path.
 fn folder(tag: &str, permissions: serde_json::Value) -> String {
-    let dir = std::env::temp_dir().join(format!("frameforge-import-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-import-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let wasm =
-        wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "frameforge_run") (param i32) (result i32) i32.const 0))"#).unwrap();
+        wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "lumen_run") (param i32) (result i32) i32.const 0))"#).unwrap();
     std::fs::write(dir.join("p.wasm"), wasm).unwrap();
     let manifest =
         json!({"id": format!("org.test.{tag}"), "name": "Catalogue", "version": "1.0.0", "main": "p.wasm", "api": 9, "permissions": permissions});
-    let path = dir.join("frameforge-plugin.json");
+    let path = dir.join("lumen-plugin.json");
     std::fs::write(&path, manifest.to_string()).unwrap();
     path.to_string_lossy().into_owned()
 }

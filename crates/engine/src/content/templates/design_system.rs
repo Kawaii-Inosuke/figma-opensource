@@ -3,7 +3,7 @@
 //! input component sets and a card, all bound to the variables, used in one form shown in both
 //! modes.
 
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::{Value, json};
 
 use super::kit::{H, Kit, TYPE, V, merged};

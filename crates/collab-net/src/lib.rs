@@ -1,7 +1,7 @@
-//! Live sessions over the network for Frameforge (milestone M9, steps 2 and 4
+//! Live sessions over the network for Lumen (milestone M9, steps 2 and 4
 //! of `docs/collab-protocol.md`): the WebSocket transport, the session host the desktop app embeds,
 //! invite links, and presence relay. It carries the collaboration core's messages
-//! ([`frameforge_collab::message`]) and runs its [`Server`](frameforge_collab::Server) as the host's
+//! ([`lumen_collab::message`]) and runs its [`Server`](lumen_collab::Server) as the host's
 //! authority.
 //!
 //! The app installs a [`NetLink`] into the engine session (`session.live.install(…)`); the

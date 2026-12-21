@@ -4,8 +4,8 @@
 //! and one undo takes it away.
 
 use egui::{LayerId, Order, Rect};
-use frameforge_doc::{BoardItem, NodeId};
-use frameforge_engine::tools::ToolId;
+use lumen_doc::{BoardItem, NodeId};
+use lumen_engine::tools::ToolId;
 use serde_json::json;
 
 use crate::board_ui_tests::{board, click, mind_map, select};
@@ -84,11 +84,11 @@ fn clicking_a_handle_adds_a_child_there_and_types_in_it() {
     click(&mut u, at);
     // While typing, the selection is the node's text.
     let sel = u.app.session.selection().first().copied().expect("the new node is selected");
-    let new = frameforge_engine::board::owner_of_text(u.app.session.doc().unwrap(), sel).unwrap_or(sel);
+    let new = lumen_engine::board::owner_of_text(u.app.session.doc().unwrap(), sel).unwrap_or(sel);
     assert_eq!(parent(&u, new), Some(root), "a child of the node");
     assert!(screen_box(&u, new).min.x > r.max.x, "on the handle's side");
     let te = u.app.session.ds().unwrap().text_edit.clone().expect("typing");
-    assert_eq!(frameforge_engine::board::owner_of_text(u.app.session.doc().unwrap(), te.id), Some(new), "typing in the new node");
+    assert_eq!(lumen_engine::board::owner_of_text(u.app.session.doc().unwrap(), te.id), Some(new), "typing in the new node");
     u.app.run("edit.undo", json!({})).unwrap();
     u.frame(vec![]);
     assert_eq!(u.app.session.doc().unwrap().ids().count(), count, "one undo takes it away");
@@ -97,7 +97,7 @@ fn clicking_a_handle_adds_a_child_there_and_types_in_it() {
 /// The node the selection is in (while typing, the selection is the node's text).
 fn selected_node(u: &Ui) -> NodeId {
     let sel = u.app.session.selection().first().copied().expect("a selection");
-    frameforge_engine::board::owner_of_text(u.app.session.doc().unwrap(), sel).unwrap_or(sel)
+    lumen_engine::board::owner_of_text(u.app.session.doc().unwrap(), sel).unwrap_or(sel)
 }
 
 #[test]
@@ -121,12 +121,12 @@ fn a_child_node_also_shows_a_sibling_handle_where_its_next_sibling_goes() {
     click(&mut u, sib.center());
     let new = selected_node(&u);
     assert_eq!(parent(&u, new), Some(root), "a sibling, not a child");
-    let next = |u: &Ui, n| frameforge_engine::board::mind_sibling(u.app.session.doc().unwrap(), n, 1);
+    let next = |u: &Ui, n| lumen_engine::board::mind_sibling(u.app.session.doc().unwrap(), n, 1);
     assert_eq!(next(&u, kids[0]), Some(new), "right after the node");
     assert_eq!(next(&u, new), Some(kids[1]), "before the node's next sibling");
     assert!(screen_box(&u, new).min.y > screen_box(&u, kids[0]).max.y, "below the node");
     let te = u.app.session.ds().unwrap().text_edit.clone().expect("typing");
-    assert_eq!(frameforge_engine::board::owner_of_text(u.app.session.doc().unwrap(), te.id), Some(new), "typing in the new node");
+    assert_eq!(lumen_engine::board::owner_of_text(u.app.session.doc().unwrap(), te.id), Some(new), "typing in the new node");
     u.app.run("edit.undo", json!({})).unwrap();
     u.frame(vec![]);
     assert_eq!(u.app.session.doc().unwrap().ids().count(), count, "one undo takes it away");

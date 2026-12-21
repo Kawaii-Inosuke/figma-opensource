@@ -3,8 +3,8 @@
 //! variables out silently.
 
 use egui::{Pos2, RawInput, Rect, pos2, vec2};
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -13,9 +13,9 @@ use crate::style_picker::StyleSlot;
 /// A selected rectangle in a file that enabled the library "Kit", whose file no longer publishes
 /// one; the library's folder (one per `tag`, as tests run in parallel), to remove afterwards.
 fn file_with_a_gone_library(tag: &str) -> (Ui, NodeId, std::path::PathBuf) {
-    let dir = std::env::temp_dir().join(format!("frameforge-unconnected-library-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-unconnected-library-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("kit.frameforge");
+    let path = dir.join("kit.lumen");
     let mut kit = Session::new();
     kit.execute("file.rename", &json!({"name": "Kit"})).ok();
     kit.execute("style.create", &json!({"type": "paint", "name": "Ocean", "value": "#00ffff"})).unwrap();
@@ -58,7 +58,7 @@ fn the_style_picker_says_a_library_isnt_connected() {
 fn the_variable_picker_says_a_library_isnt_connected() {
     let (mut u, r, dir) = file_with_a_gone_library("variable");
     let screen = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1440.0, 900.0))), ..Default::default() };
-    let _ = u.ctx.run_ui(screen, |ui| crate::variable_ui::open(ui, &[r], "fills/0/color", frameforge_doc::VariableType::Color, pos2(500.0, 180.0)));
+    let _ = u.ctx.run_ui(screen, |ui| crate::variable_ui::open(ui, &[r], "fills/0/color", lumen_doc::VariableType::Color, pos2(500.0, 180.0)));
     let said = warnings(&mut u);
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(said.len(), 1, "{said:?}");

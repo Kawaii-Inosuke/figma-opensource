@@ -7,12 +7,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use frameforge_collab::message::{
+use lumen_collab::message::{
     self, Access, Admin, AdminReply, ClientMsg, Detached, FileInfo, HostInfo, LibraryReply, LibraryReq, LinkInfo, NewLink, PluginReply, PluginReq,
     Presence, ServerMsg,
 };
-use frameforge_doc::{Document, NodeId};
-use frameforge_engine::live::{Event, NetReply, NetRequest, Shared, Status};
+use lumen_doc::{Document, NodeId};
+use lumen_engine::live::{Event, NetReply, NetRequest, Shared, Status};
 
 use crate::driver::{Driver, Socket};
 use crate::exchange::{self, Next};
@@ -116,10 +116,10 @@ fn failure(events: &[Event]) -> Option<&str> {
 fn welcome() -> ServerMsg {
     let mut doc = Document::new("Poster");
     doc.repair();
-    let mut server = frameforge_collab::Server::new(doc, TOKEN, frameforge_collab::Limits::default());
-    let ClientMsg::Hello(h) = frameforge_collab::Client::hello(FILE, TOKEN, "Ada", "") else { panic!("no hello") };
+    let mut server = lumen_collab::Server::new(doc, TOKEN, lumen_collab::Limits::default());
+    let ClientMsg::Hello(h) = lumen_collab::Client::hello(FILE, TOKEN, "Ada", "") else { panic!("no hello") };
     let (_, outs) = server.join(h).unwrap();
-    outs.into_iter().find_map(|o| if let frameforge_collab::Outgoing::To(_, w @ ServerMsg::Welcome { .. }) = o { Some(w) } else { None }).unwrap()
+    outs.into_iter().find_map(|o| if let lumen_collab::Outgoing::To(_, w @ ServerMsg::Welcome { .. }) = o { Some(w) } else { None }).unwrap()
 }
 
 /// The server makes the links and codes for others, each step checked.
@@ -333,7 +333,7 @@ fn background_requests_ask_about_hosting_and_sharing() {
     let create = Admin::CreateLink { file: FILE.into(), access: Access::View, label: String::new() };
     let (reply, _) = background(req(Some(create)), &[hosting(), admin(AdminReply::Link(new_link("v2", Access::View, TOKEN)))]);
     assert!(
-        matches!(reply, NetReply::Hosting(Ok((_, Some(AdminReply::Link(l))))) if l.token.starts_with("frameforge://join?") && l.token.contains(TOKEN))
+        matches!(reply, NetReply::Hosting(Ok((_, Some(AdminReply::Link(l))))) if l.token.starts_with("lumen://join?") && l.token.contains(TOKEN))
     );
     // Stopping a share revokes its links, with the key when the address carries it.
     let stop =
@@ -375,7 +375,7 @@ fn directory(r: PluginReply) -> ServerMsg {
 }
 
 fn link() -> String {
-    format!("frameforge://join?host=127.0.0.1:47910&file={FILE}&token={TOKEN}")
+    format!("lumen://join?host=127.0.0.1:47910&file={FILE}&token={TOKEN}")
 }
 
 /// The browser opens a team library, asks, and takes the answer; failures come back as answers.

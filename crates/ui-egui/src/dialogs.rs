@@ -4,9 +4,9 @@
 use std::path::Path;
 
 use egui::{Align2, Context, CornerRadius, RichText, Sense, Stroke, vec2};
-use frameforge_color::ColorProfile;
-use frameforge_doc::{ExportFormat, ExportSetting, ExportSize, NodeId};
-use frameforge_engine::cmd::file::{export_jobs, exportable_layers};
+use lumen_color::ColorProfile;
+use lumen_doc::{ExportFormat, ExportSetting, ExportSize, NodeId};
+use lumen_engine::cmd::file::{export_jobs, exportable_layers};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -64,7 +64,7 @@ pub fn window_failed(error: &str, backend_set: bool, tried: Option<&str>) -> Str
             "{}
 
 set WGPU_BACKEND=gl
-frameforge.exe",
+lumen.exe",
             tr("Updating the graphics driver often helps. To use OpenGL only, start Lumen from a Command Prompt with:")
         )
     } else {
@@ -172,6 +172,14 @@ fn about_body(ui: &mut egui::Ui, t: &Tokens) {
         crate::theme::paint_app_icon(ui, r);
         ui.vertical(|ui| {
             ui.label(RichText::new(NAME).font(semibold(18.0)).color(t.text));
+            // A release says the version it was tagged with (v1.2 → 1.2); a build made on a
+            // computer without a tag says so.
+            #[cfg(not(target_arch = "wasm32"))]
+            let version = match crate::lumen_update::version() {
+                Some(v) => v.to_string(),
+                None => trf("{version} (local build)", &[("version", &crate::channel::version())]),
+            };
+            #[cfg(target_arch = "wasm32")]
             let version = crate::channel::version();
             ui.label(RichText::new(trf("Version {version}", &[("version", &version)])).color(t.text_secondary));
             // Which channel this is, and where to report a problem with it: a Nightly is not the
@@ -303,7 +311,7 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                     }
                     crate::widgets::label(
                         ui,
-                        tr("frameforge:// links from a browser, chat or email open this app and join the session."),
+                        tr("lumen:// links from a browser, chat or email open this app and join the session."),
                         t.text_secondary,
                     );
                 }
@@ -312,25 +320,6 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                     ui.label(tr("Your name"));
                     crate::live::name_field(app, ui, egui::Id::unique("pref_user_name"), 160.0);
                 });
-                ui.add_space(8.0);
-                ui.horizontal(|ui| {
-                    ui.label(tr("Server for online sharing"));
-                    // Where Share ▸ Online keeps files and join codes are asked; no key here
-                    // (preferences are saved as text).
-                    let name = tr("Server for online sharing");
-                    if let Some(url) =
-                        crate::widgets::text_field_named(ui, egui::Id::unique("pref_publish_server"), &prefs.publish_server, 220.0, name)
-                    {
-                        app.run("pref.publishServer", json!({"url": url}));
-                    }
-                    let usual = prefs.publish_server == frameforge_engine::live::DEFAULT_SERVER;
-                    if crate::widgets::button(ui, tr("Reset"), false, !usual).on_hover_text(tr("Back to the Lumen server")).clicked() {
-                        app.run("pref.publishServer", json!({}));
-                    }
-                });
-                if prefs.publish_server.is_empty() {
-                    crate::widgets::label(ui, tr("Online sharing is off: files are shared on the local network only."), t.text_secondary);
-                }
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     ui.label(tr("Nudge amount"));
@@ -465,6 +454,8 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
     combine_pdf::dialog(app, ctx);
     #[cfg(not(target_arch = "wasm32"))]
     crate::home::cloud_files::windows(app, ctx);
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::lumen_update::window_ui(app, ctx);
     color_profile_dialog(app, ctx);
     crate::plugins_ui::show(app, ctx);
     crate::live::join_dialog(app, ctx);
@@ -479,9 +470,9 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
 /// suite's `AI-MCP` flag the person's own consent comes first (*Let AI agents use this window*,
 /// `connectAgents`, off by default, as PhotoCraft saves it), then the page's Allow Agent Control and
 /// Control Port. With the flag the launcher's switch decides (the page has no switch of
-/// its own) and the page adds the folders, When Frameforge is closed and
+/// its own) and the page adds the folders, When Lumen is closed and
 /// the servers agents can reach. A change runs `pref.agents`, which keeps it in the preferences,
-/// where `frameforge-cli mcp` reads it too.
+/// where `lumen-cli mcp` reads it too.
 #[cfg(not(target_arch = "wasm32"))]
 fn agent_settings(app: &mut FigApp, ctx: &Context) {
     use craft_automation::ui::agents::AgentsPage;
@@ -495,7 +486,7 @@ fn agent_settings(app: &mut FigApp, ctx: &Context) {
         return;
     }
     let settings = app.session.prefs.agents.clone();
-    let consent = frameforge_engine::agents_consent(app.session.prefs.connect_agents);
+    let consent = lumen_engine::agents_consent(app.session.prefs.connect_agents);
     let mut next_consent = None;
     // A list the command refused stays in the field to be corrected, rather than going back to the saved one.
     let refused = egui::Id::unique("agent_servers_refused");
@@ -513,13 +504,13 @@ fn agent_settings(app: &mut FigApp, ctx: &Context) {
             next_consent = Some(!consent);
         }
         if AgentsPage::new(PAGE, &mut draft, &status).mcp_flag(mcp_flag).show(ui).changed {
-            next = draft.get::<frameforge_engine::AgentSettings>(PAGE).filter(|next| *next != settings);
+            next = draft.get::<lumen_engine::AgentSettings>(PAGE).filter(|next| *next != settings);
         }
         if !mcp_flag {
             return;
         }
         // The collaboration servers agents may join and publish to, as `--automation-allow-server`
-        // gives them to `frameforge-cli mcp`; none unless the person adds them.
+        // gives them to `lumen-cli mcp`; none unless the person adds them.
         ui.add_space(8.0);
         ui.label(tr("Servers agents can reach"));
         next_servers = crate::widgets::multiline_field(

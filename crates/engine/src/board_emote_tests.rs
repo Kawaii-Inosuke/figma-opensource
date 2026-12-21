@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use frameforge_collab::message::{ClientMsg, Hello, ServerMsg, Signal, client_version};
-use frameforge_collab::{Client, Outgoing};
+use lumen_collab::message::{ClientMsg, Hello, ServerMsg, Signal, client_version};
+use lumen_collab::{Client, Outgoing};
 use serde_json::json;
 
 use crate::board::Emote;
@@ -74,7 +74,7 @@ fn an_emote_reaches_the_others_in_a_live_session() {
     assert_eq!(got, vec![Signal::emote("clap", page, 5.0, 6.0)]);
     // Ada's app shows it on the session's board, with the host's name.
     let (mut b, script_b) = session();
-    b.execute("collab.join", &json!({"link": "frameforge://join?host=a:1&file=f&token=t"})).unwrap();
+    b.execute("collab.join", &json!({"link": "lumen://join?host=a:1&file=f&token=t"})).unwrap();
     push(&script_b, vec![Event::Welcome { info: info(Role::Guest, ada), peers: vec![peer(me, "Hana")] }, Event::Sync(ada_welcome)]);
     b.live_poll();
     assert!(b.live_shared() && crate::board::is_board(b.doc().unwrap()));

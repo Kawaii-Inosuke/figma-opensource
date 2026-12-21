@@ -1,8 +1,8 @@
-//! Team libraries: a file's published library kept on a `frameforge-server` under that file, and
+//! Team libraries: a file's published library kept on a `lumen-server` under that file, and
 //! used by other files through one of its share links (a view link is enough to read it).
 //!
 //! A library on a server is the same published library a library file holds (manifest and
-//! snapshot, with per-asset versions), carried as a small `.frameforge` archive holding only it. Its
+//! snapshot, with per-asset versions), carried as a small `.lumen` archive holding only it. Its
 //! link takes the place of a library file's path in [`LibraryLink::path`], so everything else
 //! (the Assets panel, placing components, updates with overrides kept) works as for library files.
 //! The engine never opens a socket: requests go through the app's [`LiveLink`](crate::live::LiveLink).
@@ -15,8 +15,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Cursor;
 use std::sync::Arc;
 
-use frameforge_collab::message::{AssetActions, AssetUsage, Detached, LibraryReply, LibraryReq, MAX_ASSET_USAGE, Usage};
-use frameforge_doc::{DetachCount, Document, ImportedRecord, NodeId, NodeKind, PublishedLibrary};
+use lumen_collab::message::{AssetActions, AssetUsage, Detached, LibraryReply, LibraryReq, MAX_ASSET_USAGE, Usage};
+use lumen_doc::{DetachCount, Document, ImportedRecord, NodeId, NodeKind, PublishedLibrary};
 
 use crate::live::{NetReply, NetRequest};
 use crate::{EngineError, Result, Session};
@@ -34,13 +34,13 @@ pub const MAX_TEAM_LIBRARIES: usize = 500;
 /// How [`Prefs::team_libraries`](crate::Prefs) keeps a link: its SHA-256, so the preferences hold
 /// no token.
 fn link_key(link: &str) -> String {
-    frameforge_format::image_hash(link.trim().as_bytes())
+    lumen_format::image_hash(link.trim().as_bytes())
 }
 
 /// Whether a library's path is a share link of a file on a server (else it is a library file).
 pub fn is_server_link(path: &str) -> bool {
     let p = path.trim_start().to_ascii_lowercase();
-    ["frameforge://", "ws://", "wss://"].iter().any(|s| p.starts_with(s))
+    ["lumen://", "ws://", "wss://"].iter().any(|s| p.starts_with(s))
 }
 
 /// A library path to show: a server link without its token.
@@ -53,16 +53,16 @@ pub fn shown_path(path: &str) -> String {
     format!("{}token=…{}", path.get(..at).unwrap_or_default(), path.get(end..).unwrap_or_default())
 }
 
-/// `lib` as the archive a server keeps: a `.frameforge` file holding only the library.
+/// `lib` as the archive a server keeps: a `.lumen` file holding only the library.
 pub fn archive(lib: &PublishedLibrary) -> Result<Vec<u8>> {
     let mut holder = Document::new(lib.manifest.name.clone());
     holder.published = Some(Arc::new(lib.clone()));
-    frameforge_format::save_bytes(&holder, None).map_err(|e| EngineError::Other(format!("couldn't pack the library: {e}")))
+    lumen_format::save_bytes(&holder, None).map_err(|e| EngineError::Other(format!("couldn't pack the library: {e}")))
 }
 
 /// The library in an archive from a server (untrusted: read with the library file's limits).
 pub fn read_archive(bytes: &[u8]) -> std::result::Result<PublishedLibrary, String> {
-    match frameforge_format::read_library(Cursor::new(bytes)) {
+    match lumen_format::read_library(Cursor::new(bytes)) {
         Ok(Some(lib)) => Ok(crate::library::settled(lib)),
         Ok(None) => Err("the server sent a file without a library".into()),
         Err(e) => Err(format!("the server sent a library that can't be read ({e})")),
@@ -103,7 +103,7 @@ const MODE_KEY: &str = "mode:";
 /// `VariableID:` or a library copy's `<library>:`), so a server keeps and adds up its counts as a
 /// variable's, and long ids still fit a server's limit on them. [`is_mode_key`] tells it apart; the library's snapshot names it.
 pub fn mode_key(collection: &str, mode: &str) -> String {
-    let digest = frameforge_format::image_hash(format!("{collection}\n{mode}").as_bytes());
+    let digest = lumen_format::image_hash(format!("{collection}\n{mode}").as_bytes());
     format!("{MODE_KEY}{}", digest.get(..24).unwrap_or(&digest))
 }
 
@@ -150,11 +150,11 @@ pub fn asset_usage(doc: &Document, library: &str) -> Option<AssetUsage> {
 
 /// How many times `doc` has inserted and detached `library`'s styles and variables, its totals;
 /// `None` when it has done neither. Every count the document keeps is included (up to
-/// [`frameforge_doc::MAX_DETACH_COUNTS`]); the wire message is capped at [`MAX_ASSET_USAGE`], so
+/// [`lumen_doc::MAX_DETACH_COUNTS`]); the wire message is capped at [`MAX_ASSET_USAGE`], so
 /// [`asset_action_reports`] splits them into batches an older server still accepts.
 pub fn asset_actions(doc: &Document, library: &str) -> Option<AssetActions> {
     let counts: Vec<_> = doc.libraries.asset_counts.iter().filter(|c| c.library == library).collect();
-    let totals = |n: fn(&frameforge_doc::AssetCount) -> u32| counts.iter().filter(|c| n(c) > 0).map(|c| (c.key.clone(), n(c))).collect();
+    let totals = |n: fn(&lumen_doc::AssetCount) -> u32| counts.iter().filter(|c| n(c) > 0).map(|c| (c.key.clone(), n(c))).collect();
     (!counts.is_empty()).then(|| AssetActions { file: doc.name.clone(), inserted: totals(|c| c.inserted), detached: totals(|c| c.detached) })
 }
 

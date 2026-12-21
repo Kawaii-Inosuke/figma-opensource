@@ -1,6 +1,6 @@
-//! The app icon: rasterises the master `assets/app-icon/frameforge.svg` (the chameleon, see
+//! The app icon: rasterises the master `assets/app-icon/lumen.svg` (the chameleon, see
 //! `assets/app-icon/README.md`) with the `resvg` CLI (`cargo install resvg`). Writes
-//! frameforge-<size>.png (macOS grid), the hicolor theme and frameforge.ico. The outputs are
+//! lumen-<size>.png (macOS grid), the hicolor theme and lumen.ico. The outputs are
 //! committed, so building and packaging never need `resvg`.
 
 use std::path::Path;
@@ -21,28 +21,28 @@ fn render(svg: &Path, size: u32, out: &Path) -> bool {
 
 pub fn generate(root: &Path) -> bool {
     let dir = root.join("assets/app-icon");
-    let Ok(master) = std::fs::read_to_string(dir.join("frameforge.svg")) else {
-        eprintln!("icon: cannot read {}", dir.join("frameforge.svg").display());
+    let Ok(master) = std::fs::read_to_string(dir.join("lumen.svg")) else {
+        eprintln!("icon: cannot read {}", dir.join("lumen.svg").display());
         return false;
     };
     if !master.contains(VIEW_BOX) {
-        eprintln!("icon: expected {VIEW_BOX} in frameforge.svg");
+        eprintln!("icon: expected {VIEW_BOX} in lumen.svg");
         return false;
     }
     let tmp = root.join("target/icon");
     // Windows and Linux show the tile edge to edge, rounded corners and all: the master as it is.
-    let (mac, tile) = (tmp.join("mac.svg"), dir.join("frameforge.svg"));
+    let (mac, tile) = (tmp.join("mac.svg"), dir.join("lumen.svg"));
     let mut ok = std::fs::create_dir_all(&tmp).is_ok() && std::fs::write(&mac, master.replacen(VIEW_BOX, MAC_VIEW_BOX, 1)).is_ok();
     if !ok {
         eprintln!("icon: cannot write {}", tmp.display());
         return false;
     }
     for size in [16u32, 32, 48, 64, 128, 256, 512, 1024] {
-        ok &= render(&mac, size, &dir.join(format!("frameforge-{size}.png")));
+        ok &= render(&mac, size, &dir.join(format!("lumen-{size}.png")));
         if size <= 512 {
             let hd = dir.join(format!("hicolor/{size}x{size}/apps"));
             let _ = std::fs::create_dir_all(&hd);
-            ok &= render(&tile, size, &hd.join("local.frameforge.png"));
+            ok &= render(&tile, size, &hd.join("local.lumen.png"));
         }
     }
     // Windows .ico (PNG-compressed entries).
@@ -67,15 +67,15 @@ pub fn generate(root: &Path) -> bool {
     for png in &pngs {
         ico.extend_from_slice(png);
     }
-    let ico_path = dir.join("frameforge.ico");
+    let ico_path = dir.join("lumen.ico");
     let _ = std::fs::remove_file(&ico_path);
     ok &= std::fs::write(&ico_path, ico).is_ok();
     // The lighter trace keeps the scalable theme icon cheap to render.
     let sd = dir.join("hicolor/scalable/apps");
     let _ = std::fs::create_dir_all(&sd);
-    let target = sd.join("local.frameforge.svg");
+    let target = sd.join("local.lumen.svg");
     let _ = std::fs::remove_file(&target);
-    ok &= std::fs::copy(dir.join("frameforge-small.svg"), &target).is_ok();
+    ok &= std::fs::copy(dir.join("lumen-small.svg"), &target).is_ok();
     eprintln!("icon: wrote {}", dir.display());
     ok
 }

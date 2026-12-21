@@ -170,8 +170,8 @@ async function frontDoc(c, { create = true, name } = {}) {
   return d;
 }
 
-const looksLikePath = (s) => /[\\/]/.test(s) || /\.(frameforge|fig|jam|sketch|xd|svg|json|penpot)$/i.test(s);
-const norm = (s) => String(s).toLowerCase().replace(/\.(frameforge|fig)$/i, "").replace(/[^a-z0-9]+/g, " ").trim();
+const looksLikePath = (s) => /[\\/]/.test(s) || /\.(lumen|fig|jam|sketch|xd|svg|json|penpot)$/i.test(s);
+const norm = (s) => String(s).toLowerCase().replace(/\.(lumen|fig)$/i, "").replace(/[^a-z0-9]+/g, " ").trim();
 
 /**
  * The file a request is for. `file` omitted → the file in front (created if none is open).
@@ -328,7 +328,7 @@ tool("current_file",
       nextFreeSpot: freeSpot(t.layers), designSystemsApplied: [...(applied.get(d.id) || [])] });
   });
 
-tool("open_file", "Open a design file from disk (.frameforge, .fig, .sketch, .xd, .svg…) as a new tab.",
+tool("open_file", "Open a design file from disk (.lumen, .fig, .sketch, .xd, .svg…) as a new tab.",
   { path: z.string() }, async ({ path }) => {
     const c = await app();
     const d = await target(c, path);
@@ -716,7 +716,7 @@ tool("undo", "Undo the last change in the file (named, else in front).", { file:
   return ok(await c.execute("edit.undo", {}, { document: d.id }));
 });
 
-tool("save_file", "Save the file in front (a path is needed the first time, e.g. D:/designs/fcc.frameforge).",
+tool("save_file", "Save the file in front (a path is needed the first time, e.g. D:/designs/fcc.lumen).",
   { path: z.string().optional(), file: FILE }, async ({ path, file }) => {
     const c = await app();
     const d = await target(c, file, { create: false });

@@ -11,9 +11,9 @@ use std::sync::mpsc::{Receiver, Sender};
 
 use base64::Engine as _;
 use egui::Context;
-use frameforge_doc::{ExportFormat, ExportSize, NodeId};
-use frameforge_engine::cmd::file::{CompletedNativeSave, PreparedNativeSave, export_bytes, export_ids};
-use frameforge_engine::file_access::Roots;
+use lumen_doc::{ExportFormat, ExportSize, NodeId};
+use lumen_engine::cmd::file::{CompletedNativeSave, PreparedNativeSave, export_bytes, export_ids};
+use lumen_engine::file_access::Roots;
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -87,7 +87,7 @@ fn finish(app: &mut FigApp, done: DoneSave) {
         let (uid, roots) = app.async_control.save_again.remove(0);
         let Some(i) = app.session.docs.iter().position(|d| d.uid == uid) else { continue };
         let front = std::mem::replace(&mut app.session.active, i);
-        frameforge_engine::file_access::confined(roots.as_ref(), || app.save_in_background());
+        lumen_engine::file_access::confined(roots.as_ref(), || app.save_in_background());
         if front < app.session.docs.len() {
             app.session.active = front;
         }
@@ -106,7 +106,7 @@ pub(crate) fn waits_for_save(app: &FigApp, r: &ControlRequest) -> bool {
 
 /// Write `prepared` (a panic is an error, so the save in flight always ends).
 fn write(prepared: PreparedNativeSave, roots: Option<&Arc<Roots>>) -> Result<CompletedNativeSave, String> {
-    frameforge_engine::file_access::confined(roots, || frameforge_engine::guard::run("file.save", || prepared.write())).map_err(|e| e.to_string())
+    lumen_engine::file_access::confined(roots, || lumen_engine::guard::run("file.save", || prepared.write())).map_err(|e| e.to_string())
 }
 
 /// Spawn a background native save for the UI Save action (`Cmd/Ctrl+S`). Returns `true` if handled
@@ -115,7 +115,7 @@ fn write(prepared: PreparedNativeSave, roots: Option<&Arc<Roots>>) -> Result<Com
 pub(crate) fn spawn_ui_save(app: &mut FigApp) -> bool {
     if app.async_control.has_in_flight() {
         if let Ok(uid) = app.session.ds().map(|d| d.uid) {
-            let roots = frameforge_engine::file_access::current();
+            let roots = lumen_engine::file_access::current();
             let same = |(u, r): &(u64, Option<Arc<Roots>>)| *u == uid && r.as_ref().map(Arc::as_ptr) == roots.as_ref().map(Arc::as_ptr);
             if !app.async_control.save_again.iter().any(same) {
                 app.async_control.save_again.push((uid, roots));
@@ -124,13 +124,13 @@ pub(crate) fn spawn_ui_save(app: &mut FigApp) -> bool {
         return true;
     }
     // The worker writes under the roots this frame runs in (a shortcut an agent sent keeps its own).
-    let roots = frameforge_engine::file_access::current().or_else(|| app.automation_roots.clone());
-    let prepared = frameforge_engine::file_access::confined(roots.as_ref(), || PreparedNativeSave::prepare(&mut app.session, &json!({})));
+    let roots = lumen_engine::file_access::current().or_else(|| app.automation_roots.clone());
+    let prepared = lumen_engine::file_access::confined(roots.as_ref(), || PreparedNativeSave::prepare(&mut app.session, &json!({})));
     match prepared {
         Ok(Some(prepared)) => {
             let tx = app.async_control.tx.clone();
             let repaint = app.ui_context.clone();
-            let spawned = std::thread::Builder::new().name("frameforge-save".into()).stack_size(frameforge_render::RENDER_STACK).spawn(move || {
+            let spawned = std::thread::Builder::new().name("lumen-save".into()).stack_size(lumen_render::RENDER_STACK).spawn(move || {
                 let _ = tx.send(DoneSave::Ui(write(prepared, roots.as_ref())));
                 if let Some(ctx) = repaint {
                     ctx.request_repaint();
@@ -172,7 +172,7 @@ fn dispatch_render(app: &mut FigApp, ctx: &Context, r: ControlRequest) {
     // The layers `file.export` picks (the ids given, else the selection, else the page), as the
     // window's own `ui.render` asked it for them.
     let ids: Vec<NodeId> =
-        r.params.get("ids").and_then(Value::as_array).map(|a| a.iter().filter_map(frameforge_engine::params::id_of).collect()).unwrap_or_default();
+        r.params.get("ids").and_then(Value::as_array).map(|a| a.iter().filter_map(lumen_engine::params::id_of).collect()).unwrap_or_default();
     let targets = if ids.is_empty() { json!({}) } else { json!({"ids": ids}) };
     let snapshot = in_document(app, &r.params, |s| {
         let ids = export_ids(s, &targets).map_err(|e| e.to_string())?;
@@ -193,12 +193,12 @@ fn dispatch_render(app: &mut FigApp, ctx: &Context, r: ControlRequest) {
     let id_bg = id.clone();
     let reply_bg = reply.clone();
     let repaint = ctx.clone();
-    let spawned = std::thread::Builder::new().name("frameforge-mcp-render".into()).stack_size(frameforge_render::RENDER_STACK).spawn(move || {
-        let result = frameforge_engine::file_access::confined(roots.as_ref(), || {
+    let spawned = std::thread::Builder::new().name("lumen-mcp-render".into()).stack_size(lumen_render::RENDER_STACK).spawn(move || {
+        let result = lumen_engine::file_access::confined(roots.as_ref(), || {
             let bytes = export_bytes(&doc, &ids, ExportFormat::Png, scale).map_err(|e| e.to_string())?;
             match path {
                 Some(path) => {
-                    frameforge_engine::file_access::write(&path, &bytes).map_err(|e| e.to_string())?;
+                    lumen_engine::file_access::write(&path, &bytes).map_err(|e| e.to_string())?;
                     Ok(json!({"path": path, "bytes": bytes.len(), "format": "png"}))
                 }
                 None => Ok(json!({"format": "png", "data": base64::engine::general_purpose::STANDARD.encode(&bytes)})),
@@ -215,7 +215,7 @@ fn dispatch_render(app: &mut FigApp, ctx: &Context, r: ControlRequest) {
 fn dispatch_save(app: &mut FigApp, ctx: &Context, r: ControlRequest) -> Option<ControlRequest> {
     let params = r.params.get("params").cloned().unwrap_or_else(|| json!({}));
     let roots = r.roots.clone().or_else(|| app.automation_roots.clone());
-    let prepared = frameforge_engine::file_access::confined(roots.as_ref(), || {
+    let prepared = lumen_engine::file_access::confined(roots.as_ref(), || {
         in_document(app, &r.params, |s| PreparedNativeSave::prepare(s, &params).map_err(|e| e.to_string()))
     });
     match prepared {
@@ -226,7 +226,7 @@ fn dispatch_save(app: &mut FigApp, ctx: &Context, r: ControlRequest) -> Option<C
             let id_bg = id.clone();
             let reply_bg = reply.clone();
             let repaint = ctx.clone();
-            let spawned = std::thread::Builder::new().name("frameforge-mcp-save".into()).stack_size(frameforge_render::RENDER_STACK).spawn(move || {
+            let spawned = std::thread::Builder::new().name("lumen-mcp-save".into()).stack_size(lumen_render::RENDER_STACK).spawn(move || {
                 let _ = tx.send(DoneSave::Control { id: id_bg, reply: reply_bg, result: write(prepared, roots.as_ref()) });
                 repaint.request_repaint();
             });

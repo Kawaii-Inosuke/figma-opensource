@@ -104,7 +104,7 @@ fn appending_pages_keeps_stamps_on_their_objects() {
     let sticky = other.create(page, NodeKind::Frame, "Sticky", 0.0, 0.0, 200.0, 200.0).unwrap();
     let stamp = other.create(page, NodeKind::Frame, "Heart", 80.0, 80.0, 40.0, 40.0).unwrap();
     other.node_mut(stamp).unwrap().board =
-        Some(frameforge_doc::BoardItem::Stamp { stamp: frameforge_doc::Stamp::Heart, author: String::new(), on: Some(sticky) });
+        Some(lumen_doc::BoardItem::Stamp { stamp: lumen_doc::Stamp::Heart, author: String::new(), on: Some(sticky) });
     let mut doc = Document::new("Target");
     let target_page = doc.first_page().unwrap();
     // Layers of the target under the other document's ids.
@@ -113,7 +113,7 @@ fn appending_pages_keeps_stamps_on_their_objects() {
     }
     append_pages(&mut doc, &other).unwrap();
     let copy = doc.nodes().find(|n| n.name == "Heart").unwrap();
-    let Some(frameforge_doc::BoardItem::Stamp { on: Some(on), .. }) = copy.board else { panic!("{:?}", copy.board) };
+    let Some(lumen_doc::BoardItem::Stamp { on: Some(on), .. }) = copy.board else { panic!("{:?}", copy.board) };
     assert_eq!(doc.node(on).unwrap().name, "Sticky", "it sits on the copy of its sticky");
     assert_ne!(doc.page_of(on), Some(target_page));
 }
@@ -121,9 +121,9 @@ fn appending_pages_keeps_stamps_on_their_objects() {
 /// A stamp copied without what it sits on sits on nothing: the id it had names no copy.
 #[test]
 fn a_stamp_copied_without_its_object_sits_on_nothing() {
-    let mut item = frameforge_doc::BoardItem::Stamp { stamp: frameforge_doc::Stamp::Heart, author: String::new(), on: Some(NodeId(7)) };
+    let mut item = lumen_doc::BoardItem::Stamp { stamp: lumen_doc::Stamp::Heart, author: String::new(), on: Some(NodeId(7)) };
     item.remap(&std::collections::BTreeMap::from([(NodeId(3), NodeId(30))]));
-    assert!(matches!(item, frameforge_doc::BoardItem::Stamp { on: None, .. }));
+    assert!(matches!(item, lumen_doc::BoardItem::Stamp { on: None, .. }));
 }
 
 #[test]
@@ -151,7 +151,7 @@ fn open_takes_data_and_a_name_as_a_new_unsaved_document() {
     let data = base64::engine::general_purpose::STANDARD.encode(&bytes);
     let mut s = Session::new();
     let recent = s.prefs.recent_files.clone();
-    let r = s.execute("file.open", &json!({"data": data, "name": "Dropped.frameforge"})).unwrap();
+    let r = s.execute("file.open", &json!({"data": data, "name": "Dropped.lumen"})).unwrap();
     let open = s.docs.len();
     assert_eq!(r["index"], open - 1, "a document of its own, made active");
     assert_eq!(s.ds().unwrap().path, None, "no path to save over");
@@ -170,7 +170,7 @@ fn save_as_data_hands_back_the_file_and_marks_it_saved_once_delivered() {
     assert!(s.execute("file.saveAs", &json!({})).is_err(), "no path and no data: still asks for a path");
     let recent = s.prefs.recent_files.clone();
     let r = s.execute("file.saveAs", &json!({"data": true})).unwrap();
-    assert_eq!(r["name"], "Untitled.frameforge");
+    assert_eq!(r["name"], "Untitled.lumen");
     assert!(s.ds().unwrap().is_dirty(), "not delivered yet: a refused download must not lose the edits");
     s.execute("file.markSaved", &json!({})).unwrap();
     assert!(!s.ds().unwrap().is_dirty());
@@ -183,7 +183,7 @@ fn save_as_data_hands_back_the_file_and_marks_it_saved_once_delivered() {
 
 #[test]
 fn open_and_import_rest_json() {
-    let dir = std::env::temp_dir().join(format!("frameforge-rest-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-rest-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("images")).unwrap();
     let png = {
         let mut d = Document::new("x");
@@ -203,7 +203,7 @@ fn open_and_import_rest_json() {
     assert_eq!(s.ds().unwrap().path, None, "an import is never saved over its JSON");
     let doc = s.doc().unwrap();
     let photo = doc.nodes().find(|n| n.name == "Photo").unwrap();
-    let frameforge_color::PaintKind::Image(img) = &photo.fills[0].kind else { panic!() };
+    let lumen_color::PaintKind::Image(img) = &photo.fills[0].kind else { panic!() };
     assert_eq!(doc.images.get(&img.image).map(|i| (i.width, i.height)), Some((3, 2)), "read from images/ next to the file");
 
     // Import into another document: pages are appended and references follow the new ids.

@@ -114,7 +114,7 @@ impl FigApp {
             theme::install_fonts(ctx, false, 0);
             // The runtime lays this frame out again with them (`craft_ui::fonts::load`).
             self.fonts_installed = true;
-        } else if frameforge_text::system_fonts_scanned() {
+        } else if lumen_text::system_fonts_scanned() {
             // Once the system fonts are indexed: faces for names in scripts the UI fonts lack, and
             // for each CJK script once something shows it.
             let installed = self.script_fonts.map_or(0, |(s, _)| s);
@@ -218,7 +218,7 @@ impl FigApp {
     pub(crate) fn frame(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         // Before anything reads the keys: the window's Escape, which the runtime routes to no
-        // component while nothing has the keyboard, reaches Frameforge's handlers through egui.
+        // component while nothing has the keyboard, reaches Lumen's handlers through egui.
         crate::framework::return_window_escape(&ctx);
         // Bind this input batch before controls or pointer input can replace its composing
         // target/caret. Outgoing IME receipts run after mutation and cannot authorize it.
@@ -262,7 +262,7 @@ impl FigApp {
         if self.ui.icon_gallery {
             icons::gallery(&ctx);
         }
-        theme::set_doc_profile(&ctx, self.session.doc().map_or(frameforge_color::ColorProfile::Srgb, |d| d.color_profile));
+        theme::set_doc_profile(&ctx, self.session.doc().map_or(lumen_color::ColorProfile::Srgb, |d| d.color_profile));
         widgets::set_nudge(&ctx, self.session.prefs.nudge_small, self.session.prefs.nudge_big);
         widgets::field_wheel::set_on(&ctx, self.session.prefs.wheel_steps_fields);
         self.sync_dev_mode();
@@ -541,7 +541,7 @@ impl FigApp {
     /// The document in the session is never replaced: the canvas's input, hit tests, commands and
     /// undo all see the real document, so a gesture that starts while the preview is on cannot
     /// record evaluated values. Only the pixels are previewed.
-    pub(crate) fn preview_document(&mut self) -> Option<Arc<frameforge_doc::Document>> {
+    pub(crate) fn preview_document(&mut self) -> Option<Arc<lumen_doc::Document>> {
         // The preview is a picture, not an edit: nothing it draws can reach the document.
         if !self.ui.motion_open {
             self.ui.motion.preview = None;
@@ -558,11 +558,11 @@ impl FigApp {
             return Some(doc.clone());
         }
         let doc = self.session.doc().ok()?;
-        if frameforge_doc::anim::motion::animated_nodes(doc, page).is_empty() {
+        if lumen_doc::anim::motion::animated_nodes(doc, page).is_empty() {
             self.ui.motion.preview = None;
             return None;
         }
-        let evaluated = Arc::new(frameforge_doc::anim::motion::evaluate(doc, page, self.ui.motion.playhead_ms));
+        let evaluated = Arc::new(lumen_doc::anim::motion::evaluate(doc, page, self.ui.motion.playhead_ms));
         self.ui.motion.preview = Some((key, evaluated.clone()));
         Some(evaluated)
     }

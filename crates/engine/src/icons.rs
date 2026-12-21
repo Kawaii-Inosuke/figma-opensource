@@ -6,7 +6,7 @@
 //! are unpacked into `<icons folder>/<library>/<variant>/<name>.svg`, with the library's licence
 //! beside them. As with fonts, nothing is downloaded until the user allows it in the app's own
 //! window ([`allow_downloads`], which is not a command). After that, agents can download too.
-// shortcut: Frameforge's own folder and list. A suite-wide icon store belongs in craft-libs once a
+// shortcut: Lumen's own folder and list. A suite-wide icon store belongs in craft-libs once a
 // second app (deckcraft#1484) wants one.
 
 use std::collections::{BTreeMap, HashMap};
@@ -14,7 +14,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use frameforge_color::Color;
+use lumen_color::Color;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -108,8 +108,8 @@ pub fn use_dir(dir: PathBuf) {
     let _ = DIR.set(dir);
 }
 
-/// The icons folder: `Frameforge/Icons` in the platform's folder for app data (beside the suite's
-/// font store). Frameforge's own folder: it is read and written outside any automation roots
+/// The icons folder: `Lumen/Icons` in the platform's folder for app data (beside the suite's
+/// font store). Lumen's own folder: it is read and written outside any automation roots
 /// ([`fa::app_owned`]), with names no command chooses.
 pub fn dir() -> Option<PathBuf> {
     if let Some(dir) = DIR.get() {
@@ -117,10 +117,10 @@ pub fn dir() -> Option<PathBuf> {
     }
     // This crate's tests never touch the user's icons.
     if cfg!(test) {
-        return Some(std::env::temp_dir().join(format!("frameforge-icons-tests-{}", std::process::id())));
+        return Some(std::env::temp_dir().join(format!("lumen-icons-tests-{}", std::process::id())));
     }
     let store = craft_font_catalog::font_store_dir(&craft_font_catalog::FontEnv::from_process())?;
-    Some(store.with_file_name("Frameforge").join("Icons"))
+    Some(store.with_file_name("Lumen").join("Icons"))
 }
 
 pub fn library(id: &str) -> Option<&'static Library> {
@@ -196,11 +196,11 @@ pub fn svg(lib: &Library, variant: &str, name: &str, color: Color) -> std::resul
 }
 
 /// Icon `name` drawn in `color`, alone in a document of its own (the Icons tab's tiles).
-pub fn preview(lib: &Library, variant: &str, name: &str, color: Color) -> Option<(frameforge_doc::Document, frameforge_doc::NodeId)> {
+pub fn preview(lib: &Library, variant: &str, name: &str, color: Color) -> Option<(lumen_doc::Document, lumen_doc::NodeId)> {
     let text = svg(lib, variant, name, color).ok()?;
-    let mut doc = frameforge_doc::Document::new(name);
+    let mut doc = lumen_doc::Document::new(name);
     let page = doc.current_page?;
-    let id = frameforge_svg::import_svg(&mut doc, text.as_bytes(), page, 0.0, 0.0, name).ok()?;
+    let id = lumen_svg::import_svg(&mut doc, text.as_bytes(), page, 0.0, 0.0, name).ok()?;
     Some((doc, id))
 }
 
@@ -307,7 +307,7 @@ fn download(_: &mut Session, p: &Value) -> Result<Value> {
     }
     let dir = dir().ok_or_else(|| EngineError::Other("this system has no folder for app data".into()))?;
     set(lib.id, Download::Running { done: 0, total: lib.size });
-    let spawned = std::thread::Builder::new().name("frameforge-icon-download".into()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("lumen-icon-download".into()).spawn(move || {
         let done = fetch(lib).and_then(|tgz| unpack(lib, &tgz, &dir));
         set(lib.id, done.map_or_else(Download::Failed, |_| Download::Installed));
     });
@@ -363,13 +363,13 @@ fn insert(s: &mut Session, p: &Value) -> Result<Value> {
     let center = s.ds().map(|d| (d.view.cx, d.view.cy)).unwrap_or((0.0, 0.0));
     let (x, y) = (num(p, "x").unwrap_or(center.0), num(p, "y").unwrap_or(center.1));
     let doc = s.doc_mut()?;
-    let id = frameforge_svg::import_svg(doc, text.as_bytes(), page, 0.0, 0.0, &name).map_err(|e| bad(CMD, e.to_string()))?;
+    let id = lumen_svg::import_svg(doc, text.as_bytes(), page, 0.0, 0.0, &name).map_err(|e| bad(CMD, e.to_string()))?;
     let side = doc.get(id).map(|n| n.width.max(n.height))?;
     if side > 0.0 {
         crate::cmd::arrange::scale_node(doc, id, size / side)?;
     }
     let n = doc.get_mut(id)?;
-    n.transform = frameforge_geom::Affine::translate(((x - n.width / 2.0).round(), (y - n.height / 2.0).round()));
+    n.transform = lumen_geom::Affine::translate(((x - n.width / 2.0).round(), (y - n.height / 2.0).round()));
     s.set_selection(vec![id]);
     Ok(json!({"id": id}))
 }
@@ -387,7 +387,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "icons.download",
             "Download icon library",
-            "{library}  downloads an icon library (a pinned, checksum-verified npm archive) on a thread of its own and unpacks its SVGs into Frameforge's icons folder; refused while the user has downloading icons turned off (only the user turns it on, with Download in the Icons tab). Call again or call icons.libraries to see its progress → {id, name, installed, state?: downloading|failed, done?, total?, error?}",
+            "{library}  downloads an icon library (a pinned, checksum-verified npm archive) on a thread of its own and unpacks its SVGs into Lumen's icons folder; refused while the user has downloading icons turned off (only the user turns it on, with Download in the Icons tab). Call again or call icons.libraries to see its progress → {id, name, installed, state?: downloading|failed, done?, total?, error?}",
             false,
             download
         ),

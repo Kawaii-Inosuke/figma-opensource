@@ -1,6 +1,6 @@
 # Design Canvas MCP
 
-Lets Claude (Desktop or Code) design inside the open design app (the Frameforge build in `../figma-opensource`).
+Lets Claude (Desktop or Code) design inside the open design app (the Lumen build in `../figma-opensource`).
 
 - Works in the file you name in the prompt ("in the pricing deck"), or else in the file you have in front. If no file is open, it creates one. A named file is edited in place without switching your tab, so you can keep working in another file. If a name matches several files or none, Claude asks instead of guessing.
 - Every new design is a new top-level frame placed in free canvas space to the right of what is already there. "Make another one" never touches the existing design.
@@ -16,8 +16,8 @@ Claude ──stdio MCP──> src/server.js ──TCP 127.0.0.1:7979 (token)─�
 If the app is not running, the connector starts it with `--control 7979` and a token it keeps in `~/.design-canvas/control.json`. If you start the app yourself, use the same port and token:
 
 ```powershell
-$env:FRAMEFORGE_CONTROL_TOKEN = (Get-Content ~/.design-canvas/control.json | ConvertFrom-Json).token
-& "..\figma-opensource\target\release\frameforge.exe" --control 7979
+$env:LUMEN_CONTROL_TOKEN = (Get-Content ~/.design-canvas/control.json | ConvertFrom-Json).token
+& "..\figma-opensource\target\release\lumen.exe" --control 7979
 ```
 
 Overrides: `DESIGN_CANVAS_APP` (path to the app exe), `DESIGN_CANVAS_PORT`, `DESIGN_CANVAS_TOKEN`.

@@ -2,7 +2,7 @@
 //! node of a map on both sides, down in an org chart; and `board.mindMapAdd {side}`, which adds a
 //! child that way, one undo step, refusing a way that doesn't fit the map.
 
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::json;
 
 use crate::Session;

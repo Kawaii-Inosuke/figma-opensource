@@ -12,12 +12,12 @@ fn pens(s: &mut Session, p: Value) -> Value {
 }
 
 /// The board ink drawn by the tool now, through the pointer.
-fn draw(s: &mut Session, y: f64) -> frameforge_doc::Node {
+fn draw(s: &mut Session, y: f64) -> lumen_doc::Node {
     use crate::tools::{PointerEvent, PointerKind};
     for (k, x) in [(PointerKind::Down, 0.0), (PointerKind::Move, 100.0), (PointerKind::Up, 200.0)] {
         s.pointer(&PointerEvent::at(k, x, y, 1.0)).unwrap();
     }
-    s.doc().unwrap().nodes().filter(|n| n.board == Some(frameforge_doc::BoardItem::Ink)).max_by_key(|n| n.id).cloned().unwrap()
+    s.doc().unwrap().nodes().filter(|n| n.board == Some(lumen_doc::BoardItem::Ink)).max_by_key(|n| n.id).cloned().unwrap()
 }
 
 #[test]
@@ -37,7 +37,7 @@ fn a_saved_pen_brings_back_its_tool_and_ink() {
     let r = pens(&mut s, json!({"use": 1}));
     assert_eq!((s.tool.tool, r["active"].as_i64()), (crate::tools::ToolId::Highlighter, Some(1)));
     let inked = draw(&mut s, 100.0);
-    let hex = |n: &frameforge_doc::Node| n.strokes.first().and_then(|p| p.solid_color()).map(|c| c.to_hex());
+    let hex = |n: &lumen_doc::Node| n.strokes.first().and_then(|p| p.solid_color()).map(|c| c.to_hex());
     assert_eq!(hex(&inked).map(|h| format!("#{h}").to_lowercase()), r["pens"][0]["color"].as_str().map(str::to_lowercase));
     assert!(inked.stroke.weight > plain.stroke.weight, "the pen's width, not the marker's");
     assert!(s.prefs_unsaved, "pens are kept with the preferences");

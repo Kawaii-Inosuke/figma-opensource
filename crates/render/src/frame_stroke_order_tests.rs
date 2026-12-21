@@ -1,8 +1,8 @@
 //! A frame that doesn't clip its content strokes under its children, so a child laid over its edge
 //! covers the border (#2931); a clipping frame strokes over them.
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Document, NodeKind, StrokeAlign};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Document, NodeKind, StrokeAlign};
 
 use crate::{Pixmap, View, render_nodes_into};
 

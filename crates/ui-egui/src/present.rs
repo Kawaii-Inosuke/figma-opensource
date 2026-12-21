@@ -8,9 +8,9 @@
 //! through its whole size (as in Figma, with no overflow setting), while content past the frame's
 //! own edges scrolls only as its overflow allows and is otherwise clipped. A responsive prototype's frame is instead resized to the screen
 //! (the device's, else the player's whole area) and laid out again, its constraints and auto layout
-//! responding (`frameforge_engine::cmd::proto::respond`, on the player's copy, from the design each
+//! responding (`lumen_engine::cmd::proto::respond`, on the player's copy, from the design each
 //! time). Device bodies are drawn in code in the device's colour. Every frame is rendered through
-//! `frameforge_render::render_node`
+//! `lumen_render::render_node`
 //! into a texture. Smart animate interpolates a temporary document between the outgoing and
 //! incoming states ([`smart_interpolate`]) and renders it each animation frame; the other
 //! transitions move or fade the two cached textures ([`transition_frames`]).
@@ -24,13 +24,13 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, Id, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
-use frameforge_color::{Color, Paint, PaintKind};
-use frameforge_doc::proto::{
+use lumen_color::{Color, Paint, PaintKind};
+use lumen_doc::proto::{
     Action, Device, DeviceColor, Direction, Easing, KeyMods, Overflow, OverlayAnchor, OverlayPosition, PrototypeSettings, ScrollPosition, Transition,
     Trigger,
 };
-use frameforge_doc::{Document, HConstraint, Node, NodeId, NodeKind, VConstraint};
-use frameforge_geom::{Affine, Point};
+use lumen_doc::{Document, HConstraint, Node, NodeId, NodeKind, VConstraint};
+use lumen_geom::{Affine, Point};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -98,7 +98,7 @@ pub struct OverlayState {
     pub background: Option<Color>,
     /// The layer that opened it, in page units of the presented frame (so it follows the frame
     /// when the window resizes or the view pans).
-    pub anchor: Option<frameforge_geom::Rect>,
+    pub anchor: Option<lumen_geom::Rect>,
     /// Manual position: the overlay's top-left from the anchor's (page units).
     pub offset: Option<[f64; 2]>,
     pub anchor_to: OverlayAnchor,
@@ -114,7 +114,7 @@ struct FrameTex {
     key: (u64, u64, u64),
     tex: egui::TextureHandle,
     /// Page-space rect the texture covers.
-    bounds: frameforge_geom::Rect,
+    bounds: lumen_geom::Rect,
     /// The document a whole-frame texture was drawn from: a later revision that draws the frame the
     /// same way keeps the texture ([`same_picture`]). None for a detail.
     doc: Option<Arc<Document>>,
@@ -331,7 +331,7 @@ pub struct Presenter {
     detail_worker: Option<detail::DetailWorker>,
     /// The page area in view and the pixel scale it was drawn at last frame: a change is motion,
     /// which the detail waits out.
-    last_view: Option<(frameforge_geom::Rect, f64)>,
+    last_view: Option<(lumen_geom::Rect, f64)>,
     /// Small current-screen preview in the full-window bar, cached until its content changes.
     bar_thumb: Option<(NodeId, usize, egui::TextureHandle)>,
     arrived: f64,
@@ -499,10 +499,10 @@ impl Presenter {
     }
 
     /// Screen rect `r` in page units of the frame shown last.
-    fn page_rect(&self, r: Option<Rect>) -> Option<frameforge_geom::Rect> {
+    fn page_rect(&self, r: Option<Rect>) -> Option<lumen_geom::Rect> {
         let (r, (_, place, _)) = (r?, self.shown?);
         let (a, b) = (place.page(r.min), place.page(r.max));
-        Some(frameforge_geom::Rect::new(a.x, a.y, b.x, b.y))
+        Some(lumen_geom::Rect::new(a.x, a.y, b.x, b.y))
     }
 }
 

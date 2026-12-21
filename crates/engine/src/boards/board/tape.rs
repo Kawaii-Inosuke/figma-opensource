@@ -7,8 +7,8 @@
 
 use std::collections::BTreeSet;
 
-use frameforge_color::{ImageScaleMode, PaintKind};
-use frameforge_doc::{TAPE_MAX_LENGTH, TAPE_WIDTH, TapePattern, tape_outline};
+use lumen_color::{ImageScaleMode, PaintKind};
+use lumen_doc::{TAPE_MAX_LENGTH, TAPE_WIDTH, TapePattern, tape_outline};
 
 use super::code::coord;
 use super::items::add;
@@ -18,7 +18,7 @@ use super::{
 };
 use crate::cmd::CommandSpec;
 use crate::spec;
-use frameforge_color::Paint;
+use lumen_color::Paint;
 
 /// How opaque tape is: what lies under it shows through (a picture shows as it is).
 pub const TAPE_OPACITY: f32 = 0.8;
@@ -145,7 +145,7 @@ fn make(doc: &mut Document, page: NodeId, a: Point, b: Point, pattern: TapePatte
 }
 
 /// A vector part of tape `id` drawing `path` in the strip's own space.
-fn part(doc: &mut Document, id: NodeId, name: &str, path: &frameforge_geom::BezPath) -> Result<NodeId> {
+fn part(doc: &mut Document, id: NodeId, name: &str, path: &lumen_geom::BezPath) -> Result<NodeId> {
     let (len, w) = doc.get(id).map(|n| (n.width, n.height))?;
     let network = VectorNetwork::from_path(path).into();
     add(doc, id, NodeKind::Vector { network }, name, (0.0, 0.0), (len, w), |n| {
@@ -263,7 +263,7 @@ fn unshow(doc: &mut Document, shown: Option<NodeId>) -> Result<()> {
 fn span(ev: &PointerEvent, start: Point) -> (Point, Point) {
     let d = ev.p() - start;
     if d.hypot() * ev.zoom.max(1e-6) < CLICK_PX || d.hypot() < 1.0 {
-        let half = frameforge_geom::Vec2::new(TAPE_WIDTH / 2.0, 0.0);
+        let half = lumen_geom::Vec2::new(TAPE_WIDTH / 2.0, 0.0);
         return (start - half, start + half);
     }
     (start, start + d * (TAPE_MAX_LENGTH / d.hypot()).min(1.0))

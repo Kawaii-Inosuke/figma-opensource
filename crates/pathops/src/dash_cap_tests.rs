@@ -1,9 +1,9 @@
 //! The Dash cap draws both ends of every dash, on Dash and Custom strokes alike. Unset, dashes keep
 //! the end point caps they have always taken, so older files look the same.
 
-use frameforge_doc::{StrokeAlign, StrokeCap, StrokeProps, WidthPreset};
-use frameforge_geom::Point;
-use frameforge_geom::kurbo::{BezPath, Shape};
+use lumen_doc::{StrokeAlign, StrokeCap, StrokeProps, WidthPreset};
+use lumen_geom::Point;
+use lumen_geom::kurbo::{BezPath, Shape};
 
 use crate::{stroke_center, stroke_outline};
 

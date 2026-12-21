@@ -9,10 +9,10 @@ pub(super) fn layers_at(s: &mut Session, p: &Value) -> Result<Value> {
     let zoom = s.ds()?.view.zoom.max(1e-6);
     let sel = s.selection();
     let result = crate::booleans::result_outline(doc, &sel);
-    let image = |paint: &frameforge_color::ImagePaint, n: &Node, lp: frameforge_geom::Point| crate::canvas::image_hit::coverage(doc, paint, n, lp);
-    let opts = frameforge_doc::geometry::HitOpts { locked: true, ..Default::default() };
+    let image = |paint: &lumen_color::ImagePaint, n: &Node, lp: lumen_geom::Point| crate::canvas::image_hit::coverage(doc, paint, n, lp);
+    let opts = lumen_doc::geometry::HitOpts { locked: true, ..Default::default() };
     let layers: Vec<Value> =
-        frameforge_doc::geometry::layers_at_opts(doc, s.page()?, frameforge_geom::Point::new(x, y), 2.0 / zoom, Some(&result), opts, Some(&image))
+        lumen_doc::geometry::layers_at_opts(doc, s.page()?, lumen_geom::Point::new(x, y), 2.0 / zoom, Some(&result), opts, Some(&image))
             .into_iter()
             .filter_map(|(id, depth)| {
                 doc.node(id).map(
@@ -57,8 +57,8 @@ pub(super) fn select_area(s: &mut Session, p: &Value) -> Result<Value> {
     if ![x, y, w, h].iter().all(|v| v.is_finite() && v.abs() < 1e9) {
         return Err(bad(cmd, "the box is out of range"));
     }
-    let start = frameforge_geom::Point::new(x, y);
-    let r = frameforge_geom::Rect::from_points(start, frameforge_geom::Point::new(x + w, y + h));
+    let start = lumen_geom::Point::new(x, y);
+    let r = lumen_geom::Rect::from_points(start, lumen_geom::Point::new(x + w, y + h));
     let add = boolean(p, "add") == Some(true);
     let base = if add { s.selection() } else { Vec::new() };
     let within = s.marquee_within(start)?;
@@ -197,8 +197,8 @@ pub(super) fn nudge(s: &mut Session, p: &Value) -> Result<Value> {
             let (lx, ly) = match doc.node(*i).and_then(|n| n.parent) {
                 Some(par) => {
                     let inv = doc.world_transform(par).inverse();
-                    let o = inv * frameforge_geom::Point::new(0.0, 0.0);
-                    let q = inv * frameforge_geom::Point::new(dx, dy);
+                    let o = inv * lumen_geom::Point::new(0.0, 0.0);
+                    let q = inv * lumen_geom::Point::new(dx, dy);
                     let (lx, ly) = (q.x - o.x, q.y - o.y);
                     if lx.is_finite() && ly.is_finite() { (lx, ly) } else { (dx, dy) }
                 }

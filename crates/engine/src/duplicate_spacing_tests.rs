@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::Session;
 use crate::params::id_of;
 use crate::tools::{PointerEvent, PointerKind};
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd}: {e}"))
@@ -262,7 +262,7 @@ fn centre(s: &Session, id: NodeId) -> (f64, f64) {
 }
 
 fn turn(s: &Session, id: NodeId) -> f64 {
-    frameforge_geom::rotation_degrees(s.doc().unwrap().world_transform(id))
+    lumen_geom::rotation_degrees(s.doc().unwrap().world_transform(id))
 }
 
 fn near(a: f64, b: f64) -> bool {
@@ -292,7 +292,7 @@ fn duplicate_repeats_the_copys_move_and_rotation() {
 
 /// `v` turned by `deg` the way a layer's rotation turns it.
 fn turned(v: (f64, f64), deg: f64) -> (f64, f64) {
-    let p = frameforge_geom::rotate_about(frameforge_geom::Affine::IDENTITY, frameforge_geom::Point::ORIGIN, deg) * frameforge_geom::Point::new(v.0, v.1);
+    let p = lumen_geom::rotate_about(lumen_geom::Affine::IDENTITY, lumen_geom::Point::ORIGIN, deg) * lumen_geom::Point::new(v.0, v.1);
     (p.x, p.y)
 }
 
@@ -369,8 +369,8 @@ fn duplicate_turns_several_layers_about_their_selection_centre() {
     for (i, c) in next.iter().enumerate() {
         assert!(near(turn(&s, *c), -30.0), "layer {i}: rotation {}", turn(&s, *c));
         // Expected: the layer's centre moved by the step, then turned -15 about the moved pair's centre.
-        let moved = frameforge_geom::Affine::translate((before[i].0 + step.0, before[i].1 + step.1));
-        let want = frameforge_geom::translation(frameforge_geom::rotate_about(moved, after, -15.0));
+        let moved = lumen_geom::Affine::translate((before[i].0 + step.0, before[i].1 + step.1));
+        let want = lumen_geom::translation(lumen_geom::rotate_about(moved, after, -15.0));
         let got = centre(&s, *c);
         assert!(near(got.0, want.x) && near(got.1, want.y), "layer {i}: {got:?} vs {want:?}");
     }
@@ -408,7 +408,7 @@ fn several_uneven_layers_turned_in_place_repeat_the_turn_without_a_move() {
         assert!(near(turn(&s, *c), -90.0), "layer {i}: rotation {}", turn(&s, *c));
         // No move: each layer's centre only turned -45 about the copies' shared centre.
         let want =
-            frameforge_geom::translation(frameforge_geom::rotate_about(frameforge_geom::Affine::translate((before[i].0, before[i].1)), pivot, -45.0));
+            lumen_geom::translation(lumen_geom::rotate_about(lumen_geom::Affine::translate((before[i].0, before[i].1)), pivot, -45.0));
         let got = centre(&s, *c);
         assert!(near(got.0, want.x) && near(got.1, want.y), "layer {i}: {got:?} vs {want:?}");
     }
@@ -435,7 +435,7 @@ fn several_uneven_layers_turned_together_repeat_the_turn_without_a_move() {
     assert_eq!(next.len(), 2);
     for (i, c) in next.iter().enumerate() {
         assert!(near(turn(&s, *c).abs(), 180.0), "layer {i}: rotation {}", turn(&s, *c));
-        let want = frameforge_geom::translation(frameforge_geom::rotate_about(frameforge_geom::Affine::translate((before[i].0, before[i].1)), pivot, 90.0));
+        let want = lumen_geom::translation(lumen_geom::rotate_about(lumen_geom::Affine::translate((before[i].0, before[i].1)), pivot, 90.0));
         let got = centre(&s, *c);
         assert!(near(got.0, want.x) && near(got.1, want.y), "layer {i}: {got:?} vs {want:?}");
     }
@@ -453,11 +453,11 @@ fn several_uneven_layers_moved_and_turned_together_repeat_both() {
     let next: Vec<NodeId> = again["ids"].as_array().unwrap().iter().map(|v| id_of(v).unwrap()).collect();
     assert_eq!(next.len(), 2);
     let step = turned((150.0, 0.0), -15.0);
-    let moved_pivot = frameforge_geom::Point::new(pivot.x + step.0, pivot.y + step.1);
+    let moved_pivot = lumen_geom::Point::new(pivot.x + step.0, pivot.y + step.1);
     for (i, c) in next.iter().enumerate() {
         assert!(near(turn(&s, *c), -30.0), "layer {i}: rotation {}", turn(&s, *c));
-        let moved = frameforge_geom::Affine::translate((before[i].0 + step.0, before[i].1 + step.1));
-        let want = frameforge_geom::translation(frameforge_geom::rotate_about(moved, moved_pivot, -15.0));
+        let moved = lumen_geom::Affine::translate((before[i].0 + step.0, before[i].1 + step.1));
+        let want = lumen_geom::translation(lumen_geom::rotate_about(moved, moved_pivot, -15.0));
         let got = centre(&s, *c);
         assert!(near(got.0, want.x) && near(got.1, want.y), "layer {i}: {got:?} vs {want:?}");
     }
@@ -496,9 +496,9 @@ fn a_copy_turned_then_widened_repeats_the_turn_without_a_move() {
 }
 
 /// The centre of the selection's handle box, which is what the Rotate handle turns about.
-fn handle_box_centre(s: &Session, ids: &[NodeId]) -> frameforge_geom::Point {
+fn handle_box_centre(s: &Session, ids: &[NodeId]) -> lumen_geom::Point {
     let q = crate::tools::selection_box(s.doc().unwrap(), ids).unwrap();
-    frameforge_geom::Point::new(q.iter().map(|c| c.x).sum::<f64>() / 4.0, q.iter().map(|c| c.y).sum::<f64>() / 4.0)
+    lumen_geom::Point::new(q.iter().map(|c| c.x).sum::<f64>() / 4.0, q.iter().map(|c| c.y).sum::<f64>() / 4.0)
 }
 
 #[test]
@@ -519,7 +519,7 @@ fn a_turned_pair_turned_again_about_its_handle_box_repeats_without_a_move() {
     let pivot = handle_box_centre(&s, &next);
     for (i, c) in next.iter().enumerate() {
         assert!(near(turn(&s, *c), 120.0), "layer {i}: rotation {}", turn(&s, *c));
-        let want = frameforge_geom::translation(frameforge_geom::rotate_about(frameforge_geom::Affine::translate((before[i].0, before[i].1)), pivot, 30.0));
+        let want = lumen_geom::translation(lumen_geom::rotate_about(lumen_geom::Affine::translate((before[i].0, before[i].1)), pivot, 30.0));
         let got = centre(&s, *c);
         assert!(near(got.0, want.x) && near(got.1, want.y), "layer {i}: {got:?} vs {want:?}");
     }
@@ -539,7 +539,7 @@ fn several_uneven_layers_turned_together_repeat_about_one_centre_each_time() {
         for (i, c) in next.iter().enumerate() {
             assert!(near(turn(&s, *c), 30.0 + 30.0 * f64::from(k)), "repeat {k}, layer {i}: rotation {}", turn(&s, *c));
             let want =
-                frameforge_geom::translation(frameforge_geom::rotate_about(frameforge_geom::Affine::translate((before[i].0, before[i].1)), pivot, 30.0));
+                lumen_geom::translation(lumen_geom::rotate_about(lumen_geom::Affine::translate((before[i].0, before[i].1)), pivot, 30.0));
             let got = centre(&s, *c);
             assert!(near(got.0, want.x) && near(got.1, want.y), "repeat {k}, layer {i}: {got:?} vs {want:?}");
         }
@@ -564,7 +564,7 @@ fn pre_rotated_uneven_pair_turned_with_no_pivot_repeats_without_a_move() {
     assert_eq!(next.len(), 2);
     for (i, c) in next.iter().enumerate() {
         assert!(near(turn(&s, *c), 120.0), "layer {i}: rotation {}", turn(&s, *c));
-        let want = frameforge_geom::translation(frameforge_geom::rotate_about(frameforge_geom::Affine::translate((before[i].0, before[i].1)), pivot, 30.0));
+        let want = lumen_geom::translation(lumen_geom::rotate_about(lumen_geom::Affine::translate((before[i].0, before[i].1)), pivot, 30.0));
         let got = centre(&s, *c);
         assert!(near(got.0, want.x) && near(got.1, want.y), "layer {i}: {got:?} vs {want:?}");
     }

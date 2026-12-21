@@ -3,9 +3,9 @@
 //! what is typed names the slot on Enter, and Escape makes nothing.
 
 use egui::Event;
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
-use frameforge_engine::components::slot_name;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
+use lumen_engine::components::slot_name;
 use serde_json::json;
 
 use crate::component_swap_default_tests::{centre, click, tree};

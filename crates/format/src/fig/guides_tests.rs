@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use frameforge_doc::{Document, Guide, NodeId, NodeKind};
+use lumen_doc::{Document, Guide, NodeId, NodeKind};
 
 use super::kiwi::Kv;
 use super::{Archive, decode_canvas, export};

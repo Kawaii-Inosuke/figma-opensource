@@ -7,9 +7,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use egui::{Color32, Event, PointerButton, Pos2, RawInput, Rect, Shape, ViewportId, pos2, vec2};
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
-use frameforge_engine::live::{Event as LiveEvent, HostOptions, LiveLink, Peer, Presence, Role, SessionInfo, Status};
+use lumen_doc::NodeId;
+use lumen_engine::Session;
+use lumen_engine::live::{Event as LiveEvent, HostOptions, LiveLink, Peer, Presence, Role, SessionInfo, Status};
 use serde_json::json;
 
 use crate::present_tests::id;
@@ -28,13 +28,13 @@ impl LiveLink for Mock {
         self.1 = session;
         Ok(())
     }
-    fn publish(&mut self, session: u64, _: frameforge_engine::live::PublishOptions) -> Result<(), String> {
+    fn publish(&mut self, session: u64, _: lumen_engine::live::PublishOptions) -> Result<(), String> {
         self.1 = session;
         Ok(())
     }
     fn leave(&mut self, _: u64) {}
     fn presence(&mut self, _: u64, _: &Presence) {}
-    fn send(&mut self, _: u64, _: frameforge_engine::frameforge_collab::message::ClientMsg) {}
+    fn send(&mut self, _: u64, _: lumen_engine::lumen_collab::message::ClientMsg) {}
     fn poll(&mut self) -> Vec<(u64, LiveEvent)> {
         std::mem::take(&mut *self.0.lock().unwrap()).into_iter().map(|e| (self.1, e)).collect()
     }
@@ -120,7 +120,7 @@ impl Harness {
 
     /// Joined as Ada, with Hana (the host) already here.
     pub(crate) fn joined(&mut self) {
-        self.app.session.execute("collab.join", &json!({"link": "frameforge://join?host=127.0.0.1:47900&file=f&token=t"})).unwrap();
+        self.app.session.execute("collab.join", &json!({"link": "lumen://join?host=127.0.0.1:47900&file=f&token=t"})).unwrap();
         self.welcome();
     }
 
@@ -133,11 +133,11 @@ impl Harness {
             color: "#14AE5C".into(),
             file_name: "Shared".into(),
             pages: vec![],
-            link: "frameforge://join?host=127.0.0.1:47900&file=f&token=t".into(),
+            link: "lumen://join?host=127.0.0.1:47900&file=f&token=t".into(),
             url: String::new(),
             address: "127.0.0.1:47900".into(),
             network: false,
-            access: frameforge_engine::live::Access::Edit,
+            access: lumen_engine::live::Access::Edit,
             view: None,
         };
         self.send(vec![LiveEvent::Welcome { info, peers: vec![Peer { client_id: 1, name: "Hana".into(), color: "#9747FF".into() }] }]);
@@ -146,8 +146,8 @@ impl Harness {
     /// The host's welcome with the document (a session server seeded with this document): it opens
     /// as a new tab, which is then the synced document.
     pub(crate) fn sync(&mut self) {
-        use frameforge_engine::frameforge_collab::message::{ClientMsg, ServerMsg};
-        use frameforge_engine::frameforge_collab::{Client, Limits, Outgoing, Server};
+        use lumen_engine::lumen_collab::message::{ClientMsg, ServerMsg};
+        use lumen_engine::lumen_collab::{Client, Limits, Outgoing, Server};
         let mut server = Server::new(self.app.session.doc().unwrap().clone(), "", Limits::default());
         let ClientMsg::Hello(host) = Client::hello("f", "", "Hana", "") else { panic!("no hello") };
         server.join(host).unwrap();

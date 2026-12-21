@@ -12,4 +12,4 @@ crate-type = ["cdylib"]
 workspace = true
 
 [dependencies]
-frameforge-plugin-sdk = { workspace = true }
+lumen-plugin-sdk = { workspace = true }

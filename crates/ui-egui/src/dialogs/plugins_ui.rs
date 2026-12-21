@@ -5,8 +5,8 @@
 //! `plugin.directory.*` and `widget.*` commands.
 
 use egui::{Align2, Context, Id, RichText, Ui};
-use frameforge_engine::plugin_directory::{PluginEntry, installed_version, newer_version};
-use frameforge_engine::plugins::{Access, InstalledPlugin, OpenPanel, Param, ParamKind, Placement};
+use lumen_engine::plugin_directory::{PluginEntry, installed_version, newer_version};
+use lumen_engine::plugins::{Access, InstalledPlugin, OpenPanel, Param, ParamKind, Placement};
 use serde_json::{Map, Value, json};
 
 use crate::FigApp;
@@ -120,7 +120,7 @@ pub fn start(app: &mut FigApp, id: &str, command: &str) {
 }
 
 /// A plugin offered a file to save (`dialog.pluginSave`: `name`, `data` as base64): the user picks
-/// where it goes in Frameforge's own save dialog, or the browser downloads it. The plugin never learns
+/// where it goes in Lumen's own save dialog, or the browser downloads it. The plugin never learns
 /// the path.
 pub(crate) fn save_file(app: &mut FigApp, data: &Value) {
     use base64::Engine as _;
@@ -142,7 +142,7 @@ pub(crate) fn save_file(app: &mut FigApp, data: &Value) {
     let shown = name.clone();
     app.pick_save(tr("Save file"), &name, &exts, move |app, path| {
         let file = path.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or(shown);
-        match frameforge_engine::file_access::write(&path, &bytes) {
+        match lumen_engine::file_access::write(&path, &bytes) {
             Ok(()) => app.toast(trf("Saved {name}", &[("name", &file)])),
             Err(_) => app.toast(tr("Couldn't save the file")),
         }
@@ -161,7 +161,7 @@ fn run(app: &mut FigApp, cmd: &str, params: Value) {
     }
 }
 
-/// Plugins ▸ Development ▸ Import plugin from manifest…: pick a `frameforge-plugin.json`. One that
+/// Plugins ▸ Development ▸ Import plugin from manifest…: pick a `lumen-plugin.json`. One that
 /// asks for network access is checked first and waits for the user's approval.
 pub fn import_dialog(app: &mut FigApp) {
     app.pick_open(tr("Import plugin from manifest"), &["json"], |app, p| picked(app, p.to_string_lossy().into_owned()));
@@ -170,7 +170,7 @@ pub fn import_dialog(app: &mut FigApp) {
 /// The manifest at `path` was picked: import it, or ask first when it reads the web.
 pub(crate) fn picked(app: &mut FigApp, path: String) {
     let Some(v) = app.run("plugin.import", json!({"path": path, "check": true})) else { return };
-    match serde_json::from_value::<frameforge_engine::plugins::Manifest>(v) {
+    match serde_json::from_value::<lumen_engine::plugins::Manifest>(v) {
         Ok(manifest) if manifest.permissions.network.is_some() => {
             app.ui.plugins_manage.import = Some(InstalledPlugin { manifest, path: Some(path), source: None });
         }
@@ -449,7 +449,7 @@ fn installed_tab(app: &FigApp, ui: &mut Ui, t: &Tokens) -> Option<Manage> {
     let mut asked = None;
     let plugins = &app.session.prefs.plugins;
     if plugins.is_empty() {
-        widgets::label(ui, tr("No plugins yet. Import a development plugin from its frameforge-plugin.json."), t.text_secondary);
+        widgets::label(ui, tr("No plugins yet. Import a development plugin from its lumen-plugin.json."), t.text_secondary);
     }
     for (i, p) in plugins.iter().enumerate() {
         if i > 0 {
@@ -508,7 +508,7 @@ fn browse_tab(app: &mut FigApp, ui: &mut Ui, t: &Tokens) -> Option<Manage> {
     }
     let Some(listing) = app.session.plugins.directory.as_ref() else {
         ui.add_space(8.0);
-        widgets::label(ui, tr("Enter the address of a frameforge-server and press Browse to see the plugins it offers."), t.text_secondary);
+        widgets::label(ui, tr("Enter the address of a lumen-server and press Browse to see the plugins it offers."), t.text_secondary);
         return asked;
     };
     ui.add_space(8.0);
@@ -832,11 +832,11 @@ fn image(ui: &mut Ui, p: &Param, t: &Tokens, field_w: f32) {
 fn decode_image(ctx: &Context, data: &str) -> Option<egui::TextureHandle> {
     use base64::Engine as _;
     let bytes = base64::engine::general_purpose::STANDARD.decode(data.trim()).ok()?;
-    let (w, h) = frameforge_render::images::dimensions(&bytes)?;
+    let (w, h) = lumen_render::images::dimensions(&bytes)?;
     if w > IMAGE_MAX_SIDE || h > IMAGE_MAX_SIDE {
         return None;
     }
-    let pic = frameforge_format::thumbnail::decode_thumbnail(&bytes, (FIELD_W * 2.0) as u32)?;
+    let pic = lumen_format::thumbnail::decode_thumbnail(&bytes, (FIELD_W * 2.0) as u32)?;
     let image = egui::ColorImage::from_rgba_unmultiplied([pic.width as usize, pic.height as usize], &pic.rgba);
     Some(ctx.load_texture("plugin-panel-image", image, egui::TextureOptions::LINEAR))
 }
@@ -912,9 +912,9 @@ fn field(ui: &mut Ui, id: Id, p: &Param, current: &Value, field_w: f32) -> Optio
             let hex = current.as_str().unwrap_or_default();
             let (picked, typed) = ui
                 .horizontal(|ui| {
-                    let color = frameforge_color::Color::from_hex(hex).unwrap_or(frameforge_color::Color::BLACK);
+                    let color = lumen_color::Color::from_hex(hex).unwrap_or(lumen_color::Color::BLACK);
                     let label = format!("{name} {}", tr("Color"));
-                    let picked = widgets::swatch_named(ui, &frameforge_color::Paint::solid(color), widgets::FIELD_H, &label).clicked();
+                    let picked = widgets::swatch_named(ui, &lumen_color::Paint::solid(color), widgets::FIELD_H, &label).clicked();
                     (picked, widgets::text_field_named(ui, id, hex, field_w - widgets::FIELD_H - 8.0, name).and_then(|s| p.coerce(&json!(s)).ok()))
                 })
                 .inner;

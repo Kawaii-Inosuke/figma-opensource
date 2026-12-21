@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use frameforge_collab::Replica;
-use frameforge_collab::message::{Access, Admin, AdminReply, NewLink};
-use frameforge_doc::Document;
-use frameforge_engine::live::{Published, Shared, SharedLink};
+use lumen_collab::Replica;
+use lumen_collab::message::{Access, Admin, AdminReply, NewLink};
+use lumen_doc::Document;
+use lumen_engine::live::{Published, Shared, SharedLink};
 
 use crate::invite::{Endpoint, Invite};
 
@@ -20,7 +20,7 @@ pub struct Publish {
     pub name: String,
     pub doc: Arc<Document>,
     /// Share the file once it is there: links and join codes for others
-    /// ([`Event::Shared`](frameforge_engine::live::Event::Shared)).
+    /// ([`Event::Shared`](lumen_engine::live::Event::Shared)).
     pub share: bool,
 }
 

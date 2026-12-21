@@ -3,9 +3,9 @@
 //! areas get no shape; the original can be kept hidden; layers without an image are refused.
 
 use base64::Engine as _;
-use frameforge_color::PaintKind;
-use frameforge_doc::{NodeId, NodeKind};
-use frameforge_geom::Rect;
+use lumen_color::PaintKind;
+use lumen_doc::{NodeId, NodeKind};
+use lumen_geom::Rect;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -33,7 +33,7 @@ fn image_layer(s: &mut Session) -> NodeId {
 
 /// The colour drawn at page point (x, y) by `ids`.
 fn color_at(s: &Session, ids: &[NodeId], x: f64, y: f64) -> [u8; 4] {
-    let pix = frameforge_render::render_area(s.doc().unwrap(), ids, Rect::new(x, y, x + 1.0, y + 1.0), 1.0).unwrap();
+    let pix = lumen_render::render_area(s.doc().unwrap(), ids, Rect::new(x, y, x + 1.0, y + 1.0), 1.0).unwrap();
     let d = pix.data();
     [d[0], d[1], d[2], d[3]]
 }

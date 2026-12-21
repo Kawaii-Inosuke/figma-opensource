@@ -1,8 +1,8 @@
 //! Washi tape on boards: a see-through strip with zigzag short ends and a pattern on it, drawn
-//! for Frameforge from straight lines and circles.
+//! for Lumen from straight lines and circles.
 
-use frameforge_geom::kurbo::Circle;
-use frameforge_geom::{BezPath, Point, Shape};
+use lumen_geom::kurbo::Circle;
+use lumen_geom::{BezPath, Point, Shape};
 use serde::{Deserialize, Serialize};
 
 /// How wide a strip of tape is.

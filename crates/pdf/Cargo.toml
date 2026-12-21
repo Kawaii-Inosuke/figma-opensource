@@ -1,21 +1,21 @@
 [package]
-name = "frameforge-pdf"
+name = "lumen-pdf"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Frameforge PDF export (krilla): vector shapes, gradients, embedded images, aligned strokes as outlines, clips, masks, blend modes, real selectable text, effects as rasters, print options (bleed, marks, page boxes, CMYK)"
+description = "Lumen PDF export (krilla): vector shapes, gradients, embedded images, aligned strokes as outlines, clips, masks, blend modes, real selectable text, effects as rasters, print options (bleed, marks, page boxes, CMYK)"
 
 [lints]
 workspace = true
 
 [dependencies]
 craft-pdf = { workspace = true, features = ["write"] }
-frameforge-geom = { workspace = true }
-frameforge-color = { workspace = true }
-frameforge-doc = { workspace = true }
-frameforge-text = { workspace = true }
-frameforge-render = { workspace = true }
-frameforge-pathops = { workspace = true }
+lumen-geom = { workspace = true }
+lumen-color = { workspace = true }
+lumen-doc = { workspace = true }
+lumen-text = { workspace = true }
+lumen-render = { workspace = true }
+lumen-pathops = { workspace = true }
 krilla = { workspace = true }
 tiny-skia = { workspace = true }
 thiserror = { workspace = true }

@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 
 use crate::Error;
 use crate::change::{Change, DocProp, Entry, Family, Json, Prop, Target};

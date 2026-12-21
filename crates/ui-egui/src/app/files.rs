@@ -3,7 +3,7 @@ use super::{
     RepaintWaker, Services, TaskContext, Value, Waker, dialogs, i18n, json, repaint_in, windows,
 };
 use crate::Delivery;
-use frameforge_engine::cmd::file::FileSnapshot;
+use lumen_engine::cmd::file::FileSnapshot;
 
 impl FigApp {
     pub fn save_as_dialog(&mut self) {
@@ -12,17 +12,17 @@ impl FigApp {
             return;
         }
         let Ok(name) = self.session.doc().map(|d| d.name.clone()) else { return };
-        self.pick_save(i18n::tr("Save as"), &format!("{name}.frameforge"), &["frameforge", "fig"], |app, mut p| {
+        self.pick_save(i18n::tr("Save as"), &format!("{name}.lumen"), &["lumen", "fig"], |app, mut p| {
             if p.extension().is_none_or(OsStr::is_empty) {
-                if !p.set_extension("frameforge") {
-                    app.toast(i18n::tr("Use the .frameforge or .fig extension."));
+                if !p.set_extension("lumen") {
+                    app.toast(i18n::tr("Use the .lumen or .fig extension."));
                     return;
                 }
                 // This name wasn't confirmed by the system dialog: don't replace an existing file.
                 match p.try_exists() {
                     Ok(false) => {}
                     Ok(true) => {
-                        app.toast(i18n::tr("A .frameforge file with this name already exists. Choose its full name to confirm replacement."));
+                        app.toast(i18n::tr("A .lumen file with this name already exists. Choose its full name to confirm replacement."));
                         return;
                     }
                     Err(e) => {
@@ -30,8 +30,8 @@ impl FigApp {
                         return;
                     }
                 }
-            } else if !p.extension().and_then(OsStr::to_str).is_some_and(|e| e.eq_ignore_ascii_case("frameforge") || e.eq_ignore_ascii_case("fig")) {
-                app.toast(i18n::tr("Use the .frameforge or .fig extension."));
+            } else if !p.extension().and_then(OsStr::to_str).is_some_and(|e| e.eq_ignore_ascii_case("lumen") || e.eq_ignore_ascii_case("fig")) {
+                app.toast(i18n::tr("Use the .lumen or .fig extension."));
                 return;
             }
             if let Some(r) = app.run("file.saveAs", json!({"path": p.to_string_lossy()})) {
@@ -61,7 +61,7 @@ impl FigApp {
     fn deliver_document(&mut self, name: &str, result: &Value) -> Delivery {
         use base64::Engine as _;
         let bytes = result["data"].as_str().and_then(|d| base64::engine::general_purpose::STANDARD.decode(d).ok());
-        let file = self.session.docs.get(frameforge_engine::branches::file_tab(&self.session)).map(FileSnapshot::of);
+        let file = self.session.docs.get(lumen_engine::branches::file_tab(&self.session)).map(FileSnapshot::of);
         let delivery = match (bytes, file) {
             (Some(bytes), Some(file)) => self.services.deliver_document(name, &bytes, file),
             _ => Delivery::Refused,
@@ -111,7 +111,7 @@ impl FigApp {
 
     pub fn save(&mut self) {
         // A branch tab saves its main file.
-        let tab = frameforge_engine::branches::file_tab(&self.session);
+        let tab = lumen_engine::branches::file_tab(&self.session);
         // A path ending in .fig is never saved over silently: a .fig destination is an export copy.
         let native_path = self
             .session
@@ -144,11 +144,11 @@ impl FigApp {
         let exts: &[&str] = if place {
             &["png", "jpg", "jpeg", "webp", "gif", "tif", "tiff", "heic", "heif", "avif"]
         } else {
-            &["penpot", "svg", "png", "jpg", "jpeg", "webp", "gif", "tif", "tiff", "heic", "heif", "avif", "frameforge", "fig", "jam", "sketch", "xd"]
+            &["penpot", "svg", "png", "jpg", "jpeg", "webp", "gif", "tif", "tiff", "heic", "heif", "avif", "lumen", "fig", "jam", "sketch", "xd"]
         };
         // Camera raw files place as the image they develop to; videos as a layer with a video fill.
         let exts: Vec<&str> =
-            exts.iter().chain(frameforge_format::raw::openable_extensions()).chain(&frameforge_format::video::EXTENSIONS).copied().collect();
+            exts.iter().chain(lumen_format::raw::openable_extensions()).chain(&lumen_format::video::EXTENSIONS).copied().collect();
         let title = if place { i18n::tr("Place image") } else { i18n::tr("Import") };
         self.pick_file(title, &exts, true, |app, file| {
             app.run_user("file.import", file);
@@ -308,7 +308,7 @@ impl FigApp {
         // The browser has no files to save to.
         let on = !cfg!(target_arch = "wasm32") && self.session.prefs.auto_save;
         let saving = &self.ui.auto_saving;
-        let due = |d: &&frameforge_engine::DocState| {
+        let due = |d: &&lumen_engine::DocState| {
             d.path.as_deref().is_some_and(|p| d.images_lost_saving_to(p).is_none())
                 && d.branch_of.is_none()
                 && d.preview.is_none()
@@ -330,13 +330,13 @@ impl FigApp {
                 } else {
                     self.ui.auto_save_at = None;
                     let files: Vec<_> =
-                        self.session.docs.iter().filter(due).map(|d| (d.uid, frameforge_engine::cmd::file::FileSnapshot::of(d))).collect();
+                        self.session.docs.iter().filter(due).map(|d| (d.uid, lumen_engine::cmd::file::FileSnapshot::of(d))).collect();
                     for (uid, file) in files {
                         let encode = move || {
                             let bytes = file.encode();
                             (file, bytes)
                         };
-                        match std::thread::Builder::new().name("frameforge-save".into()).stack_size(frameforge_render::RENDER_STACK).spawn(encode) {
+                        match std::thread::Builder::new().name("lumen-save".into()).stack_size(lumen_render::RENDER_STACK).spawn(encode) {
                             Ok(h) => self.ui.auto_saving.push((uid, h)),
                             Err(e) => {
                                 failed.get_or_insert(e.to_string());
@@ -389,7 +389,7 @@ impl FigApp {
     }
 }
 
-/// A `.frameforge` file name: the document format a Save writes (a `.fig` is an export copy).
+/// A `.lumen` file name: the document format a Save writes (a `.fig` is an export copy).
 fn is_document_file(name: &str) -> bool {
-    Path::new(name).extension().and_then(OsStr::to_str).is_some_and(|e| e.eq_ignore_ascii_case("frameforge"))
+    Path::new(name).extension().and_then(OsStr::to_str).is_some_and(|e| e.eq_ignore_ascii_case("lumen"))
 }

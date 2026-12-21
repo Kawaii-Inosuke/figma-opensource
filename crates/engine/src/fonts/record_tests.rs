@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::*;
 use crate::params::id_of;
-use frameforge_doc::FontRecord;
+use lumen_doc::FontRecord;
 
 /// A text layer set in `family` `style`.
 fn text(s: &mut Session, family: &str, style: &str) {
@@ -18,11 +18,11 @@ fn text(s: &mut Session, family: &str, style: &str) {
 
 /// A family and style this machine has (built in or installed), if it has any font at all.
 fn here() -> Option<(String, String)> {
-    frameforge_text::scan_system_fonts();
-    frameforge_text::family_names().into_iter().find_map(|family| {
-        frameforge_text::family_styles(&family)
+    lumen_text::scan_system_fonts();
+    lumen_text::family_names().into_iter().find_map(|family| {
+        lumen_text::family_styles(&family)
             .into_iter()
-            .find(|style| frameforge_text::face_identity(&family, style).is_some())
+            .find(|style| lumen_text::face_identity(&family, style).is_some())
             .map(|style| (family, style))
     })
 }
@@ -30,7 +30,7 @@ fn here() -> Option<(String, String)> {
 /// The fonts of the file `s`'s document saves to, read back.
 fn saved_fonts(s: &Session) -> Vec<FontRecord> {
     let bytes = crate::cmd::file::file_bytes(s.ds().unwrap()).unwrap();
-    frameforge_format::load_bytes(&bytes).unwrap().0.fonts
+    lumen_format::load_bytes(&bytes).unwrap().0.fonts
 }
 
 fn used_fonts(s: &mut Session) -> Vec<Value> {
@@ -44,20 +44,20 @@ fn saving_records_the_face_here_and_keeps_what_the_file_knew_of_one_that_isnt() 
         version: Some("Version 2.5".into()),
         postscript: Some("RecordedSans-Heavy".into()),
         source: Some("Font Shop".into()),
-        ..FontRecord::named("Frameforge Recorded Sans", "Heavy")
+        ..FontRecord::named("Lumen Recorded Sans", "Heavy")
     };
-    s.doc_mut().unwrap().fonts = vec![elsewhere.clone(), FontRecord::named("Frameforge Unused Sans", "Regular")];
-    text(&mut s, "Frameforge Recorded Sans", "Heavy");
+    s.doc_mut().unwrap().fonts = vec![elsewhere.clone(), FontRecord::named("Lumen Unused Sans", "Regular")];
+    text(&mut s, "Lumen Recorded Sans", "Heavy");
     let fonts = saved_fonts(&s);
     assert!(fonts.contains(&elsewhere), "a font this computer lacks keeps its record: {fonts:?}");
-    assert!(!fonts.iter().any(|r| r.family == "Frameforge Unused Sans"), "a font no text uses is dropped: {fonts:?}");
+    assert!(!fonts.iter().any(|r| r.family == "Lumen Unused Sans"), "a font no text uses is dropped: {fonts:?}");
 
     let Some((family, style)) = here() else {
         eprintln!("skipping the rest: no font on this machine");
         return;
     };
     text(&mut s, &family, &style);
-    let identity = frameforge_text::face_identity(&family, &style).unwrap();
+    let identity = lumen_text::face_identity(&family, &style).unwrap();
     let fonts = saved_fonts(&s);
     let recorded = fonts.iter().find(|r| r.is(&family, &style)).unwrap_or_else(|| panic!("{family} {style} recorded: {fonts:?}"));
     assert_eq!((&recorded.postscript, &recorded.version), (&identity.postscript, &identity.version));
@@ -66,24 +66,24 @@ fn saving_records_the_face_here_and_keeps_what_the_file_knew_of_one_that_isnt() 
 #[test]
 fn used_fonts_tells_another_version_from_the_same_face_and_a_missing_one() {
     let mut s = Session::new();
-    text(&mut s, "Frameforge Absent Sans", "Bold");
+    text(&mut s, "Lumen Absent Sans", "Bold");
     let Some((family, style)) = here() else {
         eprintln!("skipping: no font on this machine");
         return;
     };
     text(&mut s, &family, &style);
-    let identity = frameforge_text::face_identity(&family, &style).unwrap();
+    let identity = lumen_text::face_identity(&family, &style).unwrap();
     let matching = |s: &mut Session| -> Vec<(String, String)> {
         used_fonts(s).iter().map(|f| (f["family"].as_str().unwrap().to_string(), f["match"].as_str().unwrap().to_string())).collect()
     };
     let unrecorded = matching(&mut s);
-    assert!(unrecorded.contains(&("Frameforge Absent Sans".into(), "missing".into())), "{unrecorded:?}");
+    assert!(unrecorded.contains(&("Lumen Absent Sans".into(), "missing".into())), "{unrecorded:?}");
     assert!(unrecorded.contains(&(family.clone(), "installed".into())), "nothing recorded to compare: {unrecorded:?}");
 
     s.doc_mut().unwrap().fonts =
         vec![FontRecord { postscript: identity.postscript.clone(), version: identity.version.clone(), ..FontRecord::named(&family, &style) }];
     assert!(matching(&mut s).contains(&(family.clone(), "exact".into())));
-    s.doc_mut().unwrap().fonts = vec![FontRecord { version: Some("Frameforge test version".into()), ..FontRecord::named(&family, &style) }];
+    s.doc_mut().unwrap().fonts = vec![FontRecord { version: Some("Lumen test version".into()), ..FontRecord::named(&family, &style) }];
     let other = matching(&mut s);
     if identity.version.is_some() {
         assert!(other.contains(&(family.clone(), "otherVersion".into())), "{other:?}");
@@ -93,10 +93,10 @@ fn used_fonts_tells_another_version_from_the_same_face_and_a_missing_one() {
 #[test]
 fn fonts_bound_through_variables_are_recorded_in_every_mode() {
     let mut s = Session::new();
-    text(&mut s, "Frameforge Bound Light", "Heavy");
+    text(&mut s, "Lumen Bound Light", "Heavy");
     s.execute("variable.createCollection", &json!({"name": "Type", "modes": ["Light", "Dark"]})).unwrap();
-    s.execute("variable.create", &json!({"collection": "Type", "name": "Family", "type": "string", "value": "Frameforge Bound Light"})).unwrap();
-    s.execute("variable.set", &json!({"variable": "Family", "mode": "Dark", "value": "Frameforge Bound Dark"})).unwrap();
+    s.execute("variable.create", &json!({"collection": "Type", "name": "Family", "type": "string", "value": "Lumen Bound Light"})).unwrap();
+    s.execute("variable.set", &json!({"variable": "Family", "mode": "Dark", "value": "Lumen Bound Dark"})).unwrap();
     s.execute("variable.create", &json!({"collection": "Type", "name": "Style", "type": "string", "value": "Heavy"})).unwrap();
     s.execute("variable.set", &json!({"variable": "Style", "mode": "Dark", "value": "Thin"})).unwrap();
     let layer = s.doc().unwrap().nodes().find(|n| matches!(n.kind, NodeKind::Text(_))).unwrap().id;
@@ -104,13 +104,13 @@ fn fonts_bound_through_variables_are_recorded_in_every_mode() {
         let var = s.doc().unwrap().variables.get(name).unwrap().id.clone();
         s.doc_mut().unwrap().get_mut(layer).unwrap().bound.insert(key.into(), var);
     }
-    let dark = FontRecord { version: Some("Version 3".into()), ..FontRecord::named("Frameforge Bound Dark", "Thin") };
+    let dark = FontRecord { version: Some("Version 3".into()), ..FontRecord::named("Lumen Bound Dark", "Thin") };
     s.doc_mut().unwrap().fonts = vec![dark.clone()];
 
     let listed: Vec<(String, String)> =
         used_fonts(&mut s).iter().map(|f| (f["family"].as_str().unwrap().to_string(), f["style"].as_str().unwrap().to_string())).collect();
-    assert!(listed.contains(&("Frameforge Bound Dark".into(), "Thin".into())), "the other mode's family and style: {listed:?}");
-    assert!(!listed.contains(&("Frameforge Bound Dark".into(), "Heavy".into())), "no mode pairs them: {listed:?}");
+    assert!(listed.contains(&("Lumen Bound Dark".into(), "Thin".into())), "the other mode's family and style: {listed:?}");
+    assert!(!listed.contains(&("Lumen Bound Dark".into(), "Heavy".into())), "no mode pairs them: {listed:?}");
     assert!(saved_fonts(&s).contains(&dark), "its record survives a save");
 }
 
@@ -119,7 +119,7 @@ fn a_recorded_field_the_face_here_lacks_is_no_exact_match() {
     let recorded = FontRecord { postscript: Some("Brand-Bold".into()), version: Some("Version 2".into()), ..FontRecord::named("Brand", "Bold") };
     let used = |postscript: Option<&str>, version: Option<&str>| UsedFont {
         recorded: recorded.clone(),
-        here: Some(frameforge_text::FaceIdentity { postscript: postscript.map(Into::into), version: version.map(Into::into) }),
+        here: Some(lumen_text::FaceIdentity { postscript: postscript.map(Into::into), version: version.map(Into::into) }),
     };
     assert_eq!(used(Some("Brand-Bold"), Some("Version 2")).matches(), FontMatch::Exact);
     assert_eq!(used(Some("Brand-Bold"), None).matches(), FontMatch::OtherVersion);
@@ -161,7 +161,7 @@ fn every_mode_combination_of_bindings_in_separate_collections_is_used() {
 
 /// The warnings of saving `s`'s document to a new file.
 fn save_warnings(s: &mut Session, name: &str) -> Value {
-    let path = std::env::temp_dir().join(format!("frameforge-font-record-{name}-{}.frameforge", std::process::id()));
+    let path = std::env::temp_dir().join(format!("lumen-font-record-{name}-{}.lumen", std::process::id()));
     let r = s.execute("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
     let _ = std::fs::remove_file(&path);
     r["warnings"].clone()
@@ -170,7 +170,7 @@ fn save_warnings(s: &mut Session, name: &str) -> Value {
 #[test]
 fn too_many_mode_combinations_say_so_and_keep_the_files_other_records() {
     let mut s = bound_across_collections(65);
-    let kept = FontRecord { version: Some("Version 1".into()), ..FontRecord::named("Frameforge Kept Sans", "Regular") };
+    let kept = FontRecord { version: Some("Version 1".into()), ..FontRecord::named("Lumen Kept Sans", "Regular") };
     s.doc_mut().unwrap().fonts = vec![kept.clone()];
     assert_eq!(s.execute("text.usedFonts", &json!({})).unwrap()["complete"], json!(false));
     assert!(saved_fonts(&s).contains(&kept), "a record that may still be used survives the save");
@@ -182,8 +182,8 @@ fn too_many_mode_combinations_say_so_and_keep_the_files_other_records() {
 #[test]
 fn a_weight_binding_keeps_each_layers_slant() {
     let mut s = Session::new();
-    text(&mut s, "Frameforge Slant Sans", "Regular");
-    text(&mut s, "Frameforge Slant Sans", "Regular");
+    text(&mut s, "Lumen Slant Sans", "Regular");
+    text(&mut s, "Lumen Slant Sans", "Regular");
     s.execute("variable.createCollection", &json!({"name": "Type", "modes": ["Base"]})).unwrap();
     s.execute("variable.create", &json!({"collection": "Type", "name": "Weight", "type": "number", "value": 700})).unwrap();
     let var = s.doc().unwrap().variables.get("Weight").unwrap().id.clone();
@@ -203,9 +203,9 @@ fn a_weight_binding_keeps_each_layers_slant() {
 #[test]
 fn a_record_spelt_in_other_capitals_is_kept() {
     let mut s = Session::new();
-    text(&mut s, "école Sans Frameforge", "Regular");
-    let recorded = FontRecord { version: Some("Version 2".into()), ..FontRecord::named("École Sans Frameforge", "REGULAR") };
+    text(&mut s, "école Sans Lumen", "Regular");
+    let recorded = FontRecord { version: Some("Version 2".into()), ..FontRecord::named("École Sans Lumen", "REGULAR") };
     s.doc_mut().unwrap().fonts = vec![recorded];
     let fonts = saved_fonts(&s);
-    assert_eq!(fonts.iter().find(|r| r.is("école Sans Frameforge", "Regular")).and_then(|r| r.version.as_deref()), Some("Version 2"), "{fonts:?}");
+    assert_eq!(fonts.iter().find(|r| r.is("école Sans Lumen", "Regular")).and_then(|r| r.version.as_deref()), Some("Version 2"), "{fonts:?}");
 }

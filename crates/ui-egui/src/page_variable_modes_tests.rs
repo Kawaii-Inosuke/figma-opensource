@@ -2,7 +2,7 @@
 //! selected a collection with several modes lists them, as Figma's Page section does.
 
 use egui::{Event, Modifiers, PointerButton, Pos2};
-use frameforge_engine::Session;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

@@ -56,11 +56,11 @@ fn a_publish_that_fails_before_the_server_answers_says_so() {
 #[test]
 fn an_edit_waits_for_the_server_and_a_dropped_connection_keeps_it_waiting() {
     let (mut s, script) = session();
-    let mut doc = frameforge_doc::Document::new("Team file");
+    let mut doc = lumen_doc::Document::new("Team file");
     doc.repair();
     let (mut server, _, welcome) = serve(&doc);
-    let Event::Sync(frameforge_collab::message::ServerMsg::Welcome { client_id: me, .. }) = welcome.clone() else { panic!("no welcome") };
-    s.execute("collab.join", &json!({"link": "frameforge://join?host=a:1&file=f&token=t"})).unwrap();
+    let Event::Sync(lumen_collab::message::ServerMsg::Welcome { client_id: me, .. }) = welcome.clone() else { panic!("no welcome") };
+    s.execute("collab.join", &json!({"link": "lumen://join?host=a:1&file=f&token=t"})).unwrap();
     push(&script, vec![Event::Welcome { info: info(Role::Guest, me), peers: vec![] }, welcome]);
     s.live_poll();
     assert_eq!(stage(&s), "saved", "joined with nothing of yours on its way");

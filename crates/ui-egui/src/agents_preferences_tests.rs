@@ -1,5 +1,5 @@
 //! Preferences › AI agents… (#2963): the shared Agents page in a window of its own, over the agent
-//! settings `frameforge-cli mcp` reads too. Without the suite's `AI-MCP` flag it holds the person's own
+//! settings `lumen-cli mcp` reads too. Without the suite's `AI-MCP` flag it holds the person's own
 //! consent (Let AI agents use this window) with Allow Agent Control and Control Port; with it, the launcher's switch decides and the page
 //! adds the rest.
 #![cfg(not(target_arch = "wasm32"))]
@@ -13,7 +13,7 @@ use crate::live_tests::{Harness, has_text, text_center, texts};
 /// The window's agents link with the suite's flag `mcp_flag`; the launcher lets no agents in, so no
 /// server starts.
 fn with_agents(h: &mut Harness, mcp_flag: bool) {
-    h.app.agents = Some(Agents::new(None, "Frameforge test".into(), AgentSwitch::fixed(mcp_flag, false), Box::new(|_, _| None)));
+    h.app.agents = Some(Agents::new(None, "Lumen test".into(), AgentSwitch::fixed(mcp_flag, false), Box::new(|_, _| None)));
 }
 
 /// Preferences, then AI agents… from them.
@@ -74,11 +74,11 @@ fn a_server_typed_on_the_agent_settings_is_allowed() {
     with_agents(&mut h, true);
     let shapes = agents_window(&mut h);
     h.click(text_center(&shapes, "One ws:// or wss:// address per line, without a key"));
-    h.frame(vec![Event::Text("wss://frameforge.example.com/".into())]);
+    h.frame(vec![Event::Text("wss://lumen.example.com/".into())]);
     // Clicking away commits the field.
     h.click(text_center(&shapes, "Servers agents can reach"));
     h.frames(2);
-    assert_eq!(h.app.session.prefs.agent_servers, ["wss://frameforge.example.com/"]);
+    assert_eq!(h.app.session.prefs.agent_servers, ["wss://lumen.example.com/"]);
     assert!(h.app.session.prefs.agents.write_root.is_empty(), "the folders stay as they were");
 }
 
@@ -89,15 +89,15 @@ fn a_refused_server_list_stays_in_the_field() {
     with_agents(&mut h, true);
     let shapes = agents_window(&mut h);
     h.click(text_center(&shapes, "One ws:// or wss:// address per line, without a key"));
-    h.frame(vec![Event::Text("https://frameforge.example.com/".into())]);
+    h.frame(vec![Event::Text("https://lumen.example.com/".into())]);
     h.click(text_center(&shapes, "Servers agents can reach"));
     let shapes = h.frames(2);
     assert!(h.app.session.prefs.agent_servers.is_empty(), "nothing is allowed");
-    assert!(has_text(&shapes, "https://frameforge.example.com/"), "the refused text is still there to fix");
+    assert!(has_text(&shapes, "https://lumen.example.com/"), "the refused text is still there to fix");
 }
 
 // The consent is a checkbox a screen reader names by its label and a keyboard reaches, off by
-// default; turning it on keeps the choice where `frameforge-cli mcp` reads it and lets agents in.
+// default; turning it on keeps the choice where `lumen-cli mcp` reads it and lets agents in.
 #[test]
 fn the_consent_is_a_named_checkbox_that_keeps_the_choice() {
     use egui::accesskit::{Action, Role, Toggled};
@@ -117,7 +117,7 @@ fn the_consent_is_a_named_checkbox_that_keeps_the_choice() {
     let node = checkbox(&mut h);
     assert_eq!(node.toggled(), Some(Toggled::False), "off by default");
     assert!(node.supports_action(Action::Focus), "the keyboard reaches it");
-    let consent = |h: &Harness| frameforge_engine::agents_consent(h.app.session.prefs.connect_agents);
+    let consent = |h: &Harness| lumen_engine::agents_consent(h.app.session.prefs.connect_agents);
     assert!(!consent(&h));
     let b = node.bounds().expect("where it is drawn");
     h.click(egui::pos2(((b.x0 + b.x1) / 2.0) as f32, ((b.y0 + b.y1) / 2.0) as f32));

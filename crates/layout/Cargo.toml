@@ -1,13 +1,13 @@
 [package]
-name = "frameforge-layout"
+name = "lumen-layout"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Frameforge layout: auto layout (horizontal, vertical, wrap, grid; hug/fill/fixed), constraints, layout grid geometry"
+description = "Lumen layout: auto layout (horizontal, vertical, wrap, grid; hug/fill/fixed), constraints, layout grid geometry"
 
 [lints]
 workspace = true
 
 [dependencies]
-frameforge-geom = { workspace = true }
-frameforge-doc = { workspace = true }
+lumen-geom = { workspace = true }
+lumen-doc = { workspace = true }

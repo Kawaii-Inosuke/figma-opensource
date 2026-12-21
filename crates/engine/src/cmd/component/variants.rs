@@ -12,11 +12,11 @@ pub(super) fn wrap_in_set(cmd: &str, doc: &mut Document, ids: &[NodeId]) -> Resu
     }
     let bounds = doc.bounds_of(ids).unwrap_or_default();
     let pw = doc.world_transform(parent);
-    let local = frameforge_geom::transform_rect_bbox(pw.inverse(), bounds.inflate(20.0, 20.0));
+    let local = lumen_geom::transform_rect_bbox(pw.inverse(), bounds.inflate(20.0, 20.0));
     let base = ids.first().and_then(|i| doc.node(*i)).and_then(|n| set_name_from(&n.name)).unwrap_or_else(|| doc.next_name("Component"));
     let set = doc.alloc_id();
     let mut n = Node::new(set, NodeKind::ComponentSet { description: String::new() }, base, local.width(), local.height());
-    n.transform = frameforge_geom::Affine::translate((local.x0, local.y0));
+    n.transform = lumen_geom::Affine::translate((local.x0, local.y0));
     n.fills.clear();
     doc.insert(n, parent, doc.index_in_parent(top).map(|i| i + 1))?;
     for i in ids {
@@ -171,7 +171,7 @@ pub(crate) fn fit_set(doc: &mut Document, set: NodeId) {
     let (mut w, mut h) = (0.0f64, 0.0f64);
     for c in kids {
         if let Some(n) = doc.node(c) {
-            let b = frameforge_geom::transform_rect_bbox(n.transform, n.local_rect());
+            let b = lumen_geom::transform_rect_bbox(n.transform, n.local_rect());
             w = w.max(b.x1 + 20.0);
             h = h.max(b.y1 + 20.0);
         }
@@ -245,17 +245,17 @@ pub(super) fn add_variant(s: &mut Session, p: &Value) -> Result<Value> {
         }
     }
     let name = variant_name(&pairs, &order);
-    let boxes: Vec<frameforge_geom::Rect> =
-        doc.get(set)?.children.iter().filter_map(|c| doc.node(*c)).map(|n| frameforge_geom::transform_rect_bbox(n.transform, n.local_rect())).collect();
+    let boxes: Vec<lumen_geom::Rect> =
+        doc.get(set)?.children.iter().filter_map(|c| doc.node(*c)).map(|n| lumen_geom::transform_rect_bbox(n.transform, n.local_rect())).collect();
     let bottom = boxes.iter().map(|b| b.y1).fold(0.0f64, f64::max);
     // An absolutely positioned variant stays out of the flow, and so does its copy: that one is placed.
     let flows = doc.get(set)?.layout.is_some() && !doc.get(base)?.child_layout.absolute;
     // Beside the variant: next in the set's order (an auto layout set places it there), and in a
     // set without one 20 px to its right when no variant is in the way.
     let index = if beside { doc.get(set)?.children.iter().position(|c| *c == base).map(|i| i + 1) } else { None };
-    let right = doc.node(base).map(|n| frameforge_geom::transform_rect_bbox(n.transform, n.local_rect())).and_then(|b| {
+    let right = doc.node(base).map(|n| lumen_geom::transform_rect_bbox(n.transform, n.local_rect())).and_then(|b| {
         let shift = b.width() + 20.0;
-        let spot = frameforge_geom::Rect::new(b.x0 + shift, b.y0, b.x1 + shift, b.y1);
+        let spot = lumen_geom::Rect::new(b.x0 + shift, b.y0, b.x1 + shift, b.y1);
         let free = !boxes.iter().any(|o| o.x0 < spot.x1 && spot.x0 < o.x1 && o.y0 < spot.y1 && spot.y0 < o.y1);
         (beside && free).then_some(shift)
     });
@@ -265,8 +265,8 @@ pub(super) fn add_variant(s: &mut Session, p: &Value) -> Result<Value> {
     let c = n.transform.as_coeffs();
     if !flows {
         n.transform = match right {
-            Some(shift) => frameforge_geom::Affine::new([c[0], c[1], c[2], c[3], c[4] + shift, c[5]]),
-            None => frameforge_geom::Affine::new([c[0], c[1], c[2], c[3], c[4], bottom + 20.0]),
+            Some(shift) => lumen_geom::Affine::new([c[0], c[1], c[2], c[3], c[4] + shift, c[5]]),
+            None => lumen_geom::Affine::new([c[0], c[1], c[2], c[3], c[4], bottom + 20.0]),
         };
     }
     fit_set(doc, set);

@@ -1,9 +1,9 @@
 [package]
-name = "frameforge-ui-egui"
+name = "lumen-ui-egui"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Frameforge egui frontend (the Figma-style UI: canvas, toolbar, layers, design and prototype panels, menus); swappable: nothing below depends on it"
+description = "Lumen egui frontend (the Figma-style UI: canvas, toolbar, layers, design and prototype panels, menus); swappable: nothing below depends on it"
 
 [lints]
 workspace = true
@@ -17,15 +17,15 @@ craft-i18n = { workspace = true }
 craft-keymap = { workspace = true }
 craft-theme = { workspace = true }
 craft-window = { workspace = true }
-frameforge-geom = { workspace = true }
-frameforge-color = { workspace = true }
-frameforge-doc = { workspace = true }
-frameforge-text = { workspace = true }
-frameforge-layout = { workspace = true }
-frameforge-render = { workspace = true }
-frameforge-pathops = { workspace = true }
-frameforge-engine = { workspace = true }
-frameforge-format = { workspace = true }
+lumen-geom = { workspace = true }
+lumen-color = { workspace = true }
+lumen-doc = { workspace = true }
+lumen-text = { workspace = true }
+lumen-layout = { workspace = true }
+lumen-render = { workspace = true }
+lumen-pathops = { workspace = true }
+lumen-engine = { workspace = true }
+lumen-format = { workspace = true }
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -44,7 +44,7 @@ brotli = { workspace = true }
 toml = "1"
 
 [dev-dependencies]
-frameforge-format = { workspace = true, features = ["test-support"] }
+lumen-format = { workspace = true, features = ["test-support"] }
 brotli = { workspace = true }
 wat = { workspace = true }
 # Keep the test font features explicit; production uses the same bundled fallback faces.
@@ -55,9 +55,11 @@ egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"
 craft-update = { workspace = true }
 # The in-app agent: HTTP providers and a worker thread, so desktop only (the browser build shows
 # the panel's setup card through the stub in `panels/layers.rs`).
-frameforge-agent = { workspace = true }
+lumen-agent = { workspace = true }
 # Cloud files (`src/cloud.rs`): GitHub's REST API, from a worker thread.
 ureq = { workspace = true }
+# The team code locked with the team password (`src/cloud/lock.rs`): PBKDF2 + AES-256-GCM.
+ring = "0.17"
 # Agents in the open window (`src/agents.rs`): the control server the launcher's switch turns
 # on and off, and the Agents page of Preferences (desktop only).
 craft-automation = { workspace = true, features = ["agents", "ui"] }

@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Comment, DesignPreset, DevSnapshot, Document, ImageData, MAX_DISABLED, Message, Node, NodeId, NodeKind, Style, StyleKind};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Comment, DesignPreset, DevSnapshot, Document, ImageData, MAX_DISABLED, Message, Node, NodeId, NodeKind, Style, StyleKind};
 
 use crate::change::{Change, DocProp, Entry, Json, Prop};
 use crate::replica::{Mode, Replica};
@@ -163,7 +163,7 @@ fn kind_changes_and_transforms_round_trip() {
     let mut b = a.document().clone();
     b.get_mut(frame).unwrap().kind = NodeKind::Component { description: "A card".into(), props: BTreeMap::new(), prop_order: Vec::new() };
     b.get_mut(kids[0]).unwrap().kind = NodeKind::Ellipse { start: 0.0, sweep: 3.0, inner: 0.25 };
-    b.get_mut(kids[0]).unwrap().transform = frameforge_geom::Affine::new([0.5, 0.1, -0.1, 2.0, 1.0 / 3.0, -7.25]);
+    b.get_mut(kids[0]).unwrap().transform = lumen_geom::Affine::new([0.5, 0.1, -0.1, 2.0, 1.0 / 3.0, -7.25]);
     round_trip(&a, &b);
 }
 
@@ -181,7 +181,7 @@ fn style(id: &str) -> Style {
 fn timeline_settings_round_trip() {
     let (a, page, _, _) = setup();
     let mut b = a.document().clone();
-    b.timelines.insert(page, frameforge_doc::anim::motion::TimelineSettings { duration_ms: 4000, fps: 24, looping: true });
+    b.timelines.insert(page, lumen_doc::anim::motion::TimelineSettings { duration_ms: 4000, fps: 24, looping: true });
     let changes = round_trip(&a, &b);
     assert!(matches!(changes.as_slice(), [Change::Put { entry: Entry::Timeline(p), .. }] if *p == page), "{changes:#?}");
     assert!(round_trip(&a, a.document()).is_empty(), "a file without timeline settings sends nothing");
@@ -189,7 +189,7 @@ fn timeline_settings_round_trip() {
     let a2 = diff(&a, &b).unwrap().replica;
     let mut c = b.clone();
     let other = c.add_page("Second");
-    c.timelines.insert(other, frameforge_doc::anim::motion::TimelineSettings { duration_ms: 1000, fps: 12, looping: false });
+    c.timelines.insert(other, lumen_doc::anim::motion::TimelineSettings { duration_ms: 1000, fps: 12, looping: false });
     let changes = round_trip(&a2, &c);
     assert!(
         changes.iter().any(|ch| matches!(ch, Change::Put { entry: Entry::Timeline(p), .. } if *p == other)),

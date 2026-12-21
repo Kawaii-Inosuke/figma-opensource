@@ -2,8 +2,8 @@
 //! light fill fringe along an inside stroke's outer edge, no background gap along an outside
 //! stroke's inner edge (#2635).
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Document, NodeKind, StrokeAlign};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Document, NodeKind, StrokeAlign};
 
 use super::*;
 

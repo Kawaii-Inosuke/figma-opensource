@@ -6,7 +6,7 @@
 //! idle session asks for no frames.
 
 use egui::{Align2, Shape, Stroke, vec2};
-use frameforge_engine::live::editing_hint;
+use lumen_engine::live::editing_hint;
 
 use crate::FigApp;
 use crate::canvas::TextOnScreen;

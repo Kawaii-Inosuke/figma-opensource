@@ -4,8 +4,8 @@
 //! Overlays opened through the commands close on a click outside unless told not to, as in the
 //! interaction editor.
 
-use frameforge_doc::proto::{Action, Expr, ExprOp};
-use frameforge_doc::{NodeId, VariableValue};
+use lumen_doc::proto::{Action, Expr, ExprOp};
+use lumen_doc::{NodeId, VariableValue};
 use serde_json::{Value, json};
 
 use crate::Session;

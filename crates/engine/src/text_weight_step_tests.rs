@@ -1,7 +1,7 @@
 //! Increase and decrease font weight step through the styles the family has, by weight with the
 //! same slant and width (#1831), not by 100 to a canonical name no face provides.
 
-use frameforge_doc::{NodeId, TextStyle};
+use lumen_doc::{NodeId, TextStyle};
 use serde_json::json;
 
 use crate::Session;
@@ -167,10 +167,10 @@ fn font_style(s: &Session, t: NodeId) -> String {
 
 #[test]
 fn the_commands_land_on_styles_the_family_has() {
-    frameforge_text::scan_system_fonts();
+    lumen_text::scan_system_fonts();
     // Any installed family with a Regular face and a style the step takes it to (CI machines differ).
-    let pick = frameforge_text::family_names().into_iter().find_map(|f| {
-        let st = frameforge_text::family_style_weights(&f);
+    let pick = lumen_text::family_names().into_iter().find_map(|f| {
+        let st = lumen_text::family_style_weights(&f);
         let up = next_style(&st, &at("Regular"), true).filter(|_| st.iter().any(|(x, _)| x == "Regular"))?;
         Some((f, st, up))
     });

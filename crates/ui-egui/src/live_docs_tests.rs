@@ -5,8 +5,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use frameforge_engine::frameforge_collab::message::ClientMsg;
-use frameforge_engine::live::{Access, Event as LiveEvent, HostOptions, LiveLink, Peer, Presence, Role, SessionInfo};
+use lumen_engine::lumen_collab::message::ClientMsg;
+use lumen_engine::live::{Access, Event as LiveEvent, HostOptions, LiveLink, Peer, Presence, Role, SessionInfo};
 use serde_json::{Value, json};
 
 use crate::live_tests::{Harness, has_text, text_center};
@@ -27,7 +27,7 @@ impl LiveLink for Hosting {
             color: "#14AE5C".into(),
             file_name: "Shared".into(),
             pages: vec![],
-            link: format!("frameforge://join?host={address}&file=f&token=t"),
+            link: format!("lumen://join?host={address}&file=f&token=t"),
             url: format!("ws://{address}/?file=f&token=t"),
             address,
             network: false,

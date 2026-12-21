@@ -2,8 +2,8 @@
 //! layer / property / clip rows, and the ruler and tracks beside it.
 
 use egui::{Align2, CornerRadius, Key, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
-use frameforge_doc::anim::motion::{self, AnimProperty, Ease, TimelineSettings};
-use frameforge_doc::{Document, NodeId};
+use lumen_doc::anim::motion::{self, AnimProperty, Ease, TimelineSettings};
+use lumen_doc::{Document, NodeId};
 use serde_json::{Value, json};
 
 use std::collections::HashSet;
@@ -1388,9 +1388,9 @@ pub type State = MotionUi;
 mod tests {
     use super::{clip_dragged, layer_dragged, settings_of, tick_step};
     use crate::motion::ClipEdge;
-    use frameforge_doc::Document;
-    use frameforge_doc::anim::motion;
-    use frameforge_doc::anim::motion::{AnimProperty, AnimValue};
+    use lumen_doc::Document;
+    use lumen_doc::anim::motion;
+    use lumen_doc::anim::motion::{AnimProperty, AnimValue};
 
     #[test]
     fn stretching_a_zero_width_layer_span_keeps_the_motion() {
@@ -1398,7 +1398,7 @@ mod tests {
         // it has nothing to scale, and trimming its start would clamp to `hi - 1`, whose bounds
         // cross at `hi == 0` and panic.
         let mut m = motion::NodeMotion::default();
-        m.ensure_track(AnimProperty::Position).set_key(0, AnimValue::Vec2(frameforge_geom::Vec2::new(4.0, 6.0)), None);
+        m.ensure_track(AnimProperty::Position).set_key(0, AnimValue::Vec2(lumen_geom::Vec2::new(4.0, 6.0)), None);
         for edge in [ClipEdge::TrimStart, ClipEdge::TrimEnd] {
             assert_eq!(layer_dragged(&m, 0, 0, edge, 40), m, "{edge:?}: nothing to stretch");
             assert_eq!(layer_dragged(&m, 0, 0, edge, -40), m, "{edge:?}: nor backwards");

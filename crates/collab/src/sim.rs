@@ -6,7 +6,7 @@
 
 use std::collections::VecDeque;
 
-use frameforge_doc::Document;
+use lumen_doc::Document;
 
 use crate::change::{Change, Target};
 use crate::history::Touches;

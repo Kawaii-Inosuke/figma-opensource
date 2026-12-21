@@ -5,8 +5,8 @@
 //! lands beside the row it is dropped above (`board.mindMapMove`).
 
 use egui::{Id, Key, Modifiers, Rect, Sense, Ui, pos2, vec2};
-use frameforge_doc::{Document, NodeId};
-use frameforge_engine::board::{OutlineRow, OutlineStep, mind_outline, outline_drop, outline_step, owner_of_text, text_of};
+use lumen_doc::{Document, NodeId};
+use lumen_engine::board::{OutlineRow, OutlineStep, mind_outline, outline_drop, outline_step, owner_of_text, text_of};
 use serde_json::json;
 
 use crate::FigApp;

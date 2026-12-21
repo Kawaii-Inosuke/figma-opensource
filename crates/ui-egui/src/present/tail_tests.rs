@@ -2,15 +2,15 @@
 //! buttons play key/gamepad triggers (from the system's controllers and injected through the
 //! control channel; no physical controller needed), and widgets react to clicks in a presented
 //! prototype. Each case states the rule and a one-line derivation; "docs silent" cases pin what
-//! Frameforge does. The model's side is the engine's `proto_tail_tests`.
+//! Lumen does. The model's side is the engine's `proto_tail_tests`.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 
 use base64::Engine as _;
 use egui::{Event, PointerButton, Rect, pos2};
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::{Value, json};
 
 use crate::Services;
@@ -131,11 +131,11 @@ fn widget_module() -> Vec<u8> {
     // Clicked when the input holds `"tar` (the event's target), read as one little-endian i32.
     let wat = format!(
         r#"(module
-          (import "frameforge" "reply_read" (func $reply_read (param i32 i32) (result i32)))
-          (import "frameforge" "widget_render" (func $render (param i32 i32) (result i32)))
+          (import "lumen" "reply_read" (func $reply_read (param i32 i32) (result i32)))
+          (import "lumen" "widget_render" (func $render (param i32 i32) (result i32)))
           (memory (export "memory") 2)
           (data (i32.const 1000) "{}") (data (i32.const 5000) "{}")
-          (func (export "frameforge_run") (param $n i32) (result i32) (local $i i32)
+          (func (export "lumen_run") (param $n i32) (result i32) (local $i i32)
             (drop (call $reply_read (i32.const 20000) (local.get $n)))
             (block $done (loop $scan
               (br_if $done (i32.gt_s (i32.add (local.get $i) (i32.const 4)) (local.get $n)))
@@ -162,15 +162,15 @@ fn widget_setup() -> (Harness, NodeId, NodeId) {
     let w = id(&ex(&mut s, "widget.insert", json!({"plugin": "org.test.tally", "x": 40, "y": 40})));
     ex(&mut s, "node.reparent", json!({"ids": [w], "parent": a}));
     let doc = s.doc().unwrap();
-    let square = doc.subtree(w).into_iter().find(|i| doc.node(*i).is_some_and(|n| n.plugin_data.contains_key("frameforge.widget.target"))).unwrap();
+    let square = doc.subtree(w).into_iter().find(|i| doc.node(*i).is_some_and(|n| n.plugin_data.contains_key("lumen.widget.target"))).unwrap();
     let mut u = Harness::new(s);
     u.run("proto.present", json!({"start": a}));
     u.frames(2, Vec::new);
     (u, w, square)
 }
 
-fn state(doc: &frameforge_doc::Document, w: NodeId) -> String {
-    doc.node(w).and_then(|n| n.plugin_data.get("frameforge.widget.state").cloned()).unwrap_or_default()
+fn state(doc: &lumen_doc::Document, w: NodeId) -> String {
+    doc.node(w).and_then(|n| n.plugin_data.get("lumen.widget.state").cloned()).unwrap_or_default()
 }
 
 /// Where layer `id` shows in the presenter.
@@ -258,5 +258,5 @@ fn the_interaction_editor_picks_a_controller_button() {
     }
     at(&mut u, "Gamepad Menu");
     let trigger = u.app.session.doc().unwrap().node(layer).unwrap().interactions[0].trigger.clone();
-    assert_eq!(trigger, frameforge_doc::proto::Trigger::KeyPress { key: "Gamepad Menu".into() });
+    assert_eq!(trigger, lumen_doc::proto::Trigger::KeyPress { key: "Gamepad Menu".into() });
 }

@@ -4,9 +4,9 @@
 use std::cell::Cell;
 use std::sync::Arc;
 
-use frameforge_color::{PatternCell, PatternPaint};
-use frameforge_doc::{Document, NodeId};
-use frameforge_geom::Affine;
+use lumen_color::{PatternCell, PatternPaint};
+use lumen_doc::{Document, NodeId};
+use lumen_geom::Affine;
 use tiny_skia::{FilterQuality, Pixmap, SpreadMode, Transform};
 
 use crate::draw::{Bounds, Ctx, draw_node};

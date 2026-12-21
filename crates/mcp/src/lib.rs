@@ -1,13 +1,13 @@
-//! Frameforge's MCP server.
+//! Lumen's MCP server.
 //!
 //! [Model Context Protocol](https://modelcontextprotocol.io) over stdio: newline-delimited JSON-RPC
-//! 2.0, hand-written (no async runtime). The server exposes Frameforge as MCP tools, resources and
+//! 2.0, hand-written (no async runtime). The server exposes Lumen as MCP tools, resources and
 //! prompts, and forwards everything to a [`Backend`]:
 //!
-//! - [`Headless`] hosts an in-process [`frameforge_engine::Session`] and answers the control-channel
-//!   methods itself (rendering with `frameforge-render`), so agents can design without a window.
+//! - [`Headless`] hosts an in-process [`lumen_engine::Session`] and answers the control-channel
+//!   methods itself (rendering with `lumen-render`), so agents can design without a window.
 //! - [`Attached`] talks to a running desktop app through its loopback JSON-lines control channel
-//!   (`frameforge --control PORT`): one `{"id","method","params"}` line in, one
+//!   (`lumen --control PORT`): one `{"id","method","params"}` line in, one
 //!   `{"id","ok","result"|"error"}` line out.
 //!
 //! Entry points: [`Server::serve`] (stdio loop) and [`Server::handle_line`] (one message).

@@ -1,7 +1,7 @@
 //! Icon libraries without the network: an archive shaped like the real one is unpacked into this
 //! crate's own icons folder, where downloading was never turned on.
 
-use frameforge_color::PaintKind;
+use lumen_color::PaintKind;
 use serde_json::json;
 
 use super::{LIBRARIES, dir, downloads_allowed, unpack};

@@ -4,8 +4,8 @@
 
 use egui::accesskit::Role;
 use egui::{Pos2, pos2};
-use frameforge_doc::{NodeId, NodeKind};
-use frameforge_engine::{Session, ToolId};
+use lumen_doc::{NodeId, NodeKind};
+use lumen_engine::{Session, ToolId};
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

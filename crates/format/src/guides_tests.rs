@@ -1,7 +1,7 @@
-//! Ruler guides in `.frameforge` files: a reopened page keeps its guides, and files saved with a
+//! Ruler guides in `.lumen` files: a reopened page keeps its guides, and files saved with a
 //! page's guides written twice open again (#1476).
 
-use frameforge_doc::{Document, Guide, NodeKind};
+use lumen_doc::{Document, Guide, NodeKind};
 
 use super::*;
 

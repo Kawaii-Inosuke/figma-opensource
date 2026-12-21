@@ -13,7 +13,7 @@
 //!   `K = 1 − max(R, G, B)`, `C = (1 − R − K) / (1 − K)` (likewise M and Y), so the same file
 //!   always converts the same way; images and rasterised effects are converted pixel by pixel.
 //!   The colours are DeviceCMYK. With the output intent option the file names the CMYK profile
-//!   Frameforge generates for this conversion ([`frameforge_color::cmyk::icc_profile`]) as its
+//!   Lumen generates for this conversion ([`lumen_color::cmyk::icc_profile`]) as its
 //!   output intent, so a viewer or a printer's software knows which colours the CMYK values
 //!   stand for; the profile describes the arithmetic, not a press, so print shops should still
 //!   proof against their own. Soft masks stay greyscale/RGB (they're never
@@ -23,9 +23,9 @@
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, OnceLock};
 
-use frameforge_color::Color;
-use frameforge_doc::PrintSettings;
-use frameforge_geom::{BezPath, Rect, Shape};
+use lumen_color::Color;
+use lumen_doc::PrintSettings;
+use lumen_geom::{BezPath, Rect, Shape};
 use krilla::color::{cmyk, rgb};
 use krilla::image::{BitsPerComponent, CustomImage, Image, ImageColorspace};
 use krilla::paint::{FillRule, LineCap, Stroke};
@@ -41,13 +41,13 @@ pub const MARK_GAP: f64 = 3.0;
 pub const MARK_WIDTH: f32 = 0.25;
 
 /// sRGB → CMYK (all `0..=1`), the naive way: `K = 1 − max(R, G, B)`, `C = (1 − R − K) / (1 − K)`.
-pub use frameforge_color::cmyk::from_srgb as cmyk_of;
+pub use lumen_color::cmyk::from_srgb as cmyk_of;
 
 /// The output intent of a CMYK print: the profile of the naive conversion, made once.
 pub(crate) fn output_intent() -> Option<krilla::OutputIntent> {
     static PROFILE: OnceLock<Option<krilla::icc::ICCProfile<4>>> = OnceLock::new();
-    let profile = PROFILE.get_or_init(|| krilla::icc::ICCProfile::new(&frameforge_color::cmyk::icc_profile())).clone()?;
-    let name = frameforge_color::cmyk::PROFILE_NAME;
+    let profile = PROFILE.get_or_init(|| krilla::icc::ICCProfile::new(&lumen_color::cmyk::icc_profile())).clone()?;
+    let name = lumen_color::cmyk::PROFILE_NAME;
     Some(krilla::OutputIntent {
         profile,
         condition_identifier: "Custom".into(),

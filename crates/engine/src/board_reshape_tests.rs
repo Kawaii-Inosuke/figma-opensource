@@ -2,8 +2,8 @@
 //! their shape as the objects move; the start and end runs gain an extra run to stay on their
 //! ends; one undo step; saved with the file. Written from the public help on connectors.
 
-use frameforge_doc::{BoardItem, ConnectorPath, End, NodeId, Routing, Side};
-use frameforge_geom::Point;
+use lumen_doc::{BoardItem, ConnectorPath, End, NodeId, Routing, Side};
+use lumen_geom::Point;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -231,10 +231,10 @@ fn a_reshaped_path_is_saved_and_older_files_open() {
     let saved = serde_json::to_value(BoardItem::Connector(c.clone())).unwrap();
     assert_eq!(serde_json::from_value::<BoardItem>(saved).unwrap(), BoardItem::Connector(c.clone()));
     // Saved without one (every older file), it routes itself; none isn't written out.
-    let plain = frameforge_doc::Connector { path: None, ..c };
+    let plain = lumen_doc::Connector { path: None, ..c };
     let saved = serde_json::to_value(&plain).unwrap();
     assert!(saved.get("path").is_none(), "{saved}");
-    assert_eq!(serde_json::from_value::<frameforge_doc::Connector>(saved).unwrap(), plain);
+    assert_eq!(serde_json::from_value::<lumen_doc::Connector>(saved).unwrap(), plain);
     assert!(route(s.doc().unwrap(), &plain).is_some());
 }
 

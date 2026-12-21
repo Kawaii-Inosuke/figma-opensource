@@ -148,7 +148,7 @@ pub(super) fn paint_lead(p: &egui::Painter, r: Rect, g: LeadGlyph, col: Color32)
 mod tests {
     use super::*;
     use crate::panels::typography::{target_styles, uniform};
-    use frameforge_doc::{Document, LetterSpacing, LineHeight, Node, NodeKind, TextData, TextStyle};
+    use lumen_doc::{Document, LetterSpacing, LineHeight, Node, NodeKind, TextData, TextStyle};
     use serde_json::json;
 
     #[test]
@@ -230,8 +230,8 @@ mod tests {
     #[test]
     fn arrow_keys_step_through_the_families_and_enter_picks() {
         // #345
-        frameforge_text::scan_system_fonts();
-        let all = frameforge_text::family_names();
+        lumen_text::scan_system_fonts();
+        let all = lumen_text::family_names();
         if all.len() < 3 {
             eprintln!("fewer than three font families; skipping");
             return;
@@ -253,13 +253,13 @@ mod tests {
 
     #[test]
     fn searching_lists_the_font_store_families_that_are_not_installed() {
-        frameforge_text::scan_system_fonts();
-        let Some(family) = ["Merriweather", "Bungee Shade", "Lato"].into_iter().find(|f| !frameforge_text::has_family(f)) else {
+        lumen_text::scan_system_fonts();
+        let Some(family) = ["Merriweather", "Bungee Shade", "Lato"].into_iter().find(|f| !lumen_text::has_family(f)) else {
             eprintln!("these fonts are installed; skipping");
             return;
         };
         let ctx = egui::Context::default();
-        let current = "Frameforge Current";
+        let current = "Lumen Current";
         pick(&ctx, current, true, vec![]);
         let typed = pick(&ctx, current, false, vec![egui::Event::Text(family.to_lowercase())]);
         assert!(typed.highlighted.is_none());
@@ -272,7 +272,7 @@ mod tests {
 
     #[test]
     fn axis_values_round_by_axis_width() {
-        let axis = |min: f64, max: f64| frameforge_text::Axis { tag: "test".into(), name: "Test".into(), min, default: min, max, hidden: false };
+        let axis = |min: f64, max: f64| lumen_text::Axis { tag: "test".into(), name: "Test".into(), min, default: min, max, hidden: false };
         assert_eq!(round_axis(&axis(100.0, 900.0), 456.6), 457.0);
         assert_eq!(round_axis(&axis(-10.0, 0.0), -4.26), -4.3);
         assert_eq!(round_axis(&axis(0.0, 1.0), 0.04), 0.0);

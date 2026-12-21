@@ -1,12 +1,12 @@
 //! A whiteboard's code blocks, stamps and tables as native board items (#1808). The shared mapper
-//! draws each as a frame holding its text; this adapter gives that frame Frameforge's own form for
+//! draws each as a frame holding its text; this adapter gives that frame Lumen's own form for
 //! the item (the layers and layout a code block, stamp or table made here has) and a `board` field
 //! the REST importer sets on the layer. A record whose mapped layers aren't what the adapter
 //! expects keeps them, with a warning, so nothing is lost.
 
-use frameforge_doc::color::Color;
-use frameforge_doc::geom::{Affine, BezPath};
-use frameforge_doc::{
+use lumen_doc::color::Color;
+use lumen_doc::geom::{Affine, BezPath};
+use lumen_doc::{
     CODE_FONT, CODE_FONT_SIZE, CODE_MAX_W, CODE_MIN_H, CODE_MIN_W, CODE_PAD, CODE_PANEL, CODE_RADIUS, CODE_TEXT, CodeLanguage, STAMP_SIZE, Stamp,
     TABLE_CELL_PAD, TABLE_GRID, TABLE_HEADER, TABLE_LINE_W, TABLE_MIN_CELL, VectorNetwork,
 };
@@ -37,7 +37,7 @@ pub(super) fn native_board_items(
     for node in changes.list() {
         let item = match node.get("type").and_then(Kv::str) {
             Some("CODE_BLOCK") => {
-                // FigJam's own default language is TypeScript, as Frameforge's is.
+                // FigJam's own default language is TypeScript, as Lumen's is.
                 let saved = node.get("codeBlockLanguage").and_then(Kv::str).unwrap_or("TYPESCRIPT");
                 Item::Code(CodeLanguage::from_id(saved).unwrap_or_else(|| {
                     plain += 1;
@@ -51,7 +51,7 @@ pub(super) fn native_board_items(
                     continue;
                 }
             },
-            // Frameforge's tables have no merged cells: a table with any keeps its cells as saved.
+            // Lumen's tables have no merged cells: a table with any keeps its cells as saved.
             Some("TABLE") if node.get("tableMergedCells").and_then(|m| m.get("entries")).is_some_and(|e| !e.list().is_empty()) => {
                 merged += 1;
                 continue;
@@ -63,8 +63,8 @@ pub(super) fn native_board_items(
             items.insert(origin, item);
         }
     }
-    warn("code blocks in a language Frameforge doesn't highlight show as plain text", plain, warnings);
-    warn("stamps Frameforge has no stamp for import as frames with their layers", unknown_stamps, warnings);
+    warn("code blocks in a language Lumen doesn't highlight show as plain text", plain, warnings);
+    warn("stamps Lumen has no stamp for import as frames with their layers", unknown_stamps, warnings);
     warn("tables with merged cells import as frames with their cells", merged, warnings);
     if items.is_empty() {
         return;
@@ -121,7 +121,7 @@ fn layer_count(layer: &Value) -> usize {
     count
 }
 
-/// Frameforge's stamp a FigJam stamp named `name` is, by its name in any case, spacing or punctuation
+/// Lumen's stamp a FigJam stamp named `name` is, by its name in any case, spacing or punctuation
 /// ("Thumbs up", "thumbsUp", "+1", "Plus one").
 fn stamp_named(name: &str) -> Option<Stamp> {
     let key = |s: &str| s.chars().filter(|c| c.is_alphanumeric() || *c == '+').flat_map(char::to_lowercase).collect::<String>();
@@ -157,9 +157,9 @@ fn empty_text(id: String) -> Value {
     json!({"id": id, "type": "TEXT", "name": "Text", "characters": "", "style": {}})
 }
 
-/// The code block's frame as Frameforge makes one: a dark panel at least [`CODE_MIN_W`] wide and
-/// as tall as its lines, holding its code in Frameforge's code font, plain (highlighting and line
-/// numbers are Frameforge's, added when the file is opened).
+/// The code block's frame as Lumen makes one: a dark panel at least [`CODE_MIN_W`] wide and
+/// as tall as its lines, holding its code in Lumen's code font, plain (highlighting and line
+/// numbers are Lumen's, added when the file is opened).
 fn code_block(layer: &mut Value, language: CodeLanguage) -> Option<()> {
     let (w, h) = size_of(layer)?;
     let id = layer.get("id")?.as_str()?.to_owned();
@@ -211,7 +211,7 @@ fn code_block(layer: &mut Value, language: CodeLanguage) -> Option<()> {
     Some(())
 }
 
-/// The stamp's frame as Frameforge draws it: a round badge in the stamp's colour with its white
+/// The stamp's frame as Lumen draws it: a round badge in the stamp's colour with its white
 /// mark, at the stamp's saved size and place. What it sits on is found when it is imported. `None`
 /// (it keeps its layers) when it holds anything but the text the mapper draws from the record.
 fn stamp_badge(layer: &mut Value, stamp: Stamp) -> Option<()> {
@@ -305,7 +305,7 @@ fn tiles(grid: &[Cell], columns: &[f64], rows: &[f64], (w, h): (f64, f64)) -> bo
     same && axis(columns, &|c| grid[c].w, w) && axis(rows, &|r| grid[r * n].h, h)
 }
 
-/// The table's frame as Frameforge makes one: rows of cells, each cell fixed at its column's width
+/// The table's frame as Lumen makes one: rows of cells, each cell fixed at its column's width
 /// and at least its row's height, holding its text; a tinted first row, a line under every row
 /// but the last and the column lines over it all. Its cells (snapped to the grid before) keep
 /// their colours, text and sizes; their outlines are the table's lines. `None` (the table is left

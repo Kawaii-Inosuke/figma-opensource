@@ -1,9 +1,9 @@
 //! Sketch shared styles and swatches → REST style definitions and colour variables.
 //!
-//! A Sketch layer style holds fills, borders and effects together; Frameforge styles hold one kind
+//! A Sketch layer style holds fills, borders and effects together; Lumen styles hold one kind
 //! each, so a layer style becomes up to three styles named after it: its fills (a paint style),
 //! its border colours (a paint style for strokes; widths stay on the layers) and its effects. A
-//! text style becomes a text style; its colour stays on the layers, as Frameforge text styles carry
+//! text style becomes a text style; its colour stays on the layers, as Lumen text styles carry
 //! none. Layers link to them by `style.sharedObjectID`. Swatches (Color Variables, Sketch 69+)
 //! become colour variables in one collection; colours name theirs by `swatchID`.
 

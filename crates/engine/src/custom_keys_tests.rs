@@ -132,7 +132,7 @@ fn saved_shortcuts_load_back_in_place_of_the_ones_in_use() {
     let old = keymap::bindings("view.rulers", Platform::current()).next().unwrap();
     set(&mut s, json!({"id": "view.rulers", "keys": ["Alt+Shift+F10"]}));
     set(&mut s, json!({"id": "file.versionHistory", "keys": ["Alt+Shift+F9"]}));
-    let dir = std::env::temp_dir().join(format!("frameforge-shortcuts-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-shortcuts-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("shortcuts.json");
     let v = s.execute("pref.shortcutsExport", &json!({"path": path.to_string_lossy()})).unwrap();
@@ -163,7 +163,7 @@ fn saved_shortcuts_load_back_in_place_of_the_ones_in_use() {
 fn a_loaded_key_another_command_has_by_default_moves_to_the_file_s_command() {
     let mut s = Session::new();
     let rulers = keymap::bindings("view.rulers", Platform::current()).next().unwrap();
-    let file = json!({"format": "frameforge.shortcuts", "version": 1, "shortcuts": {"view.outlines": [rulers]}});
+    let file = json!({"format": "lumen.shortcuts", "version": 1, "shortcuts": {"view.outlines": [rulers]}});
     s.execute("pref.shortcutsImport", &json!({"shortcuts": file})).unwrap();
     assert_eq!(runs(rulers), Some("view.outlines"));
     assert_eq!(primary("view.rulers", Platform::current()), None, "the command that had it lost it");
@@ -178,16 +178,16 @@ fn a_damaged_shortcuts_file_is_refused_or_loads_what_it_can() {
         (json!({"shortcuts": "{not json"}), "not a shortcuts file"),
         (json!({"shortcuts": 5}), "must be the shortcuts file"),
         (json!({"shortcuts": {"shortcuts": {}}}), "format"),
-        (json!({"shortcuts": {"format": "frameforge.shortcuts", "shortcuts": {}}}), "version"),
-        (json!({"shortcuts": {"format": "frameforge.shortcuts", "version": 99, "shortcuts": {}}}), "version 99"),
-        (json!({"shortcuts": {"format": "frameforge.shortcuts", "version": 1, "shortcuts": []}}), "map command ids"),
+        (json!({"shortcuts": {"format": "lumen.shortcuts", "shortcuts": {}}}), "version"),
+        (json!({"shortcuts": {"format": "lumen.shortcuts", "version": 99, "shortcuts": {}}}), "version 99"),
+        (json!({"shortcuts": {"format": "lumen.shortcuts", "version": 1, "shortcuts": []}}), "map command ids"),
     ] {
         let e = s.execute("pref.shortcutsImport", &p).map(|v| panic!("{p} ran: {v}")).unwrap_err().to_string();
         assert!(e.contains(says), "{p}: {e}");
     }
     assert_eq!(runs("Alt+Shift+F9"), Some("edit.copyLink"), "a refused file changes nothing");
 
-    let file = json!({"format": "frameforge.shortcuts", "version": 1, "shortcuts": {
+    let file = json!({"format": "lumen.shortcuts", "version": 1, "shortcuts": {
         "no.such": ["F9"],
         "view.rulers": "F9",
         "file.revert": ["Cmd+Nope", "ArrowLeft", "Alt+Shift+F7"],
@@ -211,7 +211,7 @@ fn a_shortcuts_file_larger_than_the_limit_is_refused_however_it_comes() {
     let before = s.prefs.shortcuts.clone();
     // Valid shortcuts, padded past the limit with an entry the file may carry.
     let pad = "x".repeat(keymap::MAX_SHORTCUTS_FILE as usize);
-    let file = json!({"format": "frameforge.shortcuts", "version": 1, "shortcuts": {"view.rulers": ["Alt+Shift+F10"]}, "note": pad});
+    let file = json!({"format": "lumen.shortcuts", "version": 1, "shortcuts": {"view.rulers": ["Alt+Shift+F10"]}, "note": pad});
     for p in [json!({"shortcuts": file.to_string()}), json!({"shortcuts": file})] {
         let e = s.execute("pref.shortcutsImport", &p).map(|v| panic!("ran: {v}")).unwrap_err().to_string();
         assert!(e.contains("at most"), "{e}");

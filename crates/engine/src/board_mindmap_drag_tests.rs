@@ -2,8 +2,8 @@
 //! node's last child with everything under it, in a gap between two siblings it goes there, and
 //! anywhere else it goes back; `board.mindMapMove` refuses what such a drop can't do.
 
-use frameforge_doc::{BoardItem, Document, NodeId};
-use frameforge_geom::{Point, Vec2};
+use lumen_doc::{BoardItem, Document, NodeId};
+use lumen_geom::{Point, Vec2};
 use serde_json::json;
 
 use crate::Session;

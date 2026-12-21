@@ -1,7 +1,7 @@
 //! List markers: every bullet of a list takes the paragraph style's font, even when a line starts
 //! with a char only a fallback font draws (Hebrew, Arabic…).
 
-use frameforge_doc::{ListStyle, TextData};
+use lumen_doc::{ListStyle, TextData};
 
 use crate::layout;
 

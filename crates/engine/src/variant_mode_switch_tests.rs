@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 
 use crate::Session;
-use frameforge_doc::{NodeId, NodeKind, Sizing};
+use lumen_doc::{NodeId, NodeKind, Sizing};
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     match s.execute(cmd, &p) {

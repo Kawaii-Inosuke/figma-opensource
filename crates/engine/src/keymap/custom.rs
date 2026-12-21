@@ -261,7 +261,7 @@ fn shortcut(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// What a shortcuts file says it is (`pref.shortcutsExport` writes it, `pref.shortcutsImport` reads it).
-const FILE_FORMAT: &str = "frameforge.shortcuts";
+const FILE_FORMAT: &str = "lumen.shortcuts";
 
 /// The version of the shortcuts file written now.
 const FILE_VERSION: u64 = 1;
@@ -338,7 +338,7 @@ fn read_file(v: &Value) -> std::result::Result<(Keys, Vec<String>), String> {
     }
     match file.get("version").and_then(Value::as_u64) {
         Some(v) if v <= FILE_VERSION => {}
-        Some(v) => return Err(format!("this shortcuts file is version {v}; this version of Frameforge reads up to {FILE_VERSION}")),
+        Some(v) => return Err(format!("this shortcuts file is version {v}; this version of Lumen reads up to {FILE_VERSION}")),
         None => return Err("not a shortcuts file: `version` is missing".into()),
     }
     let Some(entries) = file.get("shortcuts").and_then(Value::as_object) else {
@@ -445,7 +445,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
         spec!(
             "pref.shortcutsExport",
             "Save shortcuts",
-            "{path? (write the file there)}  the keys the user chose, as a shortcuts file ({format: \"frameforge.shortcuts\", version: 1, shortcuts: {command id: [keys]}}, the keymap's notation, [] for a command whose keys were taken away) → {text, shortcuts (how many commands)}, or {path, shortcuts} when written",
+            "{path? (write the file there)}  the keys the user chose, as a shortcuts file ({format: \"lumen.shortcuts\", version: 1, shortcuts: {command id: [keys]}}, the keymap's notation, [] for a command whose keys were taken away) → {text, shortcuts (how many commands)}, or {path, shortcuts} when written",
             false,
             export
         ),

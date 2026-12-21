@@ -1,7 +1,7 @@
 //! Pages.
 
-use frameforge_doc::proto::Flow;
-use frameforge_doc::{Document, Guide, NodeId, NodeKind};
+use lumen_doc::proto::Flow;
+use lumen_doc::{Document, Guide, NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};

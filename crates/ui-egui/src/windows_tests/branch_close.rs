@@ -27,7 +27,7 @@ fn rects_on_branch(path: &std::path::Path) -> usize {
 #[test]
 fn closing_after_a_branch_edit_asks_and_save_keeps_it() {
     let d = temp_dir("branch");
-    let path = d.join("a.frameforge");
+    let path = d.join("a.lumen");
     let (ctx, mut app) = edited_branch(&path, vec![]);
     frame(&ctx, &mut app, true);
     assert!(app.ui.confirm_close && !app.ui.quit, "the branch's edit is asked about");
@@ -41,7 +41,7 @@ fn closing_after_a_branch_edit_asks_and_save_keeps_it() {
 #[test]
 fn a_cancelled_save_as_with_a_branch_edit_keeps_the_window_open() {
     let d = temp_dir("branch-cancelled");
-    let (ctx, mut app) = edited_branch(&d.join("a.frameforge"), vec![]);
+    let (ctx, mut app) = edited_branch(&d.join("a.lumen"), vec![]);
     // Without a path (a file downloaded rather than opened), Save asks where.
     app.session.docs[0].path = None;
     frame(&ctx, &mut app, true);

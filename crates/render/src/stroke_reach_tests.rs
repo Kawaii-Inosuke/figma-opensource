@@ -2,8 +2,8 @@
 //! that stand out round a curve, brush shapes past half the weight and brush copies that stray
 //! further than a width profile thins them included.
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Brush, Document, Node, NodeKind, StrokeAlign, StrokeCap, StrokeJoin, WidthProfile};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Brush, Document, Node, NodeKind, StrokeAlign, StrokeCap, StrokeJoin, WidthProfile};
 
 use super::*;
 

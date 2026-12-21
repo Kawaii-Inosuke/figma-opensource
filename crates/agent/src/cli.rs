@@ -1,7 +1,7 @@
 //! Connections through an installed command-line agent: Claude Code, Codex or OpenCode.
 //!
-//! The person signs in to those programs with their own plan; Frameforge never sees that login. A
-//! turn runs the program once, non-interactively, with Frameforge's tools attached over MCP
+//! The person signs in to those programs with their own plan; Lumen never sees that login. A
+//! turn runs the program once, non-interactively, with Lumen's tools attached over MCP
 //! ([`crate::mcp_http`]) and its own built-in tools left out, and reads its JSON event stream. The
 //! program keeps the conversation; the next turn resumes it by the session id it reported.
 
@@ -80,7 +80,7 @@ fn prompt_on_stdin(turn: &Turn<'_>) -> bool {
 }
 
 /// The request as the program reads it: Codex has no flag for added instructions, so its first
-/// turn carries Frameforge's rules ahead of the prompt.
+/// turn carries Lumen's rules ahead of the prompt.
 fn request(turn: &Turn<'_>) -> String {
     if turn.kind == ApiKind::Codex && turn.session.is_none() { format!("{}\n\n---\n\n{}", turn.system, turn.prompt) } else { turn.prompt.to_string() }
 }
@@ -169,7 +169,7 @@ pub struct Turn<'a> {
     /// The conversation to continue, from the last turn.
     pub session: Option<&'a str>,
     pub prompt: &'a str,
-    /// Frameforge's rules for the agent, added to the program's own.
+    /// Lumen's rules for the agent, added to the program's own.
     pub system: &'a str,
     pub mcp_url: &'a str,
     pub mcp_token: &'a str,
@@ -180,7 +180,7 @@ pub struct Turn<'a> {
 }
 
 /// The token's environment variable for Codex, which reads a bearer token from one.
-const TOKEN_ENV: &str = "FRAMEFORGE_MCP_TOKEN";
+const TOKEN_ENV: &str = "LUMEN_MCP_TOKEN";
 
 /// The command for one turn. `files` are the attached images written to disk, for the programs
 /// that take images as files (Codex, OpenCode); Claude Code reads them from its input instead
@@ -191,15 +191,15 @@ pub fn command(turn: &Turn<'_>, files: &[PathBuf]) -> Command {
     cmd.current_dir(turn.workdir).stdin(if piped { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped());
     match turn.kind {
         ApiKind::ClaudeCode => {
-            let config = json!({"mcpServers": {"frameforge": {
+            let config = json!({"mcpServers": {"lumen": {
                 "type": "http",
                 "url": turn.mcp_url,
                 "headers": {"Authorization": format!("Bearer {}", turn.mcp_token)},
             }}});
             cmd.args(["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages"]);
-            // Only Frameforge's tools: no shell, no file edits, no other MCP servers.
+            // Only Lumen's tools: no shell, no file edits, no other MCP servers.
             cmd.args(["--strict-mcp-config", "--mcp-config"]).arg(config.to_string());
-            cmd.args(["--tools", "", "--allowedTools", "mcp__frameforge", "--disable-slash-commands"]);
+            cmd.args(["--tools", "", "--allowedTools", "mcp__lumen", "--disable-slash-commands"]);
             cmd.arg("--append-system-prompt").arg(turn.system);
             if !turn.model.trim().is_empty() {
                 cmd.arg("--model").arg(turn.model.trim());
@@ -220,8 +220,8 @@ pub fn command(turn: &Turn<'_>, files: &[PathBuf]) -> Command {
             // resumed turn must keep the read-only sandbox.
             cmd.arg("exec");
             cmd.args(["--json", "--skip-git-repo-check", "--sandbox", "read-only"]);
-            cmd.arg("-c").arg(format!("mcp_servers.frameforge.url={}", toml_string(turn.mcp_url)));
-            cmd.arg("-c").arg(format!("mcp_servers.frameforge.bearer_token_env_var={}", toml_string(TOKEN_ENV)));
+            cmd.arg("-c").arg(format!("mcp_servers.lumen.url={}", toml_string(turn.mcp_url)));
+            cmd.arg("-c").arg(format!("mcp_servers.lumen.bearer_token_env_var={}", toml_string(TOKEN_ENV)));
             if !turn.model.trim().is_empty() {
                 cmd.arg("--model").arg(turn.model.trim());
             }
@@ -237,21 +237,21 @@ pub fn command(turn: &Turn<'_>, files: &[PathBuf]) -> Command {
         ApiKind::OpenCode => {
             let config = json!({
                 "$schema": "https://opencode.ai/config.json",
-                "mcp": {"frameforge": {
+                "mcp": {"lumen": {
                     "type": "remote",
                     "url": turn.mcp_url,
                     "enabled": true,
                     "headers": {"Authorization": format!("Bearer {}", turn.mcp_token)},
                 }},
-                "agent": {"frameforge": {
-                    "description": "Designs in the open Frameforge window",
+                "agent": {"lumen": {
+                    "description": "Designs in the open Lumen window",
                     "mode": "primary",
                     "prompt": turn.system,
-                    "tools": {"*": false, "frameforge_*": true},
+                    "tools": {"*": false, "lumen_*": true},
                 }},
             });
             cmd.env("OPENCODE_CONFIG_CONTENT", config.to_string());
-            cmd.args(["run", "--format", "json", "--agent", "frameforge"]);
+            cmd.args(["run", "--format", "json", "--agent", "lumen"]);
             if !turn.model.trim().is_empty() {
                 cmd.arg("--model").arg(turn.model.trim());
             }
@@ -645,7 +645,7 @@ mod tests {
     }
 
     #[test]
-    fn claude_code_gets_only_frameforge_tools() {
+    fn claude_code_gets_only_lumen_tools() {
         let dir = std::env::temp_dir();
         let turn = Turn {
             kind: ApiKind::ClaudeCode,
@@ -663,7 +663,7 @@ mod tests {
         let args: Vec<String> = cmd.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
         let at = |flag: &str| args.iter().position(|a| a == flag).map(|i| args[i + 1].clone());
         assert_eq!(at("--tools").as_deref(), Some(""), "no built-in tools");
-        assert_eq!(at("--allowedTools").as_deref(), Some("mcp__frameforge"));
+        assert_eq!(at("--allowedTools").as_deref(), Some("mcp__lumen"));
         assert!(args.contains(&"--strict-mcp-config".to_string()), "no other MCP servers");
         assert_eq!(at("--resume").as_deref(), Some("s-1"));
         assert_eq!(at("--").as_deref(), Some("--dangerous-looking prompt"), "the prompt is never read as a flag");
@@ -723,7 +723,7 @@ mod tests {
 
     #[test]
     fn a_package_manager_launcher_is_found_on_windows() {
-        let root = std::env::temp_dir().join(format!("frameforge-cli-locate-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("lumen-cli-locate-{}", std::process::id()));
         let (shims, native) = (root.join("pnpm"), root.join("native"));
         std::fs::create_dir_all(&shims).expect("dir");
         std::fs::create_dir_all(&native).expect("dir");
@@ -798,7 +798,7 @@ mod tests {
     /// A launcher named `file`, in a folder of its own, written from `body`.
     #[cfg(windows)]
     fn launcher_named(name: &str, file: &str, body: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("frameforge-cli-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("lumen-cli-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join(file);
@@ -899,7 +899,7 @@ mod tests {
     }
 
     /// Runs the Codex installed on this computer, signed in, through the launcher pnpm or npm
-    /// installed: `cargo test -p frameforge-agent --lib real_codex -- --ignored`.
+    /// installed: `cargo test -p lumen-agent --lib real_codex -- --ignored`.
     #[cfg(windows)]
     #[test]
     #[ignore = "needs Codex installed by pnpm or npm and signed in"]
@@ -908,14 +908,14 @@ mod tests {
         let Status::Ready(program) = status else { panic!("Codex is not ready: {status:?}") };
         assert!(is_batch(&program), "not a launcher: {}", program.display());
         eprintln!("signed in; launcher: {}", program.display());
-        let dir = std::env::temp_dir().join(format!("frameforge-cli-real-codex-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("lumen-cli-real-codex-{}", std::process::id()));
         let mut turn = Turn {
             kind: ApiKind::Codex,
             program: &program,
             model: "",
             session: None,
             prompt: "Reply with the two words on the next two lines, joined by one space, and nothing else:\nALPHA\nBRAVO",
-            system: "This is a test of Frameforge.\nAnswer briefly; \"quotes\" & 100% stay as they are.",
+            system: "This is a test of Lumen.\nAnswer briefly; \"quotes\" & 100% stay as they are.",
             mcp_url: "http://127.0.0.1:1/mcp",
             mcp_token: "t",
             workdir: &dir,

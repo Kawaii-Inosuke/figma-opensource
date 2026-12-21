@@ -1,9 +1,9 @@
 [package]
-name = "frameforge-text"
+name = "lumen-text"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Frameforge text: font database (embedded craft-fonts + system fonts), shaping, line layout, glyph outlines"
+description = "Lumen text: font database (embedded craft-fonts + system fonts), shaping, line layout, glyph outlines"
 
 [lints]
 workspace = true
@@ -15,8 +15,8 @@ flate2 = { workspace = true }
 flate2 = { workspace = true }
 
 [dependencies]
-frameforge-geom = { workspace = true }
-frameforge-doc = { workspace = true }
+lumen-geom = { workspace = true }
+lumen-doc = { workspace = true }
 skrifa = { workspace = true }
 harfrust = { workspace = true }
 # Colour emoji: sbix/CBDT strikes are PNG images the text layer decodes for the renderer.

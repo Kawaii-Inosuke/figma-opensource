@@ -1,8 +1,8 @@
 //! A boolean group past the path operations' caps: it stays a boolean group, flattening it is
 //! refused with the reason, and the document is unchanged.
 
-use frameforge_doc::{NodeKind, VectorNetwork};
-use frameforge_geom::kurbo::{BezPath, Rect, Shape};
+use lumen_doc::{NodeKind, VectorNetwork};
+use lumen_geom::kurbo::{BezPath, Rect, Shape};
 use serde_json::json;
 
 use crate::Session;

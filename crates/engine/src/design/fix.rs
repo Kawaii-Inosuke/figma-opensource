@@ -7,8 +7,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_color::{Color, PaintKind};
-use frameforge_doc::{DesignPreset, Document, EffectKind, LayoutMode, LetterSpacing, Node, NodeId, NodeKind, TextData, TextStyle};
+use lumen_color::{Color, PaintKind};
+use lumen_doc::{DesignPreset, Document, EffectKind, LayoutMode, LetterSpacing, Node, NodeId, NodeKind, TextData, TextStyle};
 use serde_json::{Value, json};
 
 use super::audit::{Report, Settings, backdrop, collect, is_colored_shadow, is_glow, text_color};

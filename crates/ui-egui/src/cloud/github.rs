@@ -1,6 +1,6 @@
 //! A small blocking GitHub REST client for cloud files (it runs on the cloud worker thread, never
-//! on the UI thread). Files live on `main` as `<Brand>/<Name>.frameforge`; each version is a commit
-//! there. A file someone has open also has a live branch `lumen-live/<key>`: its file `live.frameforge`
+//! on the UI thread). Files live on `main` as `<Brand>/<Name>.lumen`; each version is a commit
+//! there. A file someone has open also has a live branch `lumen-live/<key>`: its file `live.lumen`
 //! is the latest quick save, and its head commit's message is the [`Note`] saying who hosts it and
 //! where to join; the commit's date (GitHub's clock) tells how fresh that is. Quick saves are one
 //! request each (GitHub allows about 500 writes an hour), and the branch starts over at each
@@ -12,9 +12,9 @@ use base64::Engine as _;
 use serde_json::{Value, json};
 
 const API: &str = "https://api.github.com";
-pub const FILE_EXT: &str = ".frameforge";
+pub const FILE_EXT: &str = ".lumen";
 pub const LIVE_PREFIX: &str = "lumen-live/";
-const LIVE_FILE: &str = "live.frameforge";
+const LIVE_FILE: &str = "live.lumen";
 
 #[derive(Clone)]
 pub struct GitHub {
@@ -35,7 +35,7 @@ pub struct Live {
 /// Who hosts a file and where to join it.
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Note {
-    /// The file's path on `main` (`Brand/Name.frameforge`).
+    /// The file's path on `main` (`Brand/Name.lumen`).
     pub path: String,
     /// Who is hosting, as people see it.
     pub host: String,
@@ -112,7 +112,7 @@ impl GitHub {
         Ok((commit, tree))
     }
 
-    /// Every cloud file on `main`: `Brand/Name.frameforge` paths, and the brand folders (with or
+    /// Every cloud file on `main`: `Brand/Name.lumen` paths, and the brand folders (with or
     /// without files).
     pub fn list(&self) -> Res<(Vec<String>, Vec<String>)> {
         let (_, tree) = self.main_head()?;
@@ -378,6 +378,6 @@ mod tests {
         assert_eq!(normalize_repo("Kawaii-Inosuke/lumen-files"), "Kawaii-Inosuke/lumen-files");
         assert_eq!(parse_iso("1970-01-02T00:00:01Z"), Some(86_401));
         assert_eq!(parse_http_date("Fri, 02 Jan 1970 00:00:01 GMT"), Some(86_401));
-        assert_eq!(key_of("Aptiva/A.frameforge").len(), 16);
+        assert_eq!(key_of("Aptiva/A.lumen").len(), 16);
     }
 }

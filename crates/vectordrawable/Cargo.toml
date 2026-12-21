@@ -1,21 +1,21 @@
 [package]
-name = "frameforge-vectordrawable"
+name = "lumen-vectordrawable"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Frameforge Android Vector Drawable export (shapes, strokes, gradients, clips and vector masks as a <vector> XML drawable)"
+description = "Lumen Android Vector Drawable export (shapes, strokes, gradients, clips and vector masks as a <vector> XML drawable)"
 
 [lints]
 workspace = true
 
 [dependencies]
 craft-vectordrawable.workspace = true
-frameforge-geom = { workspace = true }
-frameforge-color = { workspace = true }
-frameforge-doc = { workspace = true }
-frameforge-text = { workspace = true }
-frameforge-render = { workspace = true }
-frameforge-pathops = { workspace = true }
+lumen-geom = { workspace = true }
+lumen-color = { workspace = true }
+lumen-doc = { workspace = true }
+lumen-text = { workspace = true }
+lumen-render = { workspace = true }
+lumen-pathops = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]

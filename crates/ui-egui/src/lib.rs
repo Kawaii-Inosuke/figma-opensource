@@ -1,15 +1,15 @@
-//! The Frameforge egui frontend.
+//! The Lumen egui frontend.
 //!
-//! A thin shell over [`frameforge_engine::Session`]: panels read engine state and act by running
+//! A thin shell over [`lumen_engine::Session`]: panels read engine state and act by running
 //! commands; the canvas forwards pointer events to the engine's tools and draws overlays. Nothing
 //! below this crate knows about egui, so the frontend can be replaced.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-/// Frameforge as craft-update knows it, with its 128 px icon and accent colour: the update
+/// Lumen as craft-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/local.frameforge.png")),
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/local.lumen.png")),
     accent: Some([0x02, 0xda, 0x96]),
     ..craft_update::suite::FIGCRAFT
 };
@@ -27,6 +27,8 @@ pub mod chat;
 mod claude_desktop;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod cloud;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod lumen_update;
 pub mod cjk;
 mod combo_menu;
 pub mod control;
@@ -544,8 +546,8 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context as TaskContext, Poll, Wake, Waker};
 
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::{Value, json};
 
 pub use control::{ControlReply, ControlRequest, RequestGate, RequestState};
@@ -608,11 +610,11 @@ pub struct UiState {
     pub right_panel_rect: Option<egui::Rect>,
     /// The layers the Design panel showed, and the pass it did, while one of its fields had the
     /// keyboard (see `design_selection`).
-    pub field_selection: Option<(u64, Vec<frameforge_doc::NodeId>)>,
+    pub field_selection: Option<(u64, Vec<lumen_doc::NodeId>)>,
     /// A variant just added beside another (the canvas "+" under a selected variant): the Design
     /// panel's Current variant section edits its first value in a field, and whether that field
     /// has been given the keyboard yet.
-    pub variant_value_edit: Option<(frameforge_doc::NodeId, bool)>,
+    pub variant_value_edit: Option<(lumen_doc::NodeId, bool)>,
     pub right_tab: RightTab,
     /// The tab of the previous frame, to see the right panel change mode.
     pub last_right_tab: RightTab,
@@ -665,7 +667,7 @@ pub struct UiState {
     pub ui_scale: ui_scale::Plan,
     pub shortcuts_panel: bool,
     /// The Keyboard shortcuts panel's tab and search text.
-    pub shortcuts_tab: frameforge_engine::keymap::Group,
+    pub shortcuts_tab: lumen_engine::keymap::Group,
     pub shortcuts_query: String,
     /// The command whose keys the panel is changing.
     pub shortcut_rebind: Option<shortcuts_panel::Rebind>,
@@ -762,7 +764,7 @@ pub struct UiState {
     /// The Export dialog is open.
     pub export_preview: bool,
     /// The Export dialog's PDF print options (bleed, marks, CMYK).
-    pub pdf_print: frameforge_doc::PrintSettings,
+    pub pdf_print: lumen_doc::PrintSettings,
     /// The Combine into one PDF dialog, while open.
     pub combine_pdf: Option<dialogs::CombinePdf>,
     /// The folder the last combined PDF went to (the dialog's default).
@@ -771,7 +773,7 @@ pub struct UiState {
     #[cfg(not(target_arch = "wasm32"))]
     pub cloud: cloud::Cloud,
     /// The Color profile dialog is open, with this profile chosen.
-    pub color_profile: Option<frameforge_color::ColorProfile>,
+    pub color_profile: Option<lumen_color::ColorProfile>,
     /// The open style picker.
     pub style_picker: Option<style_picker::Picker>,
     /// The style picker's popover while it is open (its place survives a drag).
@@ -823,7 +825,7 @@ pub struct UiState {
     /// Dev Mode: annotations on the canvas and the ready-for-dev list.
     pub dev: dev_mode::DevUi,
 
-    /// What Frameforge last put on the system clipboard: when the clipboard still holds it, a paste
+    /// What Lumen last put on the system clipboard: when the clipboard still holds it, a paste
     /// uses our copied layers; anything else there (an image, SVG, text) came from another app.
     /// `None` also means a programmatic copy changed the engine clipboard without writing the OS
     /// clipboard, so the system text is no longer known to be ours.
@@ -834,7 +836,7 @@ pub struct UiState {
     pub last_copy_generation: u64,
     /// The formatting of the characters last copied as text: a paste into a text edit of those
     /// same characters keeps it.
-    pub text_copy: Option<frameforge_engine::textedit::RichText>,
+    pub text_copy: Option<lumen_engine::textedit::RichText>,
     /// The fill, stroke or effect row highlighted in the Design panel: Cmd/Ctrl+C copies it.
     pub property_row: Option<property_rows::Highlight>,
     /// A paint or effect copied from its row: Cmd/Ctrl+V pastes it while it's the last copy.
@@ -922,7 +924,7 @@ impl Default for UiState {
             rename_file: false,
             ui_scale: ui_scale::plan(1.0, None, None),
             shortcuts_panel: false,
-            shortcuts_tab: frameforge_engine::keymap::Group::Essential,
+            shortcuts_tab: lumen_engine::keymap::Group::Essential,
             shortcuts_query: String::new(),
             shortcut_rebind: None,
             opacity_digit: None,
@@ -977,7 +979,7 @@ impl Default for UiState {
             render_ms: 0.0,
             quit: false,
             export_preview: false,
-            pdf_print: frameforge_doc::PrintSettings::default(),
+            pdf_print: lumen_doc::PrintSettings::default(),
             combine_pdf: None,
             combine_pdf_dir: None,
             #[cfg(not(target_arch = "wasm32"))]
@@ -1045,7 +1047,7 @@ pub(crate) struct PendingAck {
     pub(crate) reply: ControlReply,
 }
 
-/// The whole Frameforge UI.
+/// The whole Lumen UI.
 pub struct FigApp {
     pub session: Session,
     pub ui: UiState,
@@ -1057,7 +1059,7 @@ pub struct FigApp {
     /// faces for these CJK scripts ([`cjk`]) in this UI language's order.
     script_fonts: Option<(u8, &'static str)>,
     /// The tab (uid) and document version whose names were last checked for CJK scripts.
-    cjk_checked: Option<(u64, Arc<frameforge_doc::Document>)>,
+    cjk_checked: Option<(u64, Arc<lumen_doc::Document>)>,
     /// The language preference the UI strings follow (applied when it changes).
     language: Option<String>,
     /// A field had the keyboard when the last frame ended.
@@ -1082,7 +1084,7 @@ pub struct FigApp {
     /// The other windows (desktop app).
     pub windows: windows::Windows,
     /// `window.new` / `window.focus` asked for by commands, for the end of the frame.
-    window_requests: Vec<frameforge_engine::UiRequest>,
+    window_requests: Vec<lumen_engine::UiRequest>,
     /// Commands waiting for a server ([`FigApp::run_background`]) and what to do with their results.
     waiting: Vec<(String, Done)>,
     /// The screens there are, `[x, y, width, height]` in screen points (the app says; none known
@@ -1096,7 +1098,7 @@ pub struct FigApp {
     ui_context: Option<egui::Context>,
     /// The automation roots the app was started with: every frame and control request runs
     /// confined to them ([`windows::guard`]).
-    pub automation_roots: Option<Arc<frameforge_engine::file_access::Roots>>,
+    pub automation_roots: Option<Arc<lumen_engine::file_access::Roots>>,
     /// Agents in the open window through the launcher's switch (#2963); `None` in a
     /// Nightly, which never opens the control channel, and in tests.
     #[cfg(not(target_arch = "wasm32"))]
@@ -1119,9 +1121,9 @@ pub struct FigApp {
     pub(crate) control_input_queued: bool,
     /// The roots of the agent request whose `ui.input` batch is queued (#2740), for the window
     /// drawing now (each window's pane keeps its own, as with `control_input_doc`).
-    pub(crate) control_input_roots: Option<Arc<frameforge_engine::file_access::Roots>>,
+    pub(crate) control_input_roots: Option<Arc<lumen_engine::file_access::Roots>>,
     /// Those roots while a frame applies the batch ([`windows::guard`] confines it to them).
-    pub(crate) applied_roots: Option<Arc<frameforge_engine::file_access::Roots>>,
+    pub(crate) applied_roots: Option<Arc<lumen_engine::file_access::Roots>>,
     /// For each viewport, the number of its frames after one that applied a control-channel pointer
     /// press or release: egui may finish that click a frame later (a press and release in one
     /// batch), so these frames of that viewport still count as automation ([`windows::guard`]) and
@@ -1144,7 +1146,7 @@ pub struct FigApp {
     pub(crate) updates_rt: updates_ui::Runtime,
     /// The framework dialogs (the update dialogs), run once per frame after the main window's UI.
     pub framework_dialogs: craft_ui::dialog::DialogHost,
-    /// Who Frameforge is to the framework's dialogs ([`framework::host`]).
+    /// Who Lumen is to the framework's dialogs ([`framework::host`]).
     pub(crate) framework_host: std::sync::Arc<craft_host::Host>,
     /// Test-only count of the one IME observation each viewport pass makes.
     #[cfg(test)]

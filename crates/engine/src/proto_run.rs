@@ -5,9 +5,9 @@
 
 use std::collections::HashMap;
 
-use frameforge_doc::proto::{Action, ConditionalBlock, Expr, Interaction};
-use frameforge_doc::{Document, NodeId, NodeKind, VariableType, VariableValue};
-use frameforge_geom::Rect;
+use lumen_doc::proto::{Action, ConditionalBlock, Expr, Interaction};
+use lumen_doc::{Document, NodeId, NodeKind, VariableType, VariableValue};
+use lumen_geom::Rect;
 use serde_json::Value;
 
 use crate::cmd::styles::apply_bindings;

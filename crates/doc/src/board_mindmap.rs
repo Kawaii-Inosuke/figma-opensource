@@ -2,7 +2,7 @@
 //! like `board_route`; the engine's normalize pass reads the tree from the branches and moves the
 //! layers (#2226).
 
-use frameforge_geom::{Point, Rect};
+use lumen_geom::{Point, Rect};
 
 use crate::NodeId;
 

@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use base64::Engine as _;
-use frameforge_color::PaintKind;
+use lumen_color::PaintKind;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -12,7 +12,7 @@ use crate::cmd::image::{edit_paths, edits_saved};
 use crate::params::id_of;
 
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("frameforge-image-edit-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-image-edit-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -27,7 +27,7 @@ fn png(seed: u8) -> Vec<u8> {
 }
 
 /// A session with one placed image layer.
-fn placed() -> (Session, frameforge_doc::NodeId) {
+fn placed() -> (Session, lumen_doc::NodeId) {
     let mut s = Session::new();
     s.execute("file.new", &json!({})).unwrap();
     let data = base64::engine::general_purpose::STANDARD.encode(png(1));
@@ -36,7 +36,7 @@ fn placed() -> (Session, frameforge_doc::NodeId) {
 }
 
 /// The image the layer's top fill shows.
-fn shown(s: &Session, id: frameforge_doc::NodeId) -> String {
+fn shown(s: &Session, id: lumen_doc::NodeId) -> String {
     match &s.doc().unwrap().node(id).unwrap().fills.last().unwrap().kind {
         PaintKind::Image(img) => img.image.clone(),
         _ => panic!("not an image fill"),
@@ -123,7 +123,7 @@ fn a_damaged_save_waits_for_the_next_and_a_missing_file_keeps_its_link() {
     assert!(sync(&mut s)["errors"].as_array().unwrap().is_empty(), "and says so once");
     save(&path, &png(3));
     assert_eq!(sync(&mut s)["updated"].as_array().unwrap().len(), 1, "the file that came back is taken in");
-    assert_eq!(shown(&s, id), frameforge_format::image_hash(&png(3)));
+    assert_eq!(shown(&s, id), lumen_format::image_hash(&png(3)));
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -181,7 +181,7 @@ fn a_moved_fill_keeps_its_link_and_the_fill_now_in_its_place_is_left_alone() {
     assert_eq!(sync(&mut s)["updated"].as_array().unwrap().len(), 1);
     let fills = &s.doc().unwrap().node(id).unwrap().fills;
     assert!(matches!(fills[0].kind, PaintKind::Solid { .. }), "the colour now at the old place stays a colour");
-    assert!(matches!(&fills[1].kind, PaintKind::Image(i) if i.image == frameforge_format::image_hash(&png(2))), "the moved fill took the save");
+    assert!(matches!(&fills[1].kind, PaintKind::Image(i) if i.image == lumen_format::image_hash(&png(2))), "the moved fill took the save");
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -199,7 +199,7 @@ fn editing_again_reopens_the_file_without_losing_a_save_not_taken_in() {
 }
 
 /// A layer showing the same image in two fills, the bottom one made vivid so the two differ.
-fn two_fills_of_one_image() -> (Session, frameforge_doc::NodeId) {
+fn two_fills_of_one_image() -> (Session, lumen_doc::NodeId) {
     let (mut s, id) = placed();
     let top = s.doc().unwrap().node(id).unwrap().fills[0].clone();
     s.execute("fill.add", &json!({"ids": [id], "paint": top})).unwrap();
@@ -208,7 +208,7 @@ fn two_fills_of_one_image() -> (Session, frameforge_doc::NodeId) {
 }
 
 /// The images of a layer's fills, bottom first.
-fn images(s: &Session, id: frameforge_doc::NodeId) -> Vec<String> {
+fn images(s: &Session, id: lumen_doc::NodeId) -> Vec<String> {
     let fills = &s.doc().unwrap().node(id).unwrap().fills;
     fills.iter().map(|f| if let PaintKind::Image(i) = &f.kind { i.image.clone() } else { String::new() }).collect()
 }
@@ -223,10 +223,10 @@ fn each_fill_of_one_image_has_its_own_file_and_takes_only_its_saves() {
     save(&b, &png(2));
     sync(&mut s);
     assert_eq!(images(&s, id)[0], original[0], "the other fill keeps its image");
-    assert_eq!(images(&s, id)[1], frameforge_format::image_hash(&png(2)), "the saved one changed");
+    assert_eq!(images(&s, id)[1], lumen_format::image_hash(&png(2)), "the saved one changed");
     save(&a, &png(3));
     sync(&mut s);
-    assert_eq!(images(&s, id), [frameforge_format::image_hash(&png(3)), frameforge_format::image_hash(&png(2))]);
+    assert_eq!(images(&s, id), [lumen_format::image_hash(&png(3)), lumen_format::image_hash(&png(2))]);
     for p in [a, b] {
         let _ = std::fs::remove_file(p);
     }
@@ -252,8 +252,8 @@ fn a_fill_moved_past_another_of_its_image_waits_then_takes_the_save_once_chosen(
     assert_eq!(sync(&mut s)["updated"].as_array().unwrap().len(), 1);
     let fills = &s.doc().unwrap().node(id).unwrap().fills;
     let PaintKind::Image(top) = &fills[1].kind else { panic!() };
-    assert_ne!(top.filters, frameforge_color::ImageFilters::default(), "the vivid fill is on top");
-    assert_eq!(top.image, frameforge_format::image_hash(&png(2)), "and took the save");
+    assert_ne!(top.filters, lumen_color::ImageFilters::default(), "the vivid fill is on top");
+    assert_eq!(top.image, lumen_format::image_hash(&png(2)), "and took the save");
     assert_eq!(images(&s, id)[0], original[0]);
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -275,7 +275,7 @@ fn when_two_fills_of_one_image_can_t_be_told_apart_the_save_waits_for_the_fill_t
     assert_eq!(again, path, "choosing the fill reopens its file");
     assert_eq!(std::fs::read(&path).unwrap(), png(2), "with the save in it");
     assert_eq!(sync(&mut s)["updated"].as_array().unwrap().len(), 1);
-    assert_eq!(images(&s, id), [original[0].clone(), frameforge_format::image_hash(&png(2))], "and the save goes into the chosen fill");
+    assert_eq!(images(&s, id), [original[0].clone(), lumen_format::image_hash(&png(2))], "and the save goes into the chosen fill");
     let _ = std::fs::remove_file(path);
 }
 
@@ -307,7 +307,7 @@ fn reopening_one_of_two_moved_fills_never_opens_the_others_file() {
     sync(&mut s);
     let fills = &s.doc().unwrap().node(id).unwrap().fills;
     let PaintKind::Image(top) = &fills[1].kind else { panic!() };
-    assert_eq!(top.image, frameforge_format::image_hash(&png(2)), "its save goes into it");
+    assert_eq!(top.image, lumen_format::image_hash(&png(2)), "its save goes into it");
     assert_ne!(images(&s, id)[0], top.image, "and not into the other");
     for p in [vivid, plain, reopened] {
         let _ = std::fs::remove_file(p);
@@ -315,7 +315,7 @@ fn reopening_one_of_two_moved_fills_never_opens_the_others_file() {
 }
 
 /// A layer showing the same image in two fills alike in every way.
-fn two_identical_fills() -> (Session, frameforge_doc::NodeId) {
+fn two_identical_fills() -> (Session, lumen_doc::NodeId) {
     let (mut s, id) = placed();
     let top = s.doc().unwrap().node(id).unwrap().fills[0].clone();
     s.execute("fill.add", &json!({"ids": [id], "paint": top})).unwrap();

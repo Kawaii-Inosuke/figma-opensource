@@ -1,6 +1,6 @@
 //! Navigation timings in a large file: five pages of 20,000 layers each (100,000 in the file), seen
 //! through a 1600 × 1100 device-pixel view. Run in release:
-//! `cargo test --release -p frameforge-render --lib large_doc_timings -- --ignored --nocapture`.
+//! `cargo test --release -p lumen-render --lib large_doc_timings -- --ignored --nocapture`.
 //!
 //! Columns, by what the pages hold:
 //! - "cards": 400 cards a page (frames with a drop shadow), each holding 49 rectangles;
@@ -16,9 +16,9 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Blur, Document, Effect, EffectKind, Glass, NodeId, NodeKind, Shadow};
-use frameforge_geom::Affine;
+use lumen_color::{Color, Paint};
+use lumen_doc::{Blur, Document, Effect, EffectKind, Glass, NodeId, NodeKind, Shadow};
+use lumen_geom::Affine;
 
 use crate::{Options, Retained, View, Work};
 
@@ -207,13 +207,13 @@ fn mixed() -> File {
     let dot = d.create(source, NodeKind::Rectangle, "Dot", 8.0, 8.0, 12.0, 12.0).unwrap();
     d.get_mut(dot).unwrap().fills = vec![Paint::solid(Color::from_hex("2040E0").unwrap())];
     let filled = d.create(f.page, NodeKind::Rectangle, "Filled", 1300.0, 1500.0, 300.0, 200.0).unwrap();
-    let pt = frameforge_color::PatternPaint::new(source.0);
-    d.get_mut(filled).unwrap().fills = vec![Paint { kind: frameforge_color::PaintKind::Pattern(pt), ..Paint::solid(Color::BLACK) }];
+    let pt = lumen_color::PatternPaint::new(source.0);
+    d.get_mut(filled).unwrap().fills = vec![Paint { kind: lumen_color::PaintKind::Pattern(pt), ..Paint::solid(Color::BLACK) }];
     let grainy = d.create(f.page, NodeKind::Rectangle, "Grain", 1500.0, 1150.0, 200.0, 120.0).unwrap();
     let n = d.get_mut(grainy).unwrap();
     n.fills = vec![Paint::solid(Color::from_hex("20C060").unwrap())];
     n.effects = vec![Effect {
-        kind: EffectKind::Noise(frameforge_doc::Noise { size: 0.5, density: 0.4, color: Color::BLACK, ..Default::default() }),
+        kind: EffectKind::Noise(lumen_doc::Noise { size: 0.5, density: 0.4, color: Color::BLACK, ..Default::default() }),
         visible: true,
     }];
     f

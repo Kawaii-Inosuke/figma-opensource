@@ -5,8 +5,8 @@
 //! them; each drag is one undo step for every layer (the gestures live in `pointer.rs`). Commands make the same edits for the Design panel, the control channel and MCP,
 //! and while points are selected the flip and 90°/180° rotation commands act on them.
 
-use frameforge_doc::{Document, NodeId};
-use frameforge_geom::{Affine, Point};
+use lumen_doc::{Document, NodeId};
+use lumen_geom::{Affine, Point};
 use serde_json::{Value, json};
 
 use super::{VHit, VTool, VectorEdit, default_points, edit, editing, indices, network, ops, selected_points, selection_position};
@@ -64,7 +64,7 @@ fn point_box_in_axes(doc: &Document, ve: &VectorEdit, angle: f64) -> Option<Poin
     let net = network(doc, ve.id)?;
     let points = selected_points(net, ve);
     let world = doc.world_transform(ve.id);
-    let frame = frameforge_geom::rotate_about(Affine::IDENTITY, Point::ZERO, angle) * world;
+    let frame = lumen_geom::rotate_about(Affine::IDENTITY, Point::ZERO, angle) * world;
     let into_box = if angle == 0.0 { Affine::IDENTITY } else { frame.inverse() * world };
     let (x0, y0, x1, y1) = points
         .iter()
@@ -82,7 +82,7 @@ fn point_box_in_axes(doc: &Document, ve: &VectorEdit, angle: f64) -> Option<Poin
 /// The box of the selected points of every edited layer, in the page's axes (the layers' own may
 /// differ).
 fn layers_box(doc: &Document, ve: &VectorEdit, angle: f64) -> Option<PointBox> {
-    let frame = frameforge_geom::rotate_about(Affine::IDENTITY, Point::ZERO, angle);
+    let frame = lumen_geom::rotate_about(Affine::IDENTITY, Point::ZERO, angle);
     let into_box = frame.inverse();
     let points = selected_points(network(doc, ve.id)?, ve);
     let others = Session::others_moving(doc, ve);
@@ -360,7 +360,7 @@ pub(super) fn specs() -> Vec<CommandSpec> {
                 let angle = req_num("vector.edit.rotate", p, "angle")?;
                 let c = b.center();
                 let pivot = Point::new(num_or(p, "cx", c.x), num_or(p, "cy", c.y));
-                transform_points(s.doc_mut()?, ve.id, &b.points, frameforge_geom::rotate_about(Affine::IDENTITY, pivot, angle))?;
+                transform_points(s.doc_mut()?, ve.id, &b.points, lumen_geom::rotate_about(Affine::IDENTITY, pivot, angle))?;
                 Ok(json!({"ok": true}))
             }
         ),

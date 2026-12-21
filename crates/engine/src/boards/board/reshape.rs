@@ -3,7 +3,7 @@
 //! each run to add a bend), dragged, and `board.reshape`, which a drag ends in; a straight line's
 //! bends go again with `board.removeBend` (a double-click on one).
 
-use frameforge_doc::{ConnectorPath, Routing, attached_sides, path_handles, reshaped};
+use lumen_doc::{ConnectorPath, Routing, attached_sides, path_handles, reshaped};
 
 use super::connectors::{END_HANDLE_PX, connector_of, selected_connector_ends};
 use super::derived::{place_route, route, route_ends};

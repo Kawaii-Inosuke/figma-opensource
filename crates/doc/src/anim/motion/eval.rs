@@ -20,8 +20,8 @@
 use super::clip::ClipKind;
 use super::value::{AnimProperty, AnimValue};
 use crate::{Blur, Document, Effect, EffectKind, Node, NodeId, Shadow};
-use frameforge_color::{Color, PaintKind};
-use frameforge_geom::{Affine, Vec2};
+use lumen_color::{Color, PaintKind};
+use lumen_geom::{Affine, Vec2};
 
 /// Animated property values of one node at one time. A field is `Some` only when the node has a
 /// keyframe track or a visible clip for it.
@@ -161,7 +161,7 @@ impl EvaluatedNode {
     }
 }
 
-fn first_solid(paints: &[frameforge_color::Paint]) -> Option<usize> {
+fn first_solid(paints: &[lumen_color::Paint]) -> Option<usize> {
     paints.iter().position(|p| matches!(p.kind, PaintKind::Solid { .. }))
 }
 
@@ -368,8 +368,8 @@ mod tests {
     fn every_property_lands_on_its_last_keyframe() {
         let (mut d, page, id) = doc_with_rect();
         let n = d.node_mut(id).unwrap();
-        n.fills = vec![frameforge_color::Paint::solid(Color::new(1.0, 0.0, 0.0, 1.0))];
-        n.strokes = vec![frameforge_color::Paint::solid(Color::new(0.0, 0.0, 1.0, 1.0))];
+        n.fills = vec![lumen_color::Paint::solid(Color::new(1.0, 0.0, 0.0, 1.0))];
+        n.strokes = vec![lumen_color::Paint::solid(Color::new(0.0, 0.0, 1.0, 1.0))];
         n.stroke.weight = 2.0;
         n.effects = vec![Effect::drop_shadow(), Effect::layer_blur()];
         for prop in AnimProperty::ALL {

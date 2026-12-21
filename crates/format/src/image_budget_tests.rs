@@ -4,7 +4,7 @@
 
 use std::io::Write;
 
-use frameforge_doc::Document;
+use lumen_doc::Document;
 
 use super::*;
 

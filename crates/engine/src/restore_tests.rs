@@ -7,7 +7,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use frameforge_collab::message::{Admin, AdminReply, ClientMsg, HostInfo};
+use lumen_collab::message::{Admin, AdminReply, ClientMsg, HostInfo};
 use serde_json::{Value, json};
 
 use crate::live::{Access, Event, HostOptions, LiveLink, Presence, PublishOptions, Role, SessionInfo, Shared, Status};
@@ -18,14 +18,14 @@ const SERVER: &str = "wss://share.example/";
 
 /// A folder of saved files named `names`, and their paths.
 fn files(test: &str, names: &[&str]) -> (std::path::PathBuf, Vec<String>) {
-    let dir = std::env::temp_dir().join(format!("frameforge-restore-{test}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-restore-{test}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::empty();
     let paths = names
         .iter()
         .map(|n| {
-            let path = dir.join(format!("{n}.frameforge")).to_string_lossy().into_owned();
+            let path = dir.join(format!("{n}.lumen")).to_string_lossy().into_owned();
             s.execute("file.new", &json!({"name": n})).unwrap();
             s.execute("page.add", &json!({"name": "Second"})).unwrap();
             s.execute("page.select", &json!({"index": 0})).unwrap();
@@ -66,7 +66,7 @@ fn a_saved_session_survives_the_preferences_file() {
                 fullscreen: false,
                 monitor: Some([0.0, 0.0, 1920.0, 1080.0]),
                 tabs: vec![
-                    SavedTab { path: Some("C:/work/a.frameforge".into()), page: 2, view: Some([10.5, -4.0, 2.0]), ..SavedTab::default() },
+                    SavedTab { path: Some("C:/work/a.lumen".into()), page: 2, view: Some([10.5, -4.0, 2.0]), ..SavedTab::default() },
                     SavedTab { server: Some(SERVER.into()), file: Some("f1".into()), ..SavedTab::default() },
                 ],
                 front: 1,
@@ -75,7 +75,7 @@ fn a_saved_session_survives_the_preferences_file() {
                 left_collapsed: true,
                 panel_widths: Some([300.0, 280.0]),
             },
-            window(vec![tab("/home/me/b.frameforge")], 0),
+            window(vec![tab("/home/me/b.lumen")], 0),
         ],
     };
     let s = run_with(saved.clone());
@@ -180,7 +180,7 @@ fn files_that_are_gone_are_skipped_and_named() {
     let saved = SavedSession { windows: vec![window(paths.iter().map(|p| tab(p)).collect(), 0)] };
     let mut s = run_with(saved);
     let r = s.execute("session.restore", &json!({})).unwrap();
-    assert_eq!(r, json!({"windows": 1, "opened": 1, "joining": 0, "missing": ["A.frameforge", "C.frameforge"]}));
+    assert_eq!(r, json!({"windows": 1, "opened": 1, "joining": 0, "missing": ["A.lumen", "C.lumen"]}));
     assert_eq!(names(&s), ["B"]);
     assert_eq!(s.restore.placing.as_ref().map(|p| p.1), Some(2), "the interface says how many");
     // The tab in front was gone: the first one that opened shows.
@@ -236,7 +236,7 @@ fn junk_parameters_are_refused_or_ignored() {
         assert!(s.execute("session.restore", &json!({"session": j})).unwrap_err().to_string().contains("saved session"));
     }
     assert!(s.docs.is_empty() && s.restore.placing.is_none());
-    for j in [json!({}), json!({"windows": 5}), json!({"windows": [{"tabs": [{"path": 3}, {"path": "no/such/file.frameforge"}]}]})] {
+    for j in [json!({}), json!({"windows": 5}), json!({"windows": [{"tabs": [{"path": 3}, {"path": "no/such/file.lumen"}]}]})] {
         let r = s.execute("session.restore", &json!({"session": j})).unwrap();
         assert_eq!(r["opened"], 0, "{j}");
     }
@@ -283,7 +283,7 @@ impl LiveLink for Link {
 }
 
 fn edit_link(file: &str) -> String {
-    format!("frameforge://join?server={SERVER}&file={file}&token=EditSecretEditSecret00")
+    format!("lumen://join?server={SERVER}&file={file}&token=EditSecretEditSecret00")
 }
 
 /// The record of online file `file`, as the preferences file holds it.
@@ -418,7 +418,7 @@ fn a_branch_tab_comes_back_after_a_restart() {
     let gone = json!({"windows": [{"tabs": [{"path": paths[0], "branch": "nope"}]}]});
     let mut s = Session::empty();
     let r = s.execute("session.restore", &json!({"session": gone})).unwrap();
-    assert_eq!(r["missing"], json!(["A.frameforge"]));
+    assert_eq!(r["missing"], json!(["A.lumen"]));
     assert!(s.docs.is_empty(), "its file, opened only for the branch, doesn't stay open");
     // A file that was open already stays open.
     s.execute("file.open", &json!({"path": paths[0]})).unwrap();

@@ -1,6 +1,6 @@
 # Resume: design app + Claude MCP
 
-**2026-12-18: done on Windows.** The app is built at `figma-opensource/target/release/frameforge.exe` (152 MB, self-contained). The live MCP test passes: it opens a file, installs FCC, places two designs side by side and edits one. The status list below is from the pause and is kept for the Linux steps.
+**2026-12-18: done on Windows.** The app is built at `figma-opensource/target/release/lumen.exe` (152 MB, self-contained). The live MCP test passes: it opens a file, installs FCC, places two designs side by side and edits one. The status list below is from the pause and is kept for the Linux steps.
 
 ## CURRENT WORK QUEUE (2026-12-18). If the user says "continue", resume at the first unchecked item
 User's request, in order:
@@ -74,19 +74,21 @@ User's request, in order:
    - Plugins are off (`menus::PLUGINS_RUN = false`; the palette tab, menu, rail and dev-mode section are hidden).
    - The Agent panel has a "Claude Desktop" card (`ui-egui/src/claude_desktop.rs`): it shows the status, and Connect writes design-canvas into `claude_desktop_config.json` after making a `.bak` copy.
    - About is a single page from `ui-egui/src/app_info.rs` (NAME, ABOUT), with no contributors, models or maker.
-   - App renamed **Lumen** (user's choice): window title (`channel::display_name`), build.rs file info, dialogs, and the tr() UI strings. Internal ids and folders stay "Frameforge"/"frameforge" (settings dirs, eframe storage key, exe name, AppInfo id) so existing data keeps working.
+   - App renamed **Lumen** (user's choice): window title (`channel::display_name`), build.rs file info, dialogs, and the tr() UI strings. Internal ids and folders stay "Lumen"/"lumen" (settings dirs, eframe storage key, exe name, AppInfo id) so existing data keeps working.
    - Logo: the user is generating one from a prompt; then put it in the app icon, window icon and About mark (About currently draws the letter "L" on the accent colour).
    **Open:**
    - DECIDED (user): brand practice beats the 4.5:1 contrast rule. DESIGN.md `accepted_contrast: [{text, bg}]` (palette names or hex) lists pairs the brand uses on purpose; the observer reports them as info, not error. brand-agents writes this list itself from each family's measured background vs text/accent colours (pairs below 4.5:1). Aptiva: accent on primary, accent on link-blue, accent-yellow on primary. (The key is `bg`, not `on`: YAML reads `on` as true.)
    - Keyless photo sources are weak for corporate stock; ask the user for a free Pexels or Unsplash key.
    - Next: the user tests Aptiva designs through Claude Desktop (restart it to load the new tools).
+   - DONE 2026-12-21, RENAMED TO LUMEN EVERYWHERE (user: "remove all the frameforge"): every crate, folder, file name, env var (`LUMEN_*`), extension (`.lumen`), protocol (`lumen://`), app id; the program is `lumen.exe` / `lumen` / `Lumen.app` (`cargo build --release -p lumen`). No `.frameforge` compatibility (none existed). Release version env is `LUMEN_RELEASE` (the old `FRAMEFORGE_VERSION` became `LUMEN_VERSION`, a different thing). Team code file is `team.key` (plain `LUMEN1-` locally; public downloads carry the `LUMEN2-` code locked with the team password, from the `TEAM_LOCK` secret; first open asks name + password; `cloud/lock.rs` = PBKDF2-SHA256 600k + AES-256-GCM via ring). Settings folder moved to `%APPDATA%\Lumen`. No outside sharing server: `DEFAULT_SERVER` is empty (was collab.craftapps.dev) and the Preferences row is gone. About shows the release version. Backup of the source before the rename: `../.build-tmp/before-rename-20261221-1939.tgz`.
+   - DONE 2026-12-21, NO-SETUP + GITHUB BUILD. Designers do nothing: `team.key` (team code = repo + token, `LUMEN1-…`) ships beside the exe and overrides the config; first run asks only the name. Every new file (Ctrl+N, `file.new` without name) opens the brand + name dialog: brand dropdown of every brand in the repo + "＋ New brand…", brand/file names matched case-insensitively (aptiva → existing APTIVA folder). File list refreshes at startup, when the dialog opens, and every 5 min. Home sidebar is only Recents + Cloud files (Online, Templates, Join with a code, first-run templates removed). CI: `.github/workflows/build-lumen.yml` builds Windows/Linux/Mac (Apple Silicon) on "Run workflow" or a `v*` tag (not every push); checks out `storytold/craft-libs` at d45308b704 beside the app (the workspace uses `../craft-libs` path deps; bump that ref if craft-libs is updated locally); bundles cloudflared in `tools/`. The repo `Kawaii-Inosuke/figma-opensource` is PUBLIC (user's choice): downloads must NEVER contain `team.key`; it is handed to designers once by hand, and updates keep it. Tag builds set `LUMEN_RELEASE` (tag without v). UPDATES: `crates/ui-egui/src/lumen_update.rs` reads the public releases/latest at start + every 6 h (dev builds never check), asks Update now / Later (Later = ask again next start), downloads the asset for the OS, unpacks (Windows System32 tar.exe, Mac ditto, Linux tar), renames the running exe / Lumen.app to `.<name>.old`, moves the new one in, spawns a waiter (Wait-Process / kill -0 loop) that starts the new version after exit, then sends the normal Close (cloud uploads finish first). Leftovers removed at next start. Untested end to end until two tagged releases exist; Mac/Linux never run. The user commits and pushes; never commit for them. First green build: 2026-12-21.
    - DONE 2026-12-21, CLOUD FILES + LIVE COLLAB (the user's design). Code: `crates/ui-egui/src/cloud.rs` (worker, file cycle, takeover, quit wait), `cloud/github.rs` (REST client), `cloud/tunnel.rs` (cloudflared quick tunnel), `home/cloud_files.rs` (Home → Cloud files page, the New cloud file dialog, and the settings window, also reachable from Preferences → Cloud files…). Control methods: `cloud.status/list/open/create`; `app.quit` waits for uploads.
-     - Repo `Kawaii-Inosuke/lumen-files` (private). The token is in `../lumen-github-token.txt`: never print it. Each designer pastes their own token in the settings (stored in `%APPDATA%\Frameforge\cloud.json`).
-     - Storage: `main` holds `Brand/Name.frameforge` (each version is a commit). A live branch `lumen-live/<fnv key>` holds `live.frameforge` (quick save); its head commit message is the note JSON (host, install, wss join url). The commit date tells freshness; stale after 90 s.
+     - Repo `Kawaii-Inosuke/lumen-files` (private). The token is in `../lumen-github-token.txt`: never print it. Each designer pastes their own token in the settings (stored in `%APPDATA%\Lumen\cloud.json`).
+     - Storage: `main` holds `Brand/Name.lumen` (each version is a commit). A live branch `lumen-live/<fnv key>` holds `live.lumen` (quick save); its head commit message is the note JSON (host, install, wss join url). The commit date tells freshness; stale after 90 s.
      - Claims are atomic (POST ref / fast-forward PATCH). A quick save is one PUT contents request every 10 s when changed, plus a heartbeat every 30 s. A version goes to main every 10 min and on close; the branch is restarted at each version and deleted on close. The writes budget is 450/h: quick saves stretch to 30 or 60 s when it runs low.
      - A guest takes over only when the host's note is stale or gone. If the host's head keeps changing, the guest rejoins instead.
      - cloudflared lives in `target/release/tools/` (downloaded on first use).
-     - TESTED on 12-21 with two instances (separate FRAMEFORGE_CONFIG_DIR) against the real repo and tunnel, all PASS: create, join, edits both ways in about 1 s, quick saves, host quit and version, guest takeover (about 28 s), final version, branch removed. Test files removed from the repo.
+     - TESTED on 12-21 with two instances (separate LUMEN_CONFIG_DIR) against the real repo and tunnel, all PASS: create, join, edits both ways in about 1 s, quick saves, host quit and version, guest takeover (about 28 s), final version, branch removed. Test files removed from the repo.
      - Not yet tested: a host crash (takeover after 90 s), two real computers, large files (tens of MB).
      - Ideas: version history UI; replace the Share button's craftapps server with the tunnel; a cloud status mark on tabs.
    (Older notes: the local model was dropped (too slow on the GTX 1650).** Don't restart Ollama or the downloads unless the user asks. To run brand-agents, ask the user for a cloud API key (brand-agents/.env). The notes below are kept for reference only.
@@ -124,7 +126,7 @@ The toolchain lives entirely on D in `.toolchain/`: Rust (gnullvm host) and llvm
 ```powershell
 cd "D:\91Ninjas work projects\design system\figma-opensource"
 $env:TEMP = "D:\91Ninjas work projects\design system\.build-tmp"; $env:TMP = $env:TEMP
-cargo build --release -p frameforge -j 3      # -j 3: low RAM, C drive page file
+cargo build --release -p lumen -j 3      # -j 3: low RAM, C drive page file
 ```
 Still on C (needs admin to remove): VS Build Tools. Run `& "C:\Program Files (x86)\Microsoft Visual Studio\Installer\InstallCleanup.exe" -full` in an admin PowerShell.
 
@@ -133,8 +135,8 @@ The Windows `target/` and `.toolchain/` are useless on Linux. Build fresh:
 ```sh
 # rustup (stable ≥ 1.95), plus: build-essential pkg-config libxkbcommon-dev libwayland-dev libx11-dev libgtk-3-dev
 cd "design system/figma-opensource"
-CARGO_TARGET_DIR=target-linux cargo build --release -p frameforge -j 4
+CARGO_TARGET_DIR=target-linux cargo build --release -p lumen -j 4
 ```
 - `Cargo.toml`, `Cargo.lock` and `../craft-libs` stay as they are. Keep `craft-libs` next to `figma-opensource`.
-- MCP: `cd canvas-mcp && npm install`, then point Claude at `node canvas-mcp/src/server.js` and set `DESIGN_CANVAS_APP=<path>/target-linux/release/frameforge`.
+- MCP: `cd canvas-mcp && npm install`, then point Claude at `node canvas-mcp/src/server.js` and set `DESIGN_CANVAS_APP=<path>/target-linux/release/lumen`.
 - FCC also lives in the old 91 Studio data folder on Linux (`~/.local/share/91studio/clients/fcc`). A copy is already in `canvas-mcp/design-systems/fcc`.

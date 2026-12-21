@@ -3,12 +3,12 @@
 //! `node.set`.
 
 use egui::{Align2, Color32, CornerRadius, Id, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
-use frameforge_color::Paint;
-use frameforge_doc::proto::{
+use lumen_color::Paint;
+use lumen_doc::proto::{
     Action, ConditionalBlock, Direction, Easing, GAMEPAD_BUTTONS, GAMEPAD_NAMES, Interaction, KeyMods, Overflow, OverlayAnchor, OverlayPosition,
     ScrollPosition, Transition, Trigger, is_gamepad_button,
 };
-use frameforge_doc::{Document, Node, NodeId, NodeKind, VariableValue, proto};
+use lumen_doc::{Document, Node, NodeId, NodeKind, VariableValue, proto};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -171,7 +171,7 @@ fn transition_of(label: &str, cur: Transition) -> Transition {
 
 /// Destinations a "Change to" can pick: the variants next to the layer's component.
 fn variants_for(doc: &Document, id: NodeId) -> Vec<NodeId> {
-    let comp = frameforge_engine::components::owning_component(doc, id).or_else(|| match doc.node(id).map(|n| &n.kind) {
+    let comp = lumen_engine::components::owning_component(doc, id).or_else(|| match doc.node(id).map(|n| &n.kind) {
         Some(NodeKind::Instance { component, .. }) => Some(*component),
         _ => None,
     });
@@ -253,7 +253,7 @@ pub(crate) fn action_of(label: &str, doc: &Document, page: NodeId, node: NodeId,
         "Navigate to" => Action::Navigate { dest: frame_dest?, preserve_scroll: matches!(cur, Some(Action::Navigate { preserve_scroll: true, .. })) },
         "Change to" => {
             let vs = variants_for(doc, node);
-            let mine = frameforge_engine::components::owning_component(doc, node);
+            let mine = lumen_engine::components::owning_component(doc, node);
             Action::ChangeTo { dest: vs.iter().copied().find(|v| Some(*v) != mine).or(vs.first().copied())? }
         }
         "Back" => Action::Back,
@@ -275,7 +275,7 @@ pub(crate) fn action_of(label: &str, doc: &Document, page: NodeId, node: NodeId,
         "Close overlay" => Action::CloseOverlay,
         "Set variable" => {
             let v = doc.variables.variables.first()?;
-            let value = value_json(&frameforge_engine::cmd::proto_actions::start_value(&doc.variables, v));
+            let value = value_json(&lumen_engine::cmd::proto_actions::start_value(&doc.variables, v));
             Action::SetVariable { variable: v.id.clone(), value, expr: None }
         }
         "Set variable mode" => {
@@ -286,7 +286,7 @@ pub(crate) fn action_of(label: &str, doc: &Document, page: NodeId, node: NodeId,
         }
         "Conditional" => Action::Conditional {
             blocks: vec![ConditionalBlock {
-                condition: Some(frameforge_engine::cmd::proto_actions::default_condition(&doc.variables)),
+                condition: Some(lumen_engine::cmd::proto_actions::default_condition(&doc.variables)),
                 actions: vec![],
             }],
         },
@@ -507,7 +507,7 @@ fn settings(app: &mut FigApp, ui: &mut Ui, doc: &Document, page: NodeId) {
     row(ui, 32.0, |ui| {
         widgets::swatch(ui, &Paint::solid(bg), 16.0);
         if let Some(h) = widgets::text_field(ui, Id::unique("proto_bg"), &bg.to_hex(), 96.0, "")
-            && let Some(c) = frameforge_color::Color::from_hex_or_name(&h)
+            && let Some(c) = lumen_color::Color::from_hex_or_name(&h)
         {
             app.run("proto.settings", json!({"background": c.to_css_hex()}));
         }
@@ -521,7 +521,7 @@ const RESPONSIVE_TIP: &str =
 /// A device colour as a swatch paint.
 fn color_paint(c: proto::DeviceColor) -> Paint {
     let [r, g, b] = c.rgb;
-    Paint::solid(frameforge_color::Color::from_rgb8_const(r, g, b))
+    Paint::solid(lumen_color::Color::from_rgb8_const(r, g, b))
 }
 
 /// The colours the device comes in: its swatch and a picker (each colour with its swatch).
@@ -709,7 +709,7 @@ fn editor_popover(app: &mut FigApp, ctx: &egui::Context, popover: InteractionPop
                     widgets::sublabels(ui, if it.actions.len() > 1 { tr("Actions") } else { tr("Action") }, None);
                     let cx = Cx { doc, page, node, k };
                     crate::proto_editor::action_list(app, ui, &cx, &it.actions, &[]);
-                    if frameforge_doc::proto::walk(&it.actions).any(animates) {
+                    if lumen_doc::proto::walk(&it.actions).any(animates) {
                         widgets::separator(ui);
                         animation_rows(app, ui, node, k, it);
                     }
@@ -748,7 +748,7 @@ fn trigger_rows(app: &mut FigApp, ui: &mut Ui, doc: &Document, node: NodeId, k: 
         let resp = widgets::dropdown(ui, tr(trigger_kind(&it.trigger)), ui.available_width(), None);
         menu_popup(&resp).show(|ui| {
             // Video triggers only where there's a video.
-            let video = frameforge_engine::cmd::proto_video::has_video(doc, node);
+            let video = lumen_engine::cmd::proto_video::has_video(doc, node);
             for (i, l) in TRIGGERS.iter().enumerate().filter(|(i, _)| video || *i < 10) {
                 if i == 4 || i == 5 || i == 9 || i == 10 {
                     ui.separator();
@@ -1072,7 +1072,7 @@ pub(crate) fn action_fields(app: &mut FigApp, ui: &mut Ui, doc: &Document, page:
             });
             row(ui, 28.0, |ui| {
                 if widgets::checkbox(ui, background.is_some(), tr("Add background behind overlay")) {
-                    let bg = if background.is_some() { None } else { Some(frameforge_color::Color::new(0.0, 0.0, 0.0, 0.25)) };
+                    let bg = if background.is_some() { None } else { Some(lumen_color::Color::new(0.0, 0.0, 0.0, 0.25)) };
                     set_action(app, slot, Action::OpenOverlay { dest, position, close_on_outside, background: bg, offset, anchor });
                 }
             });
@@ -1080,7 +1080,7 @@ pub(crate) fn action_fields(app: &mut FigApp, ui: &mut Ui, doc: &Document, page:
                 row(ui, 32.0, |ui| {
                     widgets::swatch(ui, &Paint::solid(bg), 16.0);
                     if let Some(h) = widgets::text_field(ui, slot.id("proto_ovbg"), &bg.to_hex(), 96.0, "")
-                        && let Some(c) = frameforge_color::Color::from_hex_or_name(&h)
+                        && let Some(c) = lumen_color::Color::from_hex_or_name(&h)
                     {
                         set_action(app, slot, Action::OpenOverlay { dest, position, close_on_outside, background: Some(c), offset, anchor });
                     }

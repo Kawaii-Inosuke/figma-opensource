@@ -1,7 +1,7 @@
 //! Smart-selection spacing in page coordinates. Tracks contain aligned siblings (columns for
 //! horizontal spacing, rows for vertical spacing); moving a track preserves its internal layout.
-use frameforge_doc::{Document, NodeId, NodeKind};
-use frameforge_geom::Rect;
+use lumen_doc::{Document, NodeId, NodeKind};
+use lumen_geom::Rect;
 
 const EPS: f64 = 0.01;
 

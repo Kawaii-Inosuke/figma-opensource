@@ -7,8 +7,8 @@
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
 
-use frameforge_doc::proto::{Action, Direction, Easing, Overflow, Transition, Trigger};
-use frameforge_geom::Rect;
+use lumen_doc::proto::{Action, Direction, Easing, Overflow, Transition, Trigger};
+use lumen_geom::Rect;
 
 use super::export::export_bytes_with;
 use super::*;

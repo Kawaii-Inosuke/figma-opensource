@@ -1,7 +1,7 @@
 //! Sections take dark tones of their preset colours on a dark interface (#2837).
 
 use crate::{Document, Node, NodeKind, SECTION_COLORS, section_dark_tone};
-use frameforge_color::{Color, Paint};
+use lumen_color::{Color, Paint};
 
 fn luminance(c: Color) -> f32 {
     0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b

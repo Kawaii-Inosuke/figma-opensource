@@ -2,8 +2,8 @@
 //! validation, undo of deleted peer layers, aggregate wire-size caps, journal replay, state
 //! restore, and concurrent edits.
 
-use frameforge_doc::ids::STYLE_ID_PREFIX;
-use frameforge_doc::{Document, NodeId, NodeKind, Style, StyleKind};
+use lumen_doc::ids::STYLE_ID_PREFIX;
+use lumen_doc::{Document, NodeId, NodeKind, Style, StyleKind};
 
 use crate::change::{Change, Entry, Json, Prop};
 use crate::message::{Access, BranchEvent, BranchReq, BranchStatus, ClientMsg, Hello, MAX_SHARED_BRANCHES, ServerMsg, SharedBranch};

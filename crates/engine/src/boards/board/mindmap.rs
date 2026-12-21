@@ -5,12 +5,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{
+use lumen_color::{Color, Paint};
+use lumen_doc::{
     AutoLayout, BoardItem, Connector, Document, End, LetterSpacing, LineHeight, MIND_GAP_X, MIND_GAP_Y, MIND_MAX_DEPTH, MIND_MAX_NODES, MindBox,
     NodeId, NodeKind, Routing, Side, Sizing, StrokeCap, TextAlignH, TextAutoResize, mind_layout, mind_layout_down,
 };
-use frameforge_geom::{Affine, Point, Rect};
+use lumen_geom::{Affine, Point, Rect};
 use serde_json::{Value, json};
 
 use super::connectors::make;
@@ -456,7 +456,7 @@ pub(super) fn mind_map_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     // non-finite centre, which `coord` refuses).
     let (vx, vy) = {
         let ds = s.ds()?;
-        let c = ds.doc.world_transform(parent).inverse() * frameforge_geom::Point::new(ds.view.cx, ds.view.cy);
+        let c = ds.doc.world_transform(parent).inverse() * lumen_geom::Point::new(ds.view.cx, ds.view.cy);
         (c.x, c.y)
     };
     let (x, y) = (coord(cmd, p, "x", vx)?, coord(cmd, p, "y", vy)?);

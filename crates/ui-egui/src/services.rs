@@ -1,5 +1,5 @@
 use super::{Arc, FigApp, Future, PathBuf, Pin, Session, Value, Wake, i18n, json};
-use frameforge_engine::cmd::file::FileSnapshot;
+use lumen_engine::cmd::file::FileSnapshot;
 
 pub const MAX_CLIPBOARD_PNG_BYTES: usize = 256 * 1024 * 1024;
 
@@ -106,7 +106,7 @@ pub trait Services {
     fn emergency_save(&mut self, _session: &Session) {}
     /// Keep the preferences now (the installed plugins or their settings changed), as the app
     /// does when it quits.
-    fn save_prefs(&mut self, _prefs: &frameforge_engine::Prefs) {}
+    fn save_prefs(&mut self, _prefs: &lumen_engine::Prefs) {}
     /// Why the last [`save_prefs`](Self::save_prefs) didn't keep the preferences, once: the app
     /// tells the person ([`FigApp::save_prefs`](crate::FigApp::save_prefs)).
     fn prefs_not_saved(&mut self) -> Option<String> {
@@ -120,7 +120,7 @@ pub trait Services {
         None
     }
     /// The controller buttons held now on any controller: bit i is standard gamepad layout index i
-    /// (0 the bottom face button … 16 home; `frameforge_doc::proto::GAMEPAD_BUTTONS`). The prototype
+    /// (0 the bottom face button … 16 home; `lumen_doc::proto::GAMEPAD_BUTTONS`). The prototype
     /// player asks every frame while its prototype has gamepad triggers.
     fn gamepad_held(&mut self) -> u32 {
         0
@@ -220,7 +220,7 @@ pub fn browser_stopped(unsaved: usize, kept: Option<usize>) -> String {
 
 /// The largest file read in the browser: wasm has at most 4 GiB of memory, and a file's contents
 /// are held about three times on their way to `file.open` (the bytes, base64, decoded again).
-/// As large as one member of a `.frameforge` file may be.
+/// As large as one member of a `.lumen` file may be.
 const MAX_BROWSER_FILE: f64 = (512u64 << 20) as f64;
 
 /// Checks a file of `size` bytes before the browser reads it (`Err`: what to tell the user).

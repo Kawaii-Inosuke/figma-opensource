@@ -1,7 +1,7 @@
 {
   "name": "design-canvas-mcp",
   "version": "0.1.0",
-  "description": "MCP server that lets Claude design inside the open Frameforge window, with installable design systems (FCC first).",
+  "description": "MCP server that lets Claude design inside the open Lumen window, with installable design systems (FCC first).",
   "type": "module",
   "main": "src/server.js",
   "bin": { "design-canvas-mcp": "src/server.js" },

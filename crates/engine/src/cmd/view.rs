@@ -1,6 +1,6 @@
 //! View menu, preferences and tools. View state is per document and drivable like everything else.
 
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};
@@ -162,7 +162,7 @@ fn zoom_at(s: &mut Session, p: &Value) -> Result<Value> {
     let v = view(s)?;
     match (num(p, "width"), num(p, "height")) {
         (Some(w), Some(h)) if w.is_finite() && h.is_finite() && w > 0.0 && h > 0.0 => {
-            v.fit(frameforge_geom::Rect::new(x, y, x + w, y + h), ViewState::MAX_ZOOM);
+            v.fit(lumen_geom::Rect::new(x, y, x + w, y + h), ViewState::MAX_ZOOM);
         }
         _ => {
             let z = step(v.zoom, !boolean(p, "out").unwrap_or(false));
@@ -313,9 +313,9 @@ fn pref_agents(s: &mut Session, p: &Value) -> Result<Value> {
             // Lowercased only for the check: the scheme reads in any case, as `--automation-allow-server` reads it.
             let url = v.as_str().map(str::trim).filter(|u| server_address(&u.to_ascii_lowercase())).ok_or_else(|| bad(CMD, WHAT))?;
             // Read as the allowlist reads it, so a host or port it can't use is refused now, not kept unmatched.
-            match frameforge_collab::address::Address::split(url) {
+            match lumen_collab::address::Address::split(url) {
                 Err(why) => return Err(bad(CMD, format!("allowedServers entry {}: {why}", i + 1))),
-                Ok(a) if !frameforge_collab::address::safe_path(a.path) => {
+                Ok(a) if !lumen_collab::address::safe_path(a.path) => {
                     return Err(bad(CMD, format!("allowedServers entry {}: the address's path has a `.` or `..` part", i + 1)));
                 }
                 Ok(_) => {}
@@ -337,7 +337,7 @@ fn pref_agents(s: &mut Session, p: &Value) -> Result<Value> {
             s.prefs.connect_agents = connect;
             s.prefs.connect_agents_at = Some(crate::cmd::facilitate::now_ms());
         }
-        // Kept at once: `frameforge-cli mcp` reads them from the saved preferences.
+        // Kept at once: `lumen-cli mcp` reads them from the saved preferences.
         s.prefs_unsaved = true;
     }
     let mut answer = serde_json::to_value(&s.prefs.agents).map_err(|e| bad(CMD, e.to_string()))?;
@@ -694,7 +694,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!("app.preferences", "Preferences", "{}", false, |s, _| ui(s, "dialog.preferences")),
         spec!("app.actions", "Actions", "{}", false, |s, _| ui(s, "palette.actions")),
         spec!("help.shortcuts", "Keyboard shortcuts", "{}", false, |s, _| ui(s, "panel.shortcuts")),
-        spec!("help.about", "About Frameforge", "{}", false, |s, _| ui(s, "dialog.about")),
+        spec!("help.about", "About Lumen", "{}", false, |s, _| ui(s, "dialog.about")),
         spec!("help.page", "Help page", "{}", false, |s, _| ui(s, "open.help")),
         spec!(
             "help.gettingStarted",
@@ -743,12 +743,12 @@ pub fn specs() -> Vec<CommandSpec> {
                 let (uid, page, centre, half) = {
                     let ds = s.ds()?;
                     let z = ds.view.zoom.max(1e-6);
-                    (ds.uid, ds.page, frameforge_geom::Point::new(ds.view.cx, ds.view.cy), (ds.view.vw / z / 2.0, ds.view.vh / z / 2.0))
+                    (ds.uid, ds.page, lumen_geom::Point::new(ds.view.cx, ds.view.cy), (ds.view.vw / z / 2.0, ds.view.vh / z / 2.0))
                 };
                 // "It will appear in the middle of the viewport": the first arrow shows it there (a
                 // crosshair left on another page or document starts over).
                 let at = match s.crosshair() {
-                    Some(c) => frameforge_geom::Point::new(c.x + dx, c.y + dy),
+                    Some(c) => lumen_geom::Point::new(c.x + dx, c.y + dy),
                     None => centre,
                 };
                 s.tool.place_at = Some(at);
@@ -774,7 +774,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     let t = ToolId::from_id(&t).ok_or_else(|| bad("tool.place", format!("unknown tool `{t}`")))?;
                     tool(s, t)?;
                 }
-                let at = num(p, "x").zip(num(p, "y")).map(|(x, y)| frameforge_geom::Point::new(x, y));
+                let at = num(p, "x").zip(num(p, "y")).map(|(x, y)| lumen_geom::Point::new(x, y));
                 s.place(at)?;
                 Ok(json!({"ids": s.selection()}))
             }
@@ -926,28 +926,28 @@ mod pref_agents_tests {
     fn only_the_person_allows_servers_and_never_with_a_key() {
         let mut s = Session::new();
         let agent = Arc::new(Roots::none());
-        let servers = json!({"allowedServers": ["wss://frameforge.example.com/"]});
+        let servers = json!({"allowedServers": ["wss://lumen.example.com/"]});
         assert!(confined(Some(&agent), || s.execute("pref.agents", &servers)).is_err(), "an agent can't allow a server");
         assert!(s.prefs.agent_servers.is_empty());
 
         let set = s.execute("pref.agents", &servers).unwrap();
-        assert_eq!(set["allowedServers"], json!(["wss://frameforge.example.com/"]));
+        assert_eq!(set["allowedServers"], json!(["wss://lumen.example.com/"]));
         for bad in [
-            json!(["wss://frameforge.example.com/?key=secret"]),
-            json!(["https://frameforge.example.com/"]),
+            json!(["wss://lumen.example.com/?key=secret"]),
+            json!(["https://lumen.example.com/"]),
             json!("wss://a/"),
             json!([5]),
             json!(["wss://"]),
-            json!(["wss://frameforge.example.com:0/"]),
-            json!(["wss://frameforge.example.com/team/../shared/"]),
+            json!(["wss://lumen.example.com:0/"]),
+            json!(["wss://lumen.example.com/team/../shared/"]),
             json!(["ws://bad_host/"]),
         ] {
             assert!(s.execute("pref.agents", &json!({"allowedServers": bad})).is_err(), "{bad} is refused");
         }
-        assert_eq!(s.prefs.agent_servers, ["wss://frameforge.example.com/"], "a refused list leaves the one before");
-        assert!(s.execute("pref.agents", &json!({"allowedServers": ["WSS://frameforge.example.com/"]})).is_ok(), "the scheme in any case");
+        assert_eq!(s.prefs.agent_servers, ["wss://lumen.example.com/"], "a refused list leaves the one before");
+        assert!(s.execute("pref.agents", &json!({"allowedServers": ["WSS://lumen.example.com/"]})).is_ok(), "the scheme in any case");
         assert!(
-            s.execute("pref.agents", &json!({"allowedServers": ["wss://frameforge.example.com/team/v1.2/"]})).is_ok(),
+            s.execute("pref.agents", &json!({"allowedServers": ["wss://lumen.example.com/team/v1.2/"]})).is_ok(),
             "a dot inside a part is fine"
         );
         assert!(s.execute("pref.agents", &json!({"allowedServers": []})).unwrap()["allowedServers"].as_array().unwrap().is_empty());

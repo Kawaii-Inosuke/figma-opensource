@@ -486,10 +486,10 @@ fn patch_copies(doc: &mut Document, before: &Document, seeds: &[(NodeId, Vec<&'s
                 }
             }
             if (geometry || gs.iter().any(|g| text(g)))
-                && let Some((w, h)) = doc.node(c).and_then(frameforge_text::auto_size)
+                && let Some((w, h)) = doc.node(c).and_then(lumen_text::auto_size)
                 && doc.node(c).is_some_and(|n| (n.width - w).abs() > 1e-6 || (n.height - h).abs() > 1e-6)
             {
-                frameforge_layout::set_size(doc, c, w, h);
+                lumen_layout::set_size(doc, c, w, h);
             }
             work.push((c, gs));
         }

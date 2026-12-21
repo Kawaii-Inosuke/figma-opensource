@@ -1,8 +1,8 @@
 //! A page's background can follow a colour variable in the page's own variable mode (#2343), so
 //! switching a page to a dark mode turns its canvas dark along with what's on it.
 
-use frameforge_color::Color;
-use frameforge_doc::{NodeId, NodeKind};
+use lumen_color::Color;
+use lumen_doc::{NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::Session;

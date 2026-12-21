@@ -1,4 +1,4 @@
-//! Blocking HTTP for the provider adapters: rustls, no async runtime (the shape `frameforge-mcp`
+//! Blocking HTTP for the provider adapters: rustls, no async runtime (the shape `lumen-mcp`
 //! and `collab-net` already use).
 
 use std::io::{BufRead, BufReader};

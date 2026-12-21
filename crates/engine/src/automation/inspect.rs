@@ -1,6 +1,6 @@
 //! Document inspection as JSON, so agents can verify their work without screenshots.
 
-use frameforge_doc::{
+use lumen_doc::{
     Document, Node, NodeId, NodeKind, StrokeCap, StrokeJoin, TextAlignV, TextCase, TextData, TextDecoration, TextPosition, TextStyle,
 };
 use serde_json::{Value, json};
@@ -189,7 +189,7 @@ pub fn node_json_with_options(doc: &Document, id: NodeId, depth: usize, options:
 
 /// The cells of the grid frames met so far in one inspection, so a grid's geometry is worked out
 /// once, not once per child.
-type GridCells = std::cell::RefCell<std::collections::HashMap<NodeId, std::collections::HashMap<NodeId, frameforge_layout::GridCell>>>;
+type GridCells = std::cell::RefCell<std::collections::HashMap<NodeId, std::collections::HashMap<NodeId, lumen_layout::GridCell>>>;
 
 fn node_json_in(doc: &Document, id: NodeId, depth: usize, options: &InspectOptions, grids: &GridCells) -> Value {
     let Some(n) = doc.node(id) else { return Value::Null };
@@ -249,7 +249,7 @@ fn base_props(doc: &Document, n: &Node, id: NodeId, o: &mut serde_json::Map<Stri
     insert_prop(o, options, "width", || json!(round(n.width)));
     insert_prop(o, options, "height", || json!(round(n.height)));
     if options.includes("rotation") {
-        let rot = frameforge_geom::rotation_degrees(n.transform);
+        let rot = lumen_geom::rotation_degrees(n.transform);
         if rot.abs() > 1e-6 {
             insert_prop(o, options, "rotation", || json!(round(rot)));
         }
@@ -271,7 +271,7 @@ fn base_props(doc: &Document, n: &Node, id: NodeId, o: &mut serde_json::Map<Stri
     if n.opacity < 1.0 {
         insert_prop(o, options, "opacity", || json!(n.opacity));
     }
-    if !matches!(n.blend, frameforge_color::BlendMode::Normal | frameforge_color::BlendMode::PassThrough) {
+    if !matches!(n.blend, lumen_color::BlendMode::Normal | lumen_color::BlendMode::PassThrough) {
         insert_prop(o, options, "blend", || json!(n.blend));
     }
 }
@@ -351,7 +351,7 @@ fn layout_props(doc: &Document, n: &Node, o: &mut serde_json::Map<String, Value>
         let mut grids = grids.borrow_mut();
         let cells = grids
             .entry(p)
-            .or_insert_with(|| frameforge_layout::grid_geometry(doc, p).map(|g| g.cells.into_iter().map(|c| (c.id, c)).collect()).unwrap_or_default());
+            .or_insert_with(|| lumen_layout::grid_geometry(doc, p).map(|g| g.cells.into_iter().map(|c| (c.id, c)).collect()).unwrap_or_default());
         cells.get(&n.id).copied()
     });
     if let Some(cell) = cell {
@@ -494,7 +494,7 @@ fn text_props(t: &TextData, o: &mut serde_json::Map<String, Value>, options: &In
     }
     // Lists: one style for the layer, or each paragraph's type, nesting level and start.
     if t.paragraphs.is_empty() {
-        if t.list != frameforge_doc::ListStyle::None {
+        if t.list != lumen_doc::ListStyle::None {
             insert_prop(o, options, "listStyle", || json!(t.list));
         }
     } else {
@@ -506,12 +506,12 @@ fn text_props(t: &TextData, o: &mut serde_json::Map<String, Value>, options: &In
     }
     // The paragraphs' base direction: one for the layer when they agree, else each one's (Auto
     // throughout says nothing).
-    let dirs: Vec<frameforge_doc::TextDirection> = t.paragraphs.iter().map(|p| p.direction).collect();
-    if let Some(first) = dirs.first().copied().filter(|d| *d != frameforge_doc::TextDirection::Auto)
+    let dirs: Vec<lumen_doc::TextDirection> = t.paragraphs.iter().map(|p| p.direction).collect();
+    if let Some(first) = dirs.first().copied().filter(|d| *d != lumen_doc::TextDirection::Auto)
         && dirs.iter().all(|d| *d == first)
     {
         insert_prop(o, options, "textDirection", || json!(first));
-    } else if dirs.iter().any(|d| *d != frameforge_doc::TextDirection::Auto) {
+    } else if dirs.iter().any(|d| *d != lumen_doc::TextDirection::Auto) {
         insert_prop(o, options, "lineDirections", || dirs.iter().map(|d| json!(d)).collect());
     }
     if t.list_spacing != 0.0 {
@@ -522,16 +522,16 @@ fn text_props(t: &TextData, o: &mut serde_json::Map<String, Value>, options: &In
             insert_prop(o, options, k, || json!(true));
         }
     }
-    if t.leading_trim != frameforge_doc::LeadingTrim::None {
+    if t.leading_trim != lumen_doc::LeadingTrim::None {
         insert_prop(o, options, "leadingTrim", || json!(t.leading_trim));
     }
     // The paragraphs' effective wrap styles: one for the layer when they agree, else each one's.
-    let wraps: Vec<frameforge_doc::WrapStyle> = (0..t.paragraph_count()).map(|p| t.para_wrap_style(p)).collect();
-    if let Some(first) = wraps.first().copied().filter(|w| *w != frameforge_doc::WrapStyle::Auto)
+    let wraps: Vec<lumen_doc::WrapStyle> = (0..t.paragraph_count()).map(|p| t.para_wrap_style(p)).collect();
+    if let Some(first) = wraps.first().copied().filter(|w| *w != lumen_doc::WrapStyle::Auto)
         && wraps.iter().all(|w| *w == first)
     {
         insert_prop(o, options, "wrapStyle", || json!(first));
-    } else if wraps.iter().any(|w| *w != frameforge_doc::WrapStyle::Auto) {
+    } else if wraps.iter().any(|w| *w != lumen_doc::WrapStyle::Auto) {
         insert_prop(o, options, "lineWrapStyles", || wraps.iter().map(|w| json!(w)).collect());
     }
     if !t.runs.is_empty() {
@@ -601,19 +601,19 @@ fn kind_props(doc: &Document, n: &Node, o: &mut serde_json::Map<String, Value>, 
 }
 
 fn round(v: f64) -> f64 {
-    frameforge_geom::round_to(v, 2)
+    lumen_geom::round_to(v, 2)
 }
 
-fn paints(p: &[frameforge_color::Paint]) -> Value {
+fn paints(p: &[lumen_color::Paint]) -> Value {
     Value::Array(
         p.iter()
             .map(|x| match &x.kind {
-                frameforge_color::PaintKind::Solid { color } => {
+                lumen_color::PaintKind::Solid { color } => {
                     let mut v = json!({"type": "solid", "color": color.to_css_hex()});
                     if x.opacity < 1.0 {
                         v["opacity"] = json!(x.opacity);
                     }
-                    if x.blend != frameforge_color::BlendMode::Normal {
+                    if x.blend != lumen_color::BlendMode::Normal {
                         v["blend"] = json!(x.blend);
                     }
                     if !x.visible {

@@ -1,10 +1,10 @@
 //! Prototype commands: interactions, flows, settings, presenting.
 
-use frameforge_doc::proto::{
+use lumen_doc::proto::{
     Action, DeviceRotation, Easing, Expr, Flow, Interaction, MAX_DELAY_MS, MAX_EXPR_DEPTH, OverlayPosition, PrototypeSettings, Transition, Trigger,
     walk_mut,
 };
-use frameforge_doc::{Document, NodeId, NodeKind, VariableValue, Variables};
+use lumen_doc::{Document, NodeId, NodeKind, VariableValue, Variables};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};
@@ -16,7 +16,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "proto.interaction.add",
             "Add interaction",
-            "{id?, trigger? {type: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {ms}|keyPress {key (a key or a combination: Shift+K, Ctrl+Alt+Delete; or a controller button: Gamepad A|B|X|Y|LB|RB|LT|RT|View|Menu|LS|RS|Up|Down|Left|Right|Home)}|afterVideoEnds|videoTime {secs} (both on a layer with a video fill; each time round when it loops)}, action {type: navigate {preserveScroll?}|back|scrollTo {offset? [x, y] (where the layer ends up from the top-left)}|openOverlay {position?, anchor? screen|triggerInside|triggerOutside (default screen; the trigger ones measure the position preset on the layer that opens the overlay: outside puts top presets above it and bottom presets below it, edges lined up), offset? [x, y] (position manual: the overlay's top-left from the top-left of the layer that opens it; without it, right below that layer), close_on_outside? (default true), background?}|swapOverlay|closeOverlay|openUrl {url, openInNewTab? (default true; false opens it in place of the prototype where the viewer's tab can go there: the web build)}|changeTo|setVariable {variable, value | expression (text, e.g. \"count + 1\")}|setVariableMode {collection, mode}|conditional {blocks [{condition? | expression? (text, e.g. \"count >= 3\"), actions}]}|video {dest (a layer with a video fill), op playPause|play|pause|muteUnmute|mute|unmute|skipForward|skipBackward|skipTo, secs? (how far a skip goes, or where skipTo goes; 0–86400)} (mute is state only: Frameforge plays videos without sound), dest?}, actions? [..], dest? (without action: a click-navigate to it), transition? {type: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}, durationMs? | duration_ms?, easing? linear|easeIn|easeOut|easeInOut|easeInBack|easeOutBack|easeInOutBack|gentle|quick|bouncy|slow|{customBezier {x1, y1, x2, y2}}|{customSpring {mass, stiffness, damping}}, delayMs? | delay_ms? (mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000)} — or {id, dest} for a click-navigate. Returns {index}",
+            "{id?, trigger? {type: onClick|onHover|onPress|onDrag|mouseEnter|mouseLeave|mouseDown|mouseUp|afterDelay {ms}|keyPress {key (a key or a combination: Shift+K, Ctrl+Alt+Delete; or a controller button: Gamepad A|B|X|Y|LB|RB|LT|RT|View|Menu|LS|RS|Up|Down|Left|Right|Home)}|afterVideoEnds|videoTime {secs} (both on a layer with a video fill; each time round when it loops)}, action {type: navigate {preserveScroll?}|back|scrollTo {offset? [x, y] (where the layer ends up from the top-left)}|openOverlay {position?, anchor? screen|triggerInside|triggerOutside (default screen; the trigger ones measure the position preset on the layer that opens the overlay: outside puts top presets above it and bottom presets below it, edges lined up), offset? [x, y] (position manual: the overlay's top-left from the top-left of the layer that opens it; without it, right below that layer), close_on_outside? (default true), background?}|swapOverlay|closeOverlay|openUrl {url, openInNewTab? (default true; false opens it in place of the prototype where the viewer's tab can go there: the web build)}|changeTo|setVariable {variable, value | expression (text, e.g. \"count + 1\")}|setVariableMode {collection, mode}|conditional {blocks [{condition? | expression? (text, e.g. \"count >= 3\"), actions}]}|video {dest (a layer with a video fill), op playPause|play|pause|muteUnmute|mute|unmute|skipForward|skipBackward|skipTo, secs? (how far a skip goes, or where skipTo goes; 0–86400)} (mute is state only: Lumen plays videos without sound), dest?}, actions? [..], dest? (without action: a click-navigate to it), transition? {type: instant|dissolve|smartAnimate|moveIn|moveOut|push|slideIn|slideOut, direction?: left|right|top|bottom}, durationMs? | duration_ms?, easing? linear|easeIn|easeOut|easeInOut|easeInBack|easeOutBack|easeInOutBack|gentle|quick|bouncy|slow|{customBezier {x1, y1, x2, y2}}|{customSpring {mass, stiffness, damping}}, delayMs? | delay_ms? (mouse enter, leave, down and up: how long after the gesture the actions run, up to 600000)} — or {id, dest} for a click-navigate. Returns {index}",
             true,
             add
         ),
@@ -119,14 +119,14 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "proto.present",
             "Present",
-            "{start? (frame id; default: the selected frame, else the first flow, else the first frame), link? (a prototype link, `frameforge://present/<frame id>` as proto.link gives it: starts at its frame)}",
+            "{start? (frame id; default: the selected frame, else the first flow, else the first frame), link? (a prototype link, `lumen://present/<frame id>` as proto.link gives it: starts at its frame)}",
             false,
             |s, p| { open_player(s, p, "proto.present", "present") }
         ),
         spec!(
             "proto.link",
             "Copy prototype link",
-            "{start? (frame id; default as proto.present)}  → {link, start}: a link to the prototype from that frame (`frameforge://present/<frame id>`); proto.present {link} or pasting it in the file presents from there",
+            "{start? (frame id; default as proto.present)}  → {link, start}: a link to the prototype from that frame (`lumen://present/<frame id>`); proto.present {link} or pasting it in the file presents from there",
             false,
             |s, p| {
                 let start = start_frame(s, p, "proto.link")?;
@@ -227,7 +227,7 @@ fn settings(s: &mut Session, p: &Value) -> Result<Value> {
             let found = known_device(name).ok_or_else(|| {
                 let names: Vec<&str> =
                     ["None", PrototypeSettings::CUSTOM_DEVICE].into_iter().chain(PrototypeSettings::DEVICES.iter().map(|d| d.name)).collect();
-                bad(cmd, format!("unknown device {}: device is one of {}", frameforge_format::clip(&v.to_string(), 60), names.join("|")))
+                bad(cmd, format!("unknown device {}: device is one of {}", lumen_format::clip(&v.to_string(), 60), names.join("|")))
             })?;
             Some(found.to_string())
         }
@@ -324,8 +324,8 @@ fn rotation_of(v: &Value) -> Option<DeviceRotation> {
     }
 }
 
-/// Links to a prototype from one of its frames: `frameforge://present/<frame id>`.
-pub const PRESENT_LINK: &str = "frameforge://present/";
+/// Links to a prototype from one of its frames: `lumen://present/<frame id>`.
+pub const PRESENT_LINK: &str = "lumen://present/";
 
 /// The link to the prototype from `frame` (Cmd/Ctrl+L in the presenter, `proto.link`).
 pub fn present_link(frame: NodeId) -> String {
@@ -351,7 +351,7 @@ fn open_player(s: &mut Session, p: &Value, cmd: &str, ui: &str) -> Result<Value>
 fn start_frame(s: &Session, p: &Value, cmd: &str) -> Result<NodeId> {
     let ds = s.ds()?;
     let link = match string(p, "link") {
-        Some(l) => Some(parse_present_link(&l).ok_or_else(|| bad(cmd, "link: a prototype link, frameforge://present/<frame id>"))?),
+        Some(l) => Some(parse_present_link(&l).ok_or_else(|| bad(cmd, "link: a prototype link, lumen://present/<frame id>"))?),
         None => None,
     };
     Ok(match link.or_else(|| id(p, "start")) {
@@ -377,7 +377,7 @@ fn check_dests(cmd: &str, s: &Session, it: &Interaction) -> Result<()> {
 
 /// Every node `actions` (and what they nest) point at must exist in `doc`.
 pub(crate) fn check_action_dests(cmd: &str, doc: &Document, actions: &[Action]) -> Result<()> {
-    for a in frameforge_doc::proto::walk(actions) {
+    for a in lumen_doc::proto::walk(actions) {
         if let Some(d) = a.dest()
             && !doc.contains(d)
         {
@@ -547,7 +547,7 @@ fn set(s: &mut Session, p: &Value) -> Result<Value> {
 mod tests {
     use super::*;
     use crate::params::id_of;
-    use frameforge_doc::proto::{Direction, Overflow, ScrollPosition};
+    use lumen_doc::proto::{Direction, Overflow, ScrollPosition};
 
     fn frame(s: &mut Session, x: f64) -> NodeId {
         let r = s.execute("node.create", &json!({"type": "frame", "x": x, "y": 0, "width": 100, "height": 200})).unwrap();

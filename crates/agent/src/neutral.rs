@@ -94,8 +94,8 @@ pub fn anthropic_tools(defs: &[Value]) -> Vec<Value> {
         .collect()
 }
 
-/// One tool result from an MCP [`frameforge_mcp::ToolResult`]: its text and any images.
-pub fn tool_output(result: &frameforge_mcp::ToolResult) -> (String, Vec<Image>) {
+/// One tool result from an MCP [`lumen_mcp::ToolResult`]: its text and any images.
+pub fn tool_output(result: &lumen_mcp::ToolResult) -> (String, Vec<Image>) {
     let mut text = String::new();
     let mut images = Vec::new();
     for c in &result.content {
@@ -158,7 +158,7 @@ mod tests {
 
     #[test]
     fn tool_output_separates_text_and_images() {
-        let r = frameforge_mcp::ToolResult {
+        let r = lumen_mcp::ToolResult {
             content: vec![
                 json!({"type": "text", "text": "hello"}),
                 json!({"type": "image", "mimeType": "image/png", "data": "AAAA"}),

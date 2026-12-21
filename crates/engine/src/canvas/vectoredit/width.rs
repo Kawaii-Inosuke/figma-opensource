@@ -10,9 +10,9 @@
 //! The points live in the stroke's [`WidthProfile`] and apply to every subpath (positions are
 //! fractions of each subpath's length).
 
-use frameforge_doc::{Document, NodeId, WidthProfile, WidthSide};
-use frameforge_geom::{Point, Vec2};
-use frameforge_pathops::width::{Polyline, nearest, polylines};
+use lumen_doc::{Document, NodeId, WidthProfile, WidthSide};
+use lumen_geom::{Point, Vec2};
+use lumen_pathops::width::{Polyline, nearest, polylines};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -72,7 +72,7 @@ struct Stroked {
 
 fn stroked(doc: &Document, id: NodeId) -> Option<Stroked> {
     let n = doc.node(id)?;
-    let path = frameforge_doc::geometry::stroke_geometry(n)?;
+    let path = lumen_doc::geometry::stroke_geometry(n)?;
     Some(Stroked { lines: polylines(&path)?, weight: n.stroke.weight, profile: n.stroke.profile().cloned() })
 }
 

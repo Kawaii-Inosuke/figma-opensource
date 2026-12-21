@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use egui::{Event, Key, Modifiers, OutputCommand, Pos2, RawInput, Rect, vec2};
-use frameforge_doc::NodeKind;
-use frameforge_engine::Session;
+use lumen_doc::NodeKind;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::{FigApp, Services, egui_copy_png, egui_copy_text};
@@ -101,13 +101,13 @@ impl Page {
     }
 
     /// Copy the selected rectangle A (made red) and its properties, then select a new rectangle B.
-    fn copy_a_select_b(&mut self) -> frameforge_doc::NodeId {
+    fn copy_a_select_b(&mut self) -> lumen_doc::NodeId {
         self.app.session.execute("fill.set", &json!({"color": "#e53935"})).unwrap();
         self.copy();
         self.app.session.execute("edit.copyProperties", &json!({})).unwrap();
         let b = self.app.session.execute("shape.rectangle", &json!({"x": 400, "y": 250, "width": 100, "height": 50})).unwrap();
         self.app.session.execute("select.set", &json!({"ids": [b["id"]]})).unwrap();
-        frameforge_doc::NodeId(b["id"].as_u64().unwrap())
+        lumen_doc::NodeId(b["id"].as_u64().unwrap())
     }
 
     fn count(&self, kind: fn(&NodeKind) -> bool) -> usize {
@@ -172,7 +172,7 @@ fn a_cut_off_svg_of_several_copied_frames_pastes_the_frames() {
 
 #[test]
 fn copying_text_layers_puts_their_text_on_the_clipboard() {
-    // #808: other apps get a text layer's text, not its SVG; Frameforge still pastes the layers.
+    // #808: other apps get a text layer's text, not its SVG; Lumen still pastes the layers.
     let mut p = Page::new();
     let a = p.app.session.execute("text.create", &json!({"text": "Hello", "x": 0, "y": 200})).unwrap();
     let b = p.app.session.execute("text.create", &json!({"text": "World", "x": 0, "y": 300})).unwrap();
@@ -216,7 +216,7 @@ fn alt_cmd_v_pastes_properties_once_and_no_text() {
         p.chord(Modifiers::ALT);
         assert_eq!(p.count(rect), 2, "foreign text {foreign}: no layer pasted");
         assert_eq!(p.count(text), 0, "foreign text {foreign}: the paste event pasted nothing");
-        let fill = frameforge_engine::inspect::node_json(p.app.session.doc().unwrap(), b, 0)["fills"][0]["color"].clone();
+        let fill = lumen_engine::inspect::node_json(p.app.session.doc().unwrap(), b, 0)["fills"][0]["color"].clone();
         assert_eq!(fill, "#E53935", "foreign text {foreign}: B took A's fill");
     }
 }

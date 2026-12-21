@@ -1,7 +1,7 @@
 //! Opening a native file that lost something (a damaged image): the session says so, with the
 //! reason, and the file still opens.
 
-use frameforge_doc::Document;
+use lumen_doc::Document;
 use serde_json::json;
 
 use crate::Session;
@@ -14,17 +14,17 @@ const PNG: [u8; 67] = [
 ];
 
 fn file(name: &str, damage: bool) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("frameforge-open-issues-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-open-issues-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut d = Document::new("Pics");
-    frameforge_format::add_image(&mut d, PNG.to_vec()).unwrap();
-    let mut bytes = frameforge_format::save_bytes(&d, None).unwrap();
+    lumen_format::add_image(&mut d, PNG.to_vec()).unwrap();
+    let mut bytes = lumen_format::save_bytes(&d, None).unwrap();
     if damage {
         // Images are stored as they are: change one byte of the PNG, not its checksum.
         let at = bytes.windows(PNG.len()).position(|w| w == PNG).unwrap();
         bytes[at + 30] ^= 0xff;
     }
-    let path = dir.join("pics.frameforge");
+    let path = dir.join("pics.lumen");
     std::fs::write(&path, bytes).unwrap();
     path
 }

@@ -1,7 +1,7 @@
 //! Strokes Android can draw itself, and the rule for the filled outline of the rest.
 
-use frameforge_doc::{Node, NodeKind, StrokeAlign, StrokeCap, StrokeJoin};
-use frameforge_geom::{Affine, BezPath};
+use lumen_doc::{Node, NodeKind, StrokeAlign, StrokeCap, StrokeJoin};
+use lumen_geom::{Affine, BezPath};
 
 /// A stroke's Vector Drawable attributes: its path (local), width (viewport), cap, join, miter.
 pub(crate) struct Native {
@@ -39,7 +39,7 @@ pub(crate) fn native(n: &Node, xf: Affine) -> Option<Native> {
     {
         return None;
     }
-    let path = frameforge_doc::geometry::stroke_geometry(n)?;
+    let path = lumen_doc::geometry::stroke_geometry(n)?;
     let width = k.weight * xf.determinant().abs().sqrt();
     let cap = match k.cap_start {
         StrokeCap::Round => "round",

@@ -2,8 +2,8 @@
 //! line, so it shows no Import path field and its name takes the whole row (#2424).
 
 use egui::accesskit::Node;
-use frameforge_engine::Session;
-use frameforge_engine::codegen::CodeLang;
+use lumen_engine::Session;
+use lumen_engine::codegen::CodeLang;
 use serde_json::json;
 
 use crate::component_swap_default_tests::tree;

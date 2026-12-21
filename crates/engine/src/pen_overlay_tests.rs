@@ -98,7 +98,7 @@ fn the_pen_in_vector_edit_mode_takes_15_degree_steps_with_shift() {
     s.execute("vector.edit.tool", &serde_json::json!({"tool": "pen"})).unwrap();
     let w = s.doc().unwrap().world_transform(id);
     let end = |s: &Session| {
-        let frameforge_doc::NodeKind::Vector { network } = &s.doc().unwrap().node(id).unwrap().kind else { panic!("vector") };
+        let lumen_doc::NodeKind::Vector { network } = &s.doc().unwrap().node(id).unwrap().kind else { panic!("vector") };
         network.vertices.iter().map(|v| w * v.point()).collect::<Vec<_>>()
     };
     let last = *end(&s).iter().max_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
@@ -123,7 +123,7 @@ fn in_vector_edit_mode_the_pens_band_shows_the_shift_step_too() {
     s.execute("vector.edit.begin", &serde_json::json!({"id": id})).unwrap();
     s.execute("vector.edit.tool", &serde_json::json!({"tool": "pen"})).unwrap();
     let w = s.doc().unwrap().world_transform(id);
-    let frameforge_doc::NodeKind::Vector { network } = &s.doc().unwrap().node(id).unwrap().kind else { panic!("vector") };
+    let lumen_doc::NodeKind::Vector { network } = &s.doc().unwrap().node(id).unwrap().kind else { panic!("vector") };
     let last = network.vertices.iter().map(|v| w * v.point()).max_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
     at(&mut s, PointerKind::Down, last.x, last.y);
     at(&mut s, PointerKind::Up, last.x, last.y);

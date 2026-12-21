@@ -3,7 +3,7 @@
 //! it never leaves the window.
 
 use egui::{Rect, pos2, vec2};
-use frameforge_engine::Session;
+use lumen_engine::Session;
 
 use crate::layers_drag_tests::Ui;
 use crate::missing_fonts_tests::click_button;

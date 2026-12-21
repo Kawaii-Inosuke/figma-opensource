@@ -2,14 +2,14 @@
 //! asks the server for the file's link first, on a connection of its own, then opens the library
 //! with it; an answer about another file, or a join code, opens nothing.
 
-use frameforge_collab::message::{Access, ClientMsg, LibraryReply, LibraryReq, ServerMsg};
-use frameforge_engine::live::{Event, NetReply, NetRequest};
+use lumen_collab::message::{Access, ClientMsg, LibraryReply, LibraryReq, ServerMsg};
+use lumen_engine::live::{Event, NetReply, NetRequest};
 
 use crate::exchange::{self, Next};
 use crate::exchange_tests::{FILE, TOKEN, background, library};
 
 fn team_link() -> String {
-    format!("frameforge://join?host=127.0.0.1:47910&file={FILE}&team=1")
+    format!("lumen://join?host=127.0.0.1:47910&file={FILE}&team=1")
 }
 
 fn resolved(file: &str) -> ServerMsg {
@@ -37,7 +37,7 @@ fn a_team_list_answer_about_another_file_or_a_refusal_opens_nothing() {
     let (reply, _) = background(req(), &[ServerMsg::Refused { reason: "that file isn't shared now".into() }]);
     assert!(matches!(reply, NetReply::Library(Err(e)) if e.contains("isn't shared")));
     // A join code still isn't a library's link.
-    let code = NetRequest::Library { link: "frameforge://join?server=ws://127.0.0.1:47910/&code=K7M2QX9TD".into(), req: LibraryReq::Usage };
+    let code = NetRequest::Library { link: "lumen://join?server=ws://127.0.0.1:47910/&code=K7M2QX9TD".into(), req: LibraryReq::Usage };
     let Some(Next::Done(events, None)) = exchange::background(1, code) else { panic!("not answered at once") };
     assert!(matches!(events.as_slice(), [Event::Net { reply, .. }] if matches!(**reply, NetReply::Library(Err(_)))));
 }

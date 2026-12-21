@@ -2,8 +2,8 @@
 //! axis only, within five screen pixels at any zoom (page guides see the page's top-level layers;
 //! frame guides see the frame's box, layout grids and every layer in it).
 
-use frameforge_doc::NodeId;
-use frameforge_geom::Affine;
+use lumen_doc::NodeId;
+use lumen_geom::Affine;
 use serde_json::json;
 
 use crate::Session;

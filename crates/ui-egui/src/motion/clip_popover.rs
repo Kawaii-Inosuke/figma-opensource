@@ -6,8 +6,8 @@
 //! fields; the clip's settings are not one of its sections.
 
 use egui::{Align, Align2, Layout, Rect, Sense, Ui, UiBuilder, pos2, vec2};
-use frameforge_doc::NodeId;
-use frameforge_doc::anim::motion::{Clip, ClipKind, ClipMode, Ease};
+use lumen_doc::NodeId;
+use lumen_doc::anim::motion::{Clip, ClipKind, ClipMode, Ease};
 use serde_json::json;
 
 use crate::FigApp;
@@ -144,9 +144,9 @@ fn custom_field(ui: &mut Ui, r: &mut Row, end: End, axis: Option<bool>) -> bool 
     let Some(FieldEdit::Set(n) | FieldEdit::Scrub(n, _)) = e.settled() else { return false };
     let value = n / f as f64;
     let nv = match axis {
-        Some(true) => frameforge_geom::Vec2::new(value, v.y),
-        Some(false) => frameforge_geom::Vec2::new(v.x, value),
-        None => frameforge_geom::Vec2::new(value, v.y),
+        Some(true) => lumen_geom::Vec2::new(value, v.y),
+        Some(false) => lumen_geom::Vec2::new(v.x, value),
+        None => lumen_geom::Vec2::new(value, v.y),
     };
     if end == End::To {
         r.new.to = nv;

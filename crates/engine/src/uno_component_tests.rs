@@ -5,7 +5,7 @@
 use crate::Session;
 use crate::code_connect_tests::{card, code};
 use crate::components::tests::{ex, idv};
-use frameforge_doc::*;
+use lumen_doc::*;
 use serde_json::{Value, json};
 
 fn component_code(s: &mut Session, id: NodeId) -> Value {

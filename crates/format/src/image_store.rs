@@ -1,7 +1,7 @@
-//! On-demand image store backed by a seekable `.frameforge` ZIP archive with a bounded
+//! On-demand image store backed by a seekable `.lumen` ZIP archive with a bounded
 //! encoded-byte LRU cache (#1313).
 //!
-//! Opening a large `.frameforge` file indexes its `images/<key>` entries without loading encoded
+//! Opening a large `.lumen` file indexes its `images/<key>` entries without loading encoded
 //! bytes into memory. Encoded bytes are read lazily when an image is drawn, exported, or edited,
 //! verified against content hashes when `ImageData::claims_content_hash(key)` holds, and kept in
 //! a bounded LRU cache so memory stays flat even on multi-gigabyte archives.
@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use frameforge_doc::{ImageData, ImageLoader};
+use lumen_doc::{ImageData, ImageLoader};
 use sha2::Digest;
 
 use crate::MAX_MEMBER;
@@ -98,13 +98,13 @@ impl EncodedLru {
     }
 }
 
-/// Maximum entries indexed from a native `.frameforge` seekable ZIP archive.
+/// Maximum entries indexed from a native `.lumen` seekable ZIP archive.
 const MAX_SEEKABLE_ENTRIES: u64 = 65_536;
 
-/// Maximum trailing central-directory metadata bytes indexed when opening a `.frameforge` archive.
+/// Maximum trailing central-directory metadata bytes indexed when opening a `.lumen` archive.
 const MAX_SEEKABLE_METADATA_BYTES: u64 = 64 * 1024 * 1024;
 
-/// Limits used for long-lived seekable `.frameforge` archives (per-member reads still enforce `MAX_MEMBER`;
+/// Limits used for long-lived seekable `.lumen` archives (per-member reads still enforce `MAX_MEMBER`;
 /// cumulative total is unbounded so repeated on-demand loads after LRU eviction never trip a session cap).
 pub(crate) const SEEKABLE_ARCHIVE_LIMITS: craft_zip::SeekableLimits =
     craft_zip::SeekableLimits { max_entries: MAX_SEEKABLE_ENTRIES, max_metadata_bytes: MAX_SEEKABLE_METADATA_BYTES, max_total_bytes: u64::MAX };
@@ -222,7 +222,7 @@ impl StoreInner {
     }
 }
 
-/// Seekable `.frameforge` archive store for on-demand image loading and streaming save pass-through.
+/// Seekable `.lumen` archive store for on-demand image loading and streaming save pass-through.
 pub struct ZipImageStore {
     id: u64,
     path: PathBuf,
@@ -236,7 +236,7 @@ impl std::fmt::Debug for ZipImageStore {
 }
 
 impl ZipImageStore {
-    /// Wrap an already-opened seekable `.frameforge` ZIP archive with a bounded encoded LRU cache.
+    /// Wrap an already-opened seekable `.lumen` ZIP archive with a bounded encoded LRU cache.
     pub fn new(path: PathBuf, archive: craft_zip::SeekableArchive<File>, cache_bytes: u64) -> Arc<Self> {
         Arc::new(Self {
             id: NEXT_STORE_ID.fetch_add(1, Ordering::Relaxed),

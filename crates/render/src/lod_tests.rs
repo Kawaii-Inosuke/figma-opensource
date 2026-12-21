@@ -4,16 +4,16 @@
 
 use std::sync::{Arc, Once};
 
-use frameforge_color::{Color, ImageScaleMode, Paint};
-use frameforge_doc::{Document, ImageData, NodeId, NodeKind, Region, TextData, VectorNetwork};
-use frameforge_geom::{Affine, Rect};
+use lumen_color::{Color, ImageScaleMode, Paint};
+use lumen_doc::{Document, ImageData, NodeId, NodeKind, Region, TextData, VectorNetwork};
+use lumen_geom::{Affine, Rect};
 
 use crate::retained_tests::assert_same;
 use crate::{Options, Pixmap, Retained, View, backdrop, lod, render_node, render_view, render_view_single};
 
 fn fonts() {
     static ONCE: Once = Once::new();
-    ONCE.call_once(frameforge_text::scan_system_fonts);
+    ONCE.call_once(lumen_text::scan_system_fonts);
 }
 
 fn solid(hex: &str) -> Vec<Paint> {
@@ -50,7 +50,7 @@ fn cards() -> (Document, NodeId) {
         title.style.font_size = 16.0;
         d.create(card, NodeKind::Text(title.into()), "Title", 84.0, 36.0, 110.0, 20.0).unwrap();
         let mut body = TextData::new("Some body text that wraps onto a second line");
-        body.auto_resize = frameforge_doc::TextAutoResize::Height;
+        body.auto_resize = lumen_doc::TextAutoResize::Height;
         body.style.font_size = 11.0;
         d.create(card, NodeKind::Text(body.into()), "Body", 84.0, 60.0, 110.0, 30.0).unwrap();
     }

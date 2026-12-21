@@ -1,5 +1,5 @@
 //! Structural equality, canonical vector keys, and single-source field mapping for compact
-//! `.frameforge` mirror deltas.
+//! `.lumen` mirror deltas.
 //!
 //! `Paint` ignores `color_alpha` in `PartialEq`, and IEEE-754 equates `-0.0` with `0.0`.
 //! Float and paint fields therefore compare bit-for-bit or via serialized JSON so mirror
@@ -7,11 +7,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_doc::anim::motion::NodeMotion;
-use frameforge_doc::color::{BlendMode, Paint, PaintKind};
-use frameforge_doc::geom::Affine;
-use frameforge_doc::proto::{Interaction, Overflow, ScrollPosition};
-use frameforge_doc::{
+use lumen_doc::anim::motion::NodeMotion;
+use lumen_doc::color::{BlendMode, Paint, PaintKind};
+use lumen_doc::geom::Affine;
+use lumen_doc::proto::{Interaction, Overflow, ScrollPosition};
+use lumen_doc::{
     Annotation, AutoLayout, BoardItem, BoolOp, ChildLayout, CodeLink, CollectionId, Constraints, Corners, DevResource, DevStatus, Effect,
     ExportSetting, Guide, LayoutGrid, LetterSpacing, LineHeight, MaskType, Measurement, ModeId, Node, NodeKind, Region, Segment, StrokeProps,
     StyleRefs, TextData, TextStyle, VariableId, VectorNetwork, Vertex,
@@ -154,7 +154,7 @@ compact_mirror_fields! {
     ]
 }
 
-/// Fails to compile if a new field is added to `frameforge_doc::Node` without updating
+/// Fails to compile if a new field is added to `lumen_doc::Node` without updating
 /// `compact_mirror_fields!`.
 #[allow(dead_code)]
 fn every_node_field_visited(n: &Node) {
@@ -292,7 +292,7 @@ pub(super) fn est_node_bytes(node: &Node) -> usize {
         NodeKind::Text(t) => t
             .characters
             .len()
-            .saturating_add(t.runs.len().saturating_mul(std::mem::size_of::<frameforge_doc::StyleRun>()))
+            .saturating_add(t.runs.len().saturating_mul(std::mem::size_of::<lumen_doc::StyleRun>()))
             .saturating_add(t.paragraphs.len().saturating_mul(16)),
         NodeKind::Component { description, props, prop_order } => {
             description.len().saturating_add(props.len().saturating_mul(64)).saturating_add(prop_order.len().saturating_mul(24))

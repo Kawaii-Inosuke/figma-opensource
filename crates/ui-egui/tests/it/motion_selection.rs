@@ -3,11 +3,11 @@
 //! timeline selection (the canvas keeps its layers), and a clip click opens its settings popover.
 
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, vec2};
-use frameforge_doc::NodeId;
-use frameforge_doc::anim::motion::{self, AnimProperty, ClipKind, ClipMode};
-use frameforge_engine::Session;
-use frameforge_ui_egui::motion::{SelItem, set_open};
-use frameforge_ui_egui::{FigApp, NoServices};
+use lumen_doc::NodeId;
+use lumen_doc::anim::motion::{self, AnimProperty, ClipKind, ClipMode};
+use lumen_engine::Session;
+use lumen_ui_egui::motion::{SelItem, set_open};
+use lumen_ui_egui::{FigApp, NoServices};
 use serde_json::json;
 
 struct Frames {

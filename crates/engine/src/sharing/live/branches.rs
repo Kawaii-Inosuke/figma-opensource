@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use frameforge_collab::message::{BranchEvent, BranchReq, BranchStatus, ClientMsg, SharedBranch};
-use frameforge_collab::{Access, Change, Mode, Replica, diff};
-use frameforge_doc::Document;
-use frameforge_format::{Branch, BranchState};
+use lumen_collab::message::{BranchEvent, BranchReq, BranchStatus, ClientMsg, SharedBranch};
+use lumen_collab::{Access, Change, Mode, Replica, diff};
+use lumen_doc::Document;
+use lumen_format::{Branch, BranchState};
 
 use super::types::SessionId;
 use super::{Session, busy};
@@ -571,7 +571,7 @@ impl Session {
             doc.set_client_id(client_id);
             let next_id = tab.doc.next_id();
             if next_id.0 > doc.next_id().0 {
-                doc.reserve_ids(frameforge_doc::NodeId(next_id.0 - 1));
+                doc.reserve_ids(lumen_doc::NodeId(next_id.0 - 1));
             }
             let doc = Arc::new(doc);
             if let Some(live) = self.live.sessions.get_mut(&session_id)

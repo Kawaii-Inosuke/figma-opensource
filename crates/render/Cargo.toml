@@ -1,20 +1,20 @@
 [package]
-name = "frameforge-render"
+name = "lumen-render"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Frameforge renderer: the scene graph to pixels on tiny-skia (fills, gradients, images, aligned strokes, shadows, blurs, masks, blend modes, text)"
+description = "Lumen renderer: the scene graph to pixels on tiny-skia (fills, gradients, images, aligned strokes, shadows, blurs, masks, blend modes, text)"
 
 [lints]
 workspace = true
 
 [dependencies]
-frameforge-geom = { workspace = true }
-frameforge-color = { workspace = true }
-frameforge-doc = { workspace = true }
-frameforge-format = { workspace = true }
-frameforge-text = { workspace = true }
-frameforge-pathops = { workspace = true }
+lumen-geom = { workspace = true }
+lumen-color = { workspace = true }
+lumen-doc = { workspace = true }
+lumen-format = { workspace = true }
+lumen-text = { workspace = true }
+lumen-pathops = { workspace = true }
 tiny-skia = { workspace = true }
 craft-image-codecs = { workspace = true }
 craft-gif = { workspace = true }
@@ -31,4 +31,4 @@ rayon = "1"
 
 [dev-dependencies]
 # Video fills' tests play clips made by `video::test_clip`.
-frameforge-format = { workspace = true, features = ["test-support"] }
+lumen-format = { workspace = true, features = ["test-support"] }

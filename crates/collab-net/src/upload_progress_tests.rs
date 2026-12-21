@@ -4,9 +4,9 @@
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use frameforge_collab::Client;
-use frameforge_collab::message::ServerMsg;
-use frameforge_engine::live::Event;
+use lumen_collab::Client;
+use lumen_collab::message::ServerMsg;
+use lumen_engine::live::Event;
 
 use crate::guest::{Guest, GuestConfig};
 use crate::inbox::Inbox;

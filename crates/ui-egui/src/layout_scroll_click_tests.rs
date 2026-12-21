@@ -6,7 +6,7 @@ use serde_json::json;
 #[test]
 fn after_scrolling_the_button_still_toggles_and_the_popover_s_clicks_land() {
     let (mut h, _) = crate::live_tests::Harness::new();
-    let frame = frameforge_doc::NodeId(
+    let frame = lumen_doc::NodeId(
         h.app.session.execute("frame.create", &json!({"x": 0, "y": 0, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap(),
     );
     h.app.session.execute("layout.add", &json!({"ids": [frame]})).unwrap();

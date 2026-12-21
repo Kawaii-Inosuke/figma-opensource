@@ -6,7 +6,7 @@
 use std::io::Write;
 use std::sync::Arc;
 
-use frameforge_doc::{Document, ImageData, NodeKind};
+use lumen_doc::{Document, ImageData, NodeKind};
 
 use super::*;
 
@@ -18,7 +18,7 @@ fn png(r: u8, g: u8, b: u8) -> Vec<u8> {
 }
 
 fn temp_dir(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("frameforge-lazy-images-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-lazy-images-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -27,7 +27,7 @@ fn temp_dir(name: &str) -> std::path::PathBuf {
 #[test]
 fn lazy_open_indexes_all_images_without_loading_bytes_into_memory() {
     let dir = temp_dir("open");
-    let path = dir.join("gallery.frameforge");
+    let path = dir.join("gallery.lumen");
     let mut doc = Document::new("Gallery");
     let mut expected = Vec::new();
     for i in 0..8u8 {
@@ -58,7 +58,7 @@ fn lazy_open_indexes_all_images_without_loading_bytes_into_memory() {
 #[test]
 fn encoded_lru_cache_stays_strictly_within_byte_budget() {
     let dir = temp_dir("lru");
-    let path = dir.join("bounded.frameforge");
+    let path = dir.join("bounded.lumen");
     let mut doc = Document::new("Bounded");
     let mut hashes = Vec::new();
     let mut single_len = 0u64;
@@ -97,7 +97,7 @@ fn encoded_lru_cache_stays_strictly_within_byte_budget() {
 #[test]
 fn lazy_load_rejects_corrupted_content_hash_on_disk() {
     let dir = temp_dir("corrupt");
-    let path = dir.join("tampered.frameforge");
+    let path = dir.join("tampered.lumen");
     let mut doc = Document::new("Tampered");
     let raw = png(12, 34, 56);
     let (hash, _, _) = add_image(&mut doc, raw.clone()).unwrap();
@@ -132,7 +132,7 @@ fn lazy_load_rejects_corrupted_content_hash_on_disk() {
     let img = loaded.doc.images.get(&hash).unwrap();
     assert!(img.bytes().is_none(), "hash mismatch must be rejected instead of returning corrupted bytes");
     // Streaming save must also refuse to propagate corrupted bytes.
-    let copy = dir.join("copy.frameforge");
+    let copy = dir.join("copy.lumen");
     assert!(save_file(&loaded.doc, &copy, None).is_err());
     assert!(!copy.exists(), "failed streaming save must not leave destination behind");
     let _ = std::fs::remove_dir_all(&dir);
@@ -141,7 +141,7 @@ fn lazy_load_rejects_corrupted_content_hash_on_disk() {
 #[test]
 fn streaming_save_in_place_and_save_as_preserve_all_lazy_and_new_images() {
     let dir = temp_dir("save-inplace");
-    let path = dir.join("live.frameforge");
+    let path = dir.join("live.lumen");
     let mut doc = Document::new("Live");
     let page = doc.first_page().unwrap();
     doc.create(page, NodeKind::Rectangle, "Box", 0.0, 0.0, 50.0, 50.0).unwrap();
@@ -172,7 +172,7 @@ fn streaming_save_in_place_and_save_as_preserve_all_lazy_and_new_images() {
     assert_eq!(reopened.doc.images[&hash_c].bytes().as_deref().map(Vec::as_slice), Some(img_c_bytes.as_slice()));
 
     // Save As to a separate path, remove the original, and verify the copy is self-contained.
-    let copy = dir.join("copy.frameforge");
+    let copy = dir.join("copy.lumen");
     save_file(&reopened.doc, &copy, None).unwrap();
     std::fs::remove_file(&path).unwrap();
     let from_copy = load_file_with_versions(&copy).unwrap();
@@ -186,7 +186,7 @@ fn streaming_save_in_place_and_save_as_preserve_all_lazy_and_new_images() {
 #[test]
 fn streaming_save_in_place_reuses_lazy_store_without_polluting_lru_cache() {
     let dir = temp_dir("no-lru-bloat");
-    let path = dir.join("stream.frameforge");
+    let path = dir.join("stream.lumen");
     let mut doc = Document::new("Stream");
     let mut hashes = Vec::new();
     for i in 0..6u8 {
@@ -207,7 +207,7 @@ fn streaming_save_in_place_reuses_lazy_store_without_polluting_lru_cache() {
     assert_eq!(store.cached_entries(), 0);
     assert_eq!(store.disk_reads(), 0);
 
-    let dest = dir.join("out.frameforge");
+    let dest = dir.join("out.lumen");
     save_file(&lazy_doc, &dest, None).unwrap();
     assert_eq!(store.cached_entries(), 0, "streaming pass-through save must not populate the LRU cache");
     assert_eq!(store.cached_bytes(), 0);
@@ -224,7 +224,7 @@ fn streaming_save_in_place_reuses_lazy_store_without_polluting_lru_cache() {
 #[test]
 fn lazy_reads_and_save_as_survive_external_atomic_replace_and_delete() {
     let dir = temp_dir("ext-replace");
-    let path = dir.join("doc.frameforge");
+    let path = dir.join("doc.lumen");
 
     let mut orig = Document::new("Original");
     let raw_orig = png(11, 22, 33);
@@ -239,7 +239,7 @@ fn lazy_reads_and_save_as_survive_external_atomic_replace_and_delete() {
     let mut other = Document::new("ReplacedByOtherApp");
     let raw_other = png(220, 40, 60);
     let _ = add_image(&mut other, raw_other).unwrap();
-    let replacement = dir.join("replacement.frameforge");
+    let replacement = dir.join("replacement.lumen");
     save_file(&other, &replacement, None).unwrap();
     std::fs::rename(&replacement, &path).unwrap();
 
@@ -248,7 +248,7 @@ fn lazy_reads_and_save_as_survive_external_atomic_replace_and_delete() {
 
     // Even if another app deletes `path` altogether, Save As streams all original bytes intact.
     std::fs::remove_file(&path).unwrap();
-    let saved_as = dir.join("rescued.frameforge");
+    let saved_as = dir.join("rescued.lumen");
     save_file(&loaded.doc, &saved_as, None).unwrap();
     let reopened = load_file_with_versions(&saved_as).unwrap();
     assert_eq!(reopened.doc.images[&hash_orig].bytes().as_deref().map(Vec::as_slice), Some(raw_orig.as_slice()));
@@ -259,7 +259,7 @@ fn lazy_reads_and_save_as_survive_external_atomic_replace_and_delete() {
 #[test]
 fn corrupted_backing_file_rejected_by_content_hash() {
     let dir = temp_dir("corrupt-hash");
-    let path = dir.join("doc.frameforge");
+    let path = dir.join("doc.lumen");
 
     let mut doc = Document::new("HashCheck");
     let raw_good = png(30, 60, 90);
@@ -289,7 +289,7 @@ fn bench_lazy_large_archive() {
     use std::time::Instant;
 
     let dir = temp_dir("bench");
-    let path = dir.join("200mb.frameforge");
+    let path = dir.join("200mb.lumen");
     let count = 200usize;
     let payload_size = 1024 * 1024; // 1 MiB per image -> 200 MiB total
 
@@ -351,7 +351,7 @@ fn bench_lazy_large_archive() {
 #[test]
 fn lazy_open_probes_dimensions_when_image_index_records_zero_size() {
     let dir = temp_dir("zero-dims");
-    let path = dir.join("zero.frameforge");
+    let path = dir.join("zero.lumen");
     let mut doc = Document::new("ZeroDims");
     let raw = png(10, 20, 30);
     let (hash, _, _) = add_image(&mut doc, raw).unwrap();
@@ -369,7 +369,7 @@ fn lazy_open_probes_dimensions_when_image_index_records_zero_size() {
 fn streaming_save_handles_long_destination_filename_near_name_max() {
     let dir = temp_dir("long-name");
     let long_stem = "a".repeat(240);
-    let path = dir.join(format!("{long_stem}.frameforge"));
+    let path = dir.join(format!("{long_stem}.lumen"));
     let mut doc = Document::new("LongName");
     let (hash, _, _) = add_image(&mut doc, png(1, 2, 3)).unwrap();
     save_file(&doc, &path, None).unwrap();
@@ -382,7 +382,7 @@ fn streaming_save_handles_long_destination_filename_near_name_max() {
 #[test]
 fn lazy_open_stops_verifying_images_past_the_archive_wide_limit() {
     let dir = temp_dir("verify-budget");
-    let path = dir.join("budget.frameforge");
+    let path = dir.join("budget.lumen");
     let mut doc = Document::new("Budget");
     let (good_raw, bad_raw) = (png(1, 2, 3), png(200, 100, 50));
     let (good, _, _) = add_image(&mut doc, good_raw.clone()).unwrap();

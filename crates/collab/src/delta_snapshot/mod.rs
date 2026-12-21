@@ -13,8 +13,8 @@ mod fields;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_doc::color::{Color, ColorProfile};
-use frameforge_doc::{
+use lumen_doc::color::{Color, ColorProfile};
+use lumen_doc::{
     AnnotationCategory, Ballots, BoardTimer, Comment, DesignReview, DevSnapshot, FileKind, ImagePreset, Libraries, Node, NodeId, VectorNetwork, Vote,
     VoteRecord,
 };
@@ -102,9 +102,9 @@ struct WireMeta {
     #[serde(default)]
     kind: FileKind,
     #[serde(default)]
-    styles: Vec<frameforge_doc::Style>,
+    styles: Vec<lumen_doc::Style>,
     #[serde(default)]
-    variables: frameforge_doc::Variables,
+    variables: lumen_doc::Variables,
     #[serde(default)]
     current_page: Option<NodeId>,
     #[serde(default)]

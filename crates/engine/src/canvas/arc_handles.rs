@@ -16,8 +16,8 @@
 
 use std::f64::consts::TAU;
 
-use frameforge_doc::{Document, NodeId, NodeKind};
-use frameforge_geom::{Affine, Point, Vec2};
+use lumen_doc::{Document, NodeId, NodeKind};
+use lumen_geom::{Affine, Point, Vec2};
 use serde::Serialize;
 
 /// One of an ellipse's arc handles.

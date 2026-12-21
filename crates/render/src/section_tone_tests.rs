@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Document, NodeId, NodeKind};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Document, NodeId, NodeKind};
 
 use crate::{Options, Retained, View, Work};
 

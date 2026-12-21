@@ -4,9 +4,9 @@
 use super::*;
 
 fn file(name: &str) -> String {
-    let d = std::env::temp_dir().join(format!("frameforge-engine-background-save-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("lumen-engine-background-save-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
-    d.join("design.frameforge").to_string_lossy().into_owned()
+    d.join("design.lumen").to_string_lossy().into_owned()
 }
 
 /// `file.save` with `p`, written as the window writes it: prepared, then written while the
@@ -43,7 +43,7 @@ fn a_background_save_from_a_branch_tab_writes_the_branch_as_edited() {
     s.execute("branch.create", &json!({"name": "Explore"})).unwrap();
     s.execute("node.set", &json!({"id": r, "props": {"name": "Edited on the branch"}})).unwrap();
     save_in_background(&mut s, json!({}), |_| {});
-    let loaded = frameforge_format::load_file_with_versions(std::path::Path::new(&path)).unwrap();
+    let loaded = lumen_format::load_file_with_versions(std::path::Path::new(&path)).unwrap();
     let head = &loaded.branches.first().expect("the branch was saved").head;
     assert_eq!(head.node(NodeId(r)).unwrap().name, "Edited on the branch");
     assert!(!s.ds().unwrap().is_dirty(), "the branch tab was saved with its file");
@@ -66,7 +66,7 @@ fn a_branch_tab_edited_while_its_file_is_written_stays_unsaved() {
     save_in_background(&mut s, json!({}), |s| {
         s.execute("node.set", &json!({"id": r, "props": {"name": "Edited while writing"}})).unwrap();
     });
-    let head = || frameforge_format::load_file_with_versions(std::path::Path::new(&path)).unwrap().branches.remove(0).head;
+    let head = || lumen_format::load_file_with_versions(std::path::Path::new(&path)).unwrap().branches.remove(0).head;
     assert_ne!(head().node(NodeId(r)).unwrap().name, "Edited while writing");
     assert!(s.ds().unwrap().is_dirty(), "the branch edit made while writing is not in the file");
 
@@ -84,7 +84,7 @@ fn a_version_saved_on_a_branch_tab_while_its_file_is_written_is_in_the_next_save
         s.execute("file.saveVersion", &json!({"name": "While writing"})).unwrap();
     });
     s.execute("file.save", &json!({})).unwrap();
-    let loaded = frameforge_format::load_file_with_versions(std::path::Path::new(&path)).unwrap();
+    let loaded = lumen_format::load_file_with_versions(std::path::Path::new(&path)).unwrap();
     assert!(loaded.branches[0].versions.iter().any(|v| v.name == "While writing"), "the branch's version was saved");
     let _ = std::fs::remove_file(&path);
 }

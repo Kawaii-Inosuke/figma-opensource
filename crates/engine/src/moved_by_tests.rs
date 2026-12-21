@@ -3,8 +3,8 @@
 //! from that document; `None` for anything else (a layer in an auto layout flow, a copy made with
 //! Alt), and gone with the gesture.
 
-use frameforge_doc::NodeId;
-use frameforge_geom::Point;
+use lumen_doc::NodeId;
+use lumen_geom::Point;
 use serde_json::json;
 
 use crate::Session;

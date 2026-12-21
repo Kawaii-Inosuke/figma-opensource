@@ -1,15 +1,15 @@
 [package]
-name = "frameforge-pathops"
+name = "lumen-pathops"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Frameforge path operations: booleans (union, subtract, intersect, exclude), outline stroke with inside/center/outside alignment, arrowheads"
+description = "Lumen path operations: booleans (union, subtract, intersect, exclude), outline stroke with inside/center/outside alignment, arrowheads"
 
 [lints]
 workspace = true
 
 [dependencies]
-frameforge-geom = { workspace = true }
-frameforge-doc = { workspace = true }
+lumen-geom = { workspace = true }
+lumen-doc = { workspace = true }
 linesweeper = { workspace = true }

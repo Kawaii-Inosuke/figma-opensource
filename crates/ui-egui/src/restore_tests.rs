@@ -9,10 +9,10 @@
 use std::sync::{Arc, Mutex};
 
 use egui::{Pos2, RawInput, Rect, ViewportId, ViewportInfo, vec2};
-use frameforge_engine::Session;
-use frameforge_engine::frameforge_collab::message::{Admin, AdminReply, ClientMsg};
-use frameforge_engine::live::{Access, Event as LiveEvent, HostInfo, HostOptions, LiveLink, Presence, PublishOptions, Role, SessionInfo, Shared};
-use frameforge_engine::restore::{SavedSession, SavedTab, SavedWindow};
+use lumen_engine::Session;
+use lumen_engine::lumen_collab::message::{Admin, AdminReply, ClientMsg};
+use lumen_engine::live::{Access, Event as LiveEvent, HostInfo, HostOptions, LiveLink, Presence, PublishOptions, Role, SessionInfo, Shared};
+use lumen_engine::restore::{SavedSession, SavedTab, SavedWindow};
 use serde_json::{Value, json};
 
 use crate::restore::{monitor_of, place};
@@ -78,7 +78,7 @@ struct Asked {
 
 struct Keeps(Arc<Mutex<Asked>>);
 impl Services for Keeps {
-    fn save_prefs(&mut self, prefs: &frameforge_engine::Prefs) {
+    fn save_prefs(&mut self, prefs: &lumen_engine::Prefs) {
         self.0.lock().unwrap().kept.push(prefs.session.clone());
     }
     fn restoring(&mut self, on: bool) {
@@ -142,13 +142,13 @@ impl Run {
 
 /// A folder of saved files named `names`, and a session with them open.
 fn open_files(test: &str, names: &[&str]) -> (std::path::PathBuf, Session, Vec<String>) {
-    let dir = std::env::temp_dir().join(format!("frameforge-ui-restore-{test}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lumen-ui-restore-{test}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::empty();
     let mut paths = Vec::new();
     for n in names {
-        let path = dir.join(format!("{n}.frameforge")).to_string_lossy().into_owned();
+        let path = dir.join(format!("{n}.lumen")).to_string_lossy().into_owned();
         s.execute("file.new", &json!({"name": n})).unwrap();
         s.execute("file.saveAs", &json!({"path": path})).unwrap();
         paths.push(path);
@@ -157,7 +157,7 @@ fn open_files(test: &str, names: &[&str]) -> (std::path::PathBuf, Session, Vec<S
 }
 
 /// The next run: nothing open, the preferences as they were kept.
-fn next_run(prefs: &frameforge_engine::Prefs) -> Run {
+fn next_run(prefs: &lumen_engine::Prefs) -> Run {
     let mut s = Session::empty();
     s.prefs = serde_json::from_value(serde_json::to_value(prefs).unwrap()).unwrap();
     Run::new(s)
@@ -457,12 +457,12 @@ fn online(file: &str) -> SavedTab {
 
 /// A run with `saved` on offer or kept, the records of online files `files` and the scripted server.
 fn online_run(saved: SavedSession, files: &[&str]) -> (Run, Arc<Mutex<Script>>) {
-    let link = |f: &str| format!("frameforge://join?server={SERVER}&file={f}&token=EditSecretEditSecret00");
+    let link = |f: &str| format!("lumen://join?server={SERVER}&file={f}&token=EditSecretEditSecret00");
     let records: Vec<Value> = files
         .iter()
         .map(|f| json!({"server": SERVER, "file": f, "name": format!("Online {f}"), "owner": "OwnerSecretOwnerSecret", "edit": link(f), "view": "", "created": 1, "opened": 1}))
         .collect();
-    let mut prefs: frameforge_engine::Prefs = serde_json::from_value(json!({"online_files": records})).unwrap();
+    let mut prefs: lumen_engine::Prefs = serde_json::from_value(json!({"online_files": records})).unwrap();
     prefs.session = saved;
     let mut r = next_run(&prefs);
     let script = Arc::new(Mutex::new(Script::default()));
@@ -472,8 +472,8 @@ fn online_run(saved: SavedSession, files: &[&str]) -> (Run, Arc<Mutex<Script>>) 
 
 /// The file the scripted server was asked for `n`th arrives (its owner's welcome and the document).
 fn arrive(r: &mut Run, script: &Arc<Mutex<Script>>, n: usize) {
-    use frameforge_engine::frameforge_collab::message::ServerMsg;
-    use frameforge_engine::frameforge_collab::{Client, Limits, Outgoing, Server};
+    use lumen_engine::lumen_collab::message::ServerMsg;
+    use lumen_engine::lumen_collab::{Client, Limits, Outgoing, Server};
     let (session, link) = script.lock().unwrap().joined[n].clone();
     let mut server = Server::new(Session::new().doc().unwrap().clone(), "", Limits::default());
     let ClientMsg::Hello(me) = Client::hello("f", "", "Ada", "") else { panic!("no hello") };

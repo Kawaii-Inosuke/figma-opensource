@@ -1,13 +1,13 @@
-//! Compact `.frameforge` document serializer.
+//! Compact `.lumen` document serializer.
 //!
 //! Elides unchanged fields on cycle-free mirrored layers (`Node::source`) and deduplicates
 //! repeated non-empty `VectorNetwork`s into a top-level `"vectors"` table.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use frameforge_doc::color::BlendMode;
-use frameforge_doc::geom::Affine;
-use frameforge_doc::{Document, MaskType, Node, NodeId, NodeKind, VectorNetwork};
+use lumen_doc::color::BlendMode;
+use lumen_doc::geom::Affine;
+use lumen_doc::{Document, MaskType, Node, NodeId, NodeKind, VectorNetwork};
 use serde::ser::{SerializeMap, SerializeStruct};
 use serde::{Serialize, Serializer};
 
@@ -223,7 +223,7 @@ impl Serialize for CompactDocument<'_> {
         st.serialize_field("current_page", &d.current_page)?;
         st.serialize_field("document_colors", &d.document_colors)?;
         st.serialize_field("comments", &d.comments)?;
-        if !frameforge_doc::Libraries::is_unused(&d.libraries) {
+        if !lumen_doc::Libraries::is_unused(&d.libraries) {
             st.serialize_field("libraries", &d.libraries)?;
         }
         if !d.color_profile.is_srgb() {

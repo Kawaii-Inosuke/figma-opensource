@@ -4,8 +4,8 @@
 //! guide lines (with spacing labels) for the canvas to draw in red. Vector points also snap to
 //! other points (see `vectoredit::snap`); landing on one shows a marker (a zero-length guide).
 
-use frameforge_doc::{BoardItem, Document, HConstraint, Node, NodeId, NodeKind, VConstraint};
-use frameforge_geom::{Affine, Point, Rect, Vec2, transform_rect_bbox};
+use lumen_doc::{BoardItem, Document, HConstraint, Node, NodeId, NodeKind, VConstraint};
+use lumen_geom::{Affine, Point, Rect, Vec2, transform_rect_bbox};
 use serde::Serialize;
 
 use crate::guides;
@@ -169,7 +169,7 @@ impl Targets {
             for y in [b.y0, b.center().y, b.y1] {
                 t.ys.push((y, b.x0, b.x1));
             }
-            let (gx, gy) = frameforge_layout::grid_snap_lines_in(doc, parent, to * doc.world_transform(parent));
+            let (gx, gy) = lumen_layout::grid_snap_lines_in(doc, parent, to * doc.world_transform(parent));
             for x in gx {
                 t.xs.push((x, b.y0, b.y1));
             }
@@ -247,7 +247,7 @@ impl Targets {
         // The frame's own box and its layout grids.
         if let Some(b) = bbox(owner) {
             t.add_box(b);
-            let (gx, gy) = frameforge_layout::grid_snap_lines_in(doc, owner, to * doc.world_transform(owner));
+            let (gx, gy) = lumen_layout::grid_snap_lines_in(doc, owner, to * doc.world_transform(owner));
             for x in gx {
                 t.xs.push((x, b.y0, b.y1));
             }

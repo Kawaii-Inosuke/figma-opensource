@@ -3,9 +3,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use frameforge_collab::message::{ClientMsg, HostInfo, ServerMsg};
-use frameforge_collab::{Client, Limits, Outgoing, Server};
-use frameforge_doc::Document;
+use lumen_collab::message::{ClientMsg, HostInfo, ServerMsg};
+use lumen_collab::{Client, Limits, Outgoing, Server};
+use lumen_doc::Document;
 use serde_json::json;
 
 use crate::Session;
@@ -21,7 +21,7 @@ fn joined() -> (Session, Arc<Mutex<Script>>, Server, u32) {
     let ClientMsg::Hello(h) = Client::hello("f", "", "Me", "") else { panic!("no hello") };
     let (me, outs) = server.join(h).unwrap();
     let Some(Outgoing::To(_, w)) = outs.into_iter().find(|o| matches!(o, Outgoing::To(_, ServerMsg::Welcome { .. }))) else { panic!("no welcome") };
-    s.execute("collab.join", &json!({"link": "frameforge://join?host=a:1&file=f&token=t"})).unwrap();
+    s.execute("collab.join", &json!({"link": "lumen://join?host=a:1&file=f&token=t"})).unwrap();
     push(&script, vec![Event::Welcome { info: info(Role::Guest, me), peers: vec![peer(1, "Hana")] }, Event::Sync(w)]);
     s.live_poll();
     assert_eq!(s.doc().unwrap().name, "Team file");
@@ -86,7 +86,7 @@ fn a_tab_with_a_file_of_its_own_still_asks() {
     let (mut s, script, mut server, me) = joined();
     push(&script, vec![Event::Hosting(HostInfo::default())]);
     s.live_poll();
-    s.ds_mut().unwrap().path = Some("team.frameforge".into());
+    s.ds_mut().unwrap().path = Some("team.lumen".into());
     edit_and_confirm(&mut s, &script, &mut server, me);
     assert!(s.ds().unwrap().is_dirty(), "the file on this computer is behind");
 }

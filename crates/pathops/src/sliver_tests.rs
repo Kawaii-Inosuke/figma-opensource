@@ -1,9 +1,9 @@
 //! Slivers: a closed curve that runs out and back along (almost) the same edge encloses nothing,
 //! and the sweep must not hand it back as a contour, or it shows as a stray line (#1572).
 
-use frameforge_doc::BoolOp;
-use frameforge_geom::Rect;
-use frameforge_geom::kurbo::{BezPath, PathEl, Shape};
+use lumen_doc::BoolOp;
+use lumen_geom::Rect;
+use lumen_geom::kurbo::{BezPath, PathEl, Shape};
 
 use crate::{boolean, faces, simplify, union_faces};
 

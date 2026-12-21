@@ -2,9 +2,9 @@
 //! video triggers, on the harness's clock (a frame is 1/60 s; the test clip is 0.3 s long).
 
 use egui::{Key, pos2};
-use frameforge_color::{ImageScaleMode, Paint};
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_color::{ImageScaleMode, Paint};
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::{Value, json};
 
 use crate::present_tests::{Ui as Harness, id};
@@ -20,9 +20,9 @@ fn presented(options: Value, interactions: &[(Value, Value)]) -> Harness {
     let a = id(&ex(&mut s, "frame.create", json!({"x": 0, "y": 0, "width": 300, "height": 400, "name": "A"})));
     let b = id(&ex(&mut s, "frame.create", json!({"x": 400, "y": 0, "width": 300, "height": 400, "name": "B"})));
     let video = id(&ex(&mut s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 64, "height": 64, "parent": a})));
-    let bytes = frameforge_format::video::test_clip(&[30, 220, 120]).unwrap();
+    let bytes = lumen_format::video::test_clip(&[30, 220, 120]).unwrap();
     let doc = s.doc_mut().unwrap();
-    let (hash, ..) = frameforge_format::add_image(doc, bytes).unwrap();
+    let (hash, ..) = lumen_format::add_image(doc, bytes).unwrap();
     doc.get_mut(video).unwrap().fills = vec![Paint::image(hash, ImageScaleMode::Fill)];
     let mut p = options;
     p["id"] = json!(video);
@@ -171,12 +171,12 @@ fn with_overlay(on_a: &[(Value, Value)], on_o: &[(Value, Value)]) -> (Harness, N
     let mut s = Session::new();
     let frame = |s: &mut Session, x: i32, name: &str| id(&ex(s, "frame.create", json!({"x": x, "y": 0, "width": 300, "height": 400, "name": name})));
     let (a, b, o) = (frame(&mut s, 0, "A"), frame(&mut s, 400, "B"), frame(&mut s, 800, "O"));
-    let bytes = frameforge_format::video::test_clip(&[30, 220, 120]).unwrap();
+    let bytes = lumen_format::video::test_clip(&[30, 220, 120]).unwrap();
     let mut videos = Vec::new();
     for parent in [a, o] {
         let v = id(&ex(&mut s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 64, "height": 64, "parent": parent})));
         let doc = s.doc_mut().unwrap();
-        let (hash, ..) = frameforge_format::add_image(doc, bytes.clone()).unwrap();
+        let (hash, ..) = lumen_format::add_image(doc, bytes.clone()).unwrap();
         doc.get_mut(v).unwrap().fills = vec![Paint::image(hash, ImageScaleMode::Fill)];
         ex(&mut s, "proto.videoPlayback", json!({"id": v, "loop": false}));
         videos.push(v);
@@ -242,9 +242,9 @@ fn an_edit_replaces_the_playback_actions_set() {
 fn the_prototype_tabs_checkboxes_set_the_playback_options() {
     let mut s = Session::new();
     let v = id(&ex(&mut s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 64, "height": 64})));
-    let bytes = frameforge_format::video::test_clip(&[30, 220, 120]).unwrap();
+    let bytes = lumen_format::video::test_clip(&[30, 220, 120]).unwrap();
     let doc = s.doc_mut().unwrap();
-    let (hash, ..) = frameforge_format::add_image(doc, bytes).unwrap();
+    let (hash, ..) = lumen_format::add_image(doc, bytes).unwrap();
     doc.get_mut(v).unwrap().fills = vec![Paint::image(hash, ImageScaleMode::Fill)];
     let mut u = Harness::new(s);
     u.run("select.set", json!({"ids": [v]}));

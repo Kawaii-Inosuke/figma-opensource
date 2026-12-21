@@ -1,6 +1,6 @@
 # design-copilot
 
-The second agent system. It guides and observes Claude or OpenAI while they build a design in Frameforge.
+The second agent system. It guides and observes Claude or OpenAI while they build a design in Lumen.
 It works for any brand that has a design system in `../canvas-mcp/design-systems/<id>/`. Those systems are written by `brand-agents`.
 
 **It uses no LLM and no AI key.** Every agent is a plain script: rules, colour maths and image processing.
@@ -81,7 +81,7 @@ Run the tests (offline and online checks). Add `--sheet` to also write a preview
 uv run python tests/test_copilot.py
 ```
 
-Run the live tests, which need the Frameforge build in `../target/release`:
+Run the live tests, which need the Lumen build in `../target/release`:
 
 ```
 node ../canvas-mcp/test/copilot-live.js     # observer and grading (FCC)

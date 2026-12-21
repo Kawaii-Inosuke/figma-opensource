@@ -8,8 +8,8 @@
 
 use std::sync::Arc;
 
-use frameforge_doc::{Document, Effect, EffectKind, Node, NodeId, NodeKind};
-use frameforge_geom::Rect;
+use lumen_doc::{Document, Effect, EffectKind, Node, NodeId, NodeKind};
+use lumen_geom::Rect;
 use tiny_skia::Pixmap;
 
 use crate::{Options, View, draw};
@@ -48,7 +48,7 @@ struct Frame {
     magnified_image_pixels: bool,
     skip: Vec<NodeId>,
     solo: Option<NodeId>,
-    background: Option<frameforge_color::Color>,
+    background: Option<lumen_color::Color>,
     dots: Option<crate::Dots>,
     dark_sections: bool,
     scale: u64,
@@ -70,7 +70,7 @@ struct Sensitive {
 }
 
 /// The paints a vector's regions or a text's style and runs draw with besides the layer's own fills.
-pub(crate) fn own_paints(n: &Node) -> impl Iterator<Item = &frameforge_color::Paint> {
+pub(crate) fn own_paints(n: &Node) -> impl Iterator<Item = &lumen_color::Paint> {
     let regions = match &n.kind {
         NodeKind::Vector { network } => network.regions.as_slice(),
         _ => &[],
@@ -84,9 +84,9 @@ pub(crate) fn own_paints(n: &Node) -> impl Iterator<Item = &frameforge_color::Pa
 }
 
 /// The pattern source `p` draws, when it is a pattern.
-fn pattern_source(p: &frameforge_color::Paint) -> Option<NodeId> {
+fn pattern_source(p: &lumen_color::Paint) -> Option<NodeId> {
     match &p.kind {
-        frameforge_color::PaintKind::Pattern(pt) => Some(NodeId(pt.source)),
+        lumen_color::PaintKind::Pattern(pt) => Some(NodeId(pt.source)),
         _ => None,
     }
 }
@@ -100,7 +100,7 @@ pub fn pattern_sources_of(n: &Node) -> impl Iterator<Item = NodeId> + '_ {
 
 /// What `n` lends a sibling's edge when the sibling snaps to it, so a frame drawn beside it depends
 /// on it: its box in its parent's space and whether it is opaque; None when it lends none.
-pub fn snap_edge_of(n: &Node) -> Option<(frameforge_geom::Rect, bool)> {
+pub fn snap_edge_of(n: &Node) -> Option<(lumen_geom::Rect, bool)> {
     crate::draw::snap_edge(n)
 }
 
@@ -385,7 +385,7 @@ impl Retained {
             self.last = None;
             return None;
         };
-        let fonts = frameforge_text::layout_generation();
+        let fonts = lumen_text::layout_generation();
         let last = self.last.take();
         // What the previous render found on the page holds while the document, the page and the
         // fonts (text's ink bounds) stay the same: a zoom works none of it out again.
@@ -528,8 +528,8 @@ const MAX_MOVED_POINTS: usize = 4096;
 
 /// Whether every visible paint of `paints` is one colour: it looks the same wherever the layer's
 /// box lies (a gradient or an image is laid out in the box).
-fn plain(paints: &[frameforge_color::Paint]) -> bool {
-    paints.iter().filter(|p| p.visible).all(|p| matches!(p.kind, frameforge_color::PaintKind::Solid { .. }))
+fn plain(paints: &[lumen_color::Paint]) -> bool {
+    paints.iter().filter(|p| p.visible).all(|p| matches!(p.kind, lumen_color::PaintKind::Solid { .. }))
 }
 
 /// The page area in which vector `id` looks different in `after` than in `before`, when all that
@@ -545,7 +545,7 @@ fn moved_points_area(before: &Document, after: &Document, page: NodeId, id: Node
     if after.page_of(id) != Some(page) || before.page_of(id) != Some(page) {
         return None;
     }
-    let simple = |n: &frameforge_doc::Node, net: &frameforge_doc::VectorNetwork| {
+    let simple = |n: &lumen_doc::Node, net: &lumen_doc::VectorNetwork| {
         !n.is_mask
             && n.visible
             && !n.effects.iter().any(|e| e.visible)
@@ -593,9 +593,9 @@ fn moved_points_area(before: &Document, after: &Document, page: NodeId, id: Node
         return None;
     }
     // A segment on the page: its ends and handles.
-    let hull = |w: frameforge_geom::Affine, net: &frameforge_doc::VectorNetwork, s: &frameforge_doc::Segment| {
+    let hull = |w: lumen_geom::Affine, net: &lumen_doc::VectorNetwork, s: &lumen_doc::Segment| {
         let (pa, pb) = (net.vertices.get(s.a)?.point(), net.vertices.get(s.b)?.point());
-        let pts = [pa, pa + frameforge_geom::Vec2::new(s.ta.0, s.ta.1), pb + frameforge_geom::Vec2::new(s.tb.0, s.tb.1), pb].map(|p| w * p);
+        let pts = [pa, pa + lumen_geom::Vec2::new(s.ta.0, s.ta.1), pb + lumen_geom::Vec2::new(s.tb.0, s.tb.1), pb].map(|p| w * p);
         pts.iter().all(|p| p.x.is_finite() && p.y.is_finite()).then_some(pts)
     };
     let mut moved = vec![false; na.vertices.len()];
@@ -632,7 +632,7 @@ fn moved_points_area(before: &Document, after: &Document, page: NodeId, id: Node
     // As far as the stroke reaches from the path, on the page.
     // The most the transform stretches a length in any direction (its largest singular value):
     // under a skew that is more than either axis is stretched.
-    let stretch = |w: frameforge_geom::Affine| {
+    let stretch = |w: lumen_geom::Affine| {
         let c = w.as_coeffs();
         let sum = c[0] * c[0] + c[1] * c[1] + c[2] * c[2] + c[3] * c[3];
         let det = c[0] * c[3] - c[1] * c[2];

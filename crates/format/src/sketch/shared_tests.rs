@@ -1,7 +1,7 @@
-//! Sketch shared styles → Frameforge styles; Color Variables (swatches) → colour variables.
+//! Sketch shared styles → Lumen styles; Color Variables (swatches) → colour variables.
 
-use frameforge_doc::color::PaintKind;
-use frameforge_doc::{Document, Node, StyleKind};
+use lumen_doc::color::PaintKind;
+use lumen_doc::{Document, Node, StyleKind};
 use serde_json::{Value, json};
 
 use super::fixture::*;
@@ -18,7 +18,7 @@ fn node<'d>(doc: &'d Document, name: &str) -> &'d Node {
     doc.nodes().find(|n| n.name == name).unwrap_or_else(|| panic!("no {name}"))
 }
 
-fn style<'d>(doc: &'d Document, id: &str) -> &'d frameforge_doc::Style {
+fn style<'d>(doc: &'d Document, id: &str) -> &'d lumen_doc::Style {
     doc.styles.iter().find(|s| s.id == id).unwrap_or_else(|| panic!("no style {id}: {:?}", doc.styles.iter().map(|s| &s.id).collect::<Vec<_>>()))
 }
 

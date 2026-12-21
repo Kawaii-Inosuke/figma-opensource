@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use frameforge_doc::{Document, Variable, VariableId, VariableType, VariableValue};
+use lumen_doc::{Document, Variable, VariableId, VariableType, VariableValue};
 
 use crate::codegen::num;
 

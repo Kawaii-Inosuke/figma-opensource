@@ -8,8 +8,8 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_color::PaintKind;
-use frameforge_doc::{
+use lumen_color::PaintKind;
+use lumen_doc::{
     CollectionId, Document, EffectKind, LetterSpacing, LineHeight, ModeId, Node, NodeId, NodeKind, Style, StyleId, StyleKind, TextStyle, VariableId,
     VariableType, VariableValue, Variables,
 };
@@ -49,7 +49,7 @@ pub fn effect_field_type(kind: &EffectKind, field: &str) -> Option<VariableType>
         (EffectKind::DropShadow(_) | EffectKind::InnerShadow(_), "color") => Some(Color),
         (EffectKind::DropShadow(_) | EffectKind::InnerShadow(_), "radius" | "spread" | "offsetX" | "offsetY") => Some(Number),
         (EffectKind::LayerBlur(_) | EffectKind::BackgroundBlur(_), "radius" | "startRadius") => Some(Number),
-        (EffectKind::Glass(_), f) if frameforge_doc::Glass::BOUND_FIELDS.contains(&f) => Some(Number),
+        (EffectKind::Glass(_), f) if lumen_doc::Glass::BOUND_FIELDS.contains(&f) => Some(Number),
         _ => None,
     }
 }

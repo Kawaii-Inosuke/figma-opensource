@@ -1,4 +1,4 @@
-//! A file tab's menu copies the file's link (`frameforge://file/<id>`), which an agent's call takes
+//! A file tab's menu copies the file's link (`lumen://file/<id>`), which an agent's call takes
 //! as its `document`, so a user can paste it into a prompt to point the agent at that file and no
 //! other (#2295). Shift+F10 opens the menu of the focused tab.
 
@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use egui::accesskit::{Action, ActionRequest, Role, TreeId};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, pos2};
-use frameforge_engine::Session;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::present_tests::Ui;

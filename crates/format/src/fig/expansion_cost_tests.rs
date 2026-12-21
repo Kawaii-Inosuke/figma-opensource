@@ -5,7 +5,7 @@
 
 use std::time::{Duration, Instant};
 
-use frameforge_doc::{Document, NodeId};
+use lumen_doc::{Document, NodeId};
 
 use super::kiwi::Kv;
 use super::map;

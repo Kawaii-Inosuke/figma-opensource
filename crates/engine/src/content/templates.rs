@@ -1,6 +1,6 @@
 //! Starter templates: documents to begin from, built in code by running commands (no template
 //! files ship with the app). Everything in them is original and synthetic: the Ridgeline names,
-//! people and figures are invented, the pictures are drawn from shapes and the icons are Frameforge's
+//! people and figures are invented, the pictures are drawn from shapes and the icons are Lumen's
 //! own ([`glyphs`]).
 //!
 //! Each template is real, editable content: shared colour and text styles, auto layout,
@@ -18,8 +18,8 @@ mod slides;
 mod social;
 mod wireframe;
 
-use frameforge_color::Color;
-use frameforge_doc::Document;
+use lumen_color::Color;
+use lumen_doc::Document;
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;

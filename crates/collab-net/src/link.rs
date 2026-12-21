@@ -5,9 +5,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use frameforge_collab::code;
-use frameforge_collab::message::{Access, Admin, AdminReply, ClientMsg, LibraryReply, LibraryReq, PluginReply, PluginReq};
-use frameforge_engine::live::{
+use lumen_collab::code;
+use lumen_collab::message::{Access, Admin, AdminReply, ClientMsg, LibraryReply, LibraryReq, PluginReply, PluginReq};
+use lumen_engine::live::{
     Bind, Event, HostInfo, HostOptions, HttpResponse, LiveLink, NO_SESSION, NetReply, NetRequest, PageInfo, Presence, PublishOptions, Published,
     Resume, Role, SessionId, SessionInfo, Shared, WayIn, WebPage,
 };
@@ -98,7 +98,7 @@ impl NetLink {
 }
 
 /// A new secret for a hosted session: one a join code can carry (`short`: 44 bits, see
-/// `frameforge_collab::code`), else a full one.
+/// `lumen_collab::code`), else a full one.
 fn session_secret(short: bool) -> Result<String, String> {
     match short {
         true => Ok(code::Local::new(Ipv4Addr::UNSPECIFIED, 0, token::random()?).token()),
@@ -173,7 +173,7 @@ impl LiveLink for NetLink {
             Bind::Addr(ip) => ip,
         };
         // A session shared with a join code: its secret is short enough to be typed with the
-        // address (see `frameforge_collab::code`); the code and the invite link name the same session.
+        // address (see `lumen_collab::code`); the code and the invite link name the same session.
         let file = if o.short { code::LOCAL_FILE.to_string() } else { token::file_id()? };
         let token = session_secret(o.short)?;
         // A way in for looking only: a second secret of the same kind, never the edit one.
@@ -191,7 +191,7 @@ impl LiveLink for NetLink {
             doc,
             name: o.name,
             limits: self.limits,
-            core: frameforge_collab::Limits::default(),
+            core: lumen_collab::Limits::default(),
             // Reachable from other machines: the token mustn't cross the network in the clear, so
             // the session serves TLS to its own certificate, which its links pin. A session with a
             // join code stays plain: a code has no room for the pin, and the code's joiners would
@@ -375,7 +375,7 @@ impl LiveLink for NetLink {
 fn upload(o: PublishOptions, limits: &NetLimits) -> Result<Published, String> {
     let (server, query) = Endpoint::parse(&o.server)?;
     let key = requests::server_key(o.key, query)
-        .ok_or("the server address needs the server's key (ws://host:port/?key=…; `frameforge-server key` prints it)")?;
+        .ok_or("the server address needs the server's key (ws://host:port/?key=…; `lumen-server key` prints it)")?;
     requests::key_over_tls(&server, Some(&key))?;
     upload_file(&server, Some(&key), &o.name, &o.doc, limits, CONNECT).map(|(_, published, _)| published)
 }

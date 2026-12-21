@@ -1,7 +1,7 @@
 use std::io::{Cursor, Write};
 
-use frameforge_doc::geom::Point;
-use frameforge_doc::{Document, Node, NodeKind};
+use lumen_doc::geom::Point;
+use lumen_doc::{Document, Node, NodeKind};
 use serde_json::{Value, json};
 use zip::write::SimpleFileOptions;
 
@@ -118,10 +118,10 @@ fn gradients_images_clips_shadows_and_ranged_text_come_across() {
     });
     let (doc, _) = import(&one_board(0.0, 0.0, layers, resources), "Design").unwrap();
     let banner = named(&doc, "Banner");
-    assert!(matches!(banner.fills[0].kind, frameforge_doc::color::PaintKind::Gradient(_)));
+    assert!(matches!(banner.fills[0].kind, lumen_doc::color::PaintKind::Gradient(_)));
     assert_eq!(banner.effects.len(), 1);
     // The image isn't in the archive: the layer still has its image fill (shown as missing).
-    assert!(matches!(named(&doc, "Photo").fills[0].kind, frameforge_doc::color::PaintKind::Image(_)));
+    assert!(matches!(named(&doc, "Photo").fills[0].kind, lumen_doc::color::PaintKind::Image(_)));
     let grid = named(&doc, "Grid");
     let first = doc.node(grid.children[0]).unwrap();
     assert!(first.is_mask && first.fills.iter().any(|f| f.visible && f.opacity > 0.0), "the clip path masks the group's layers, opaque");
@@ -133,7 +133,7 @@ fn gradients_images_clips_shadows_and_ranged_text_come_across() {
     assert!(t.style.letter_spacing.resolve(20.0) > 0.0, "character spacing is a share of the size");
     // One range over the whole text keeps what only ranges carry.
     let NodeKind::Text(link) = &named(&doc, "Link").kind else { panic!("not text") };
-    let underlined = |st: &frameforge_doc::TextStyle| st.decoration == frameforge_doc::TextDecoration::Underline;
+    let underlined = |st: &lumen_doc::TextStyle| st.decoration == lumen_doc::TextDecoration::Underline;
     assert!(underlined(&link.style) || link.runs.iter().any(|r| underlined(&r.style)), "{link:?}");
     // Centred point text sits centred on its anchor.
     let o = origin(&doc, "Title");

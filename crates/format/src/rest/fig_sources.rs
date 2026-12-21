@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use frameforge_doc::{Document, NodeId, NodeKind};
+use lumen_doc::{Document, NodeId, NodeKind};
 use serde_json::Value;
 
 use super::{FIG_SOURCE_FIELD, MAX_DEPTH};

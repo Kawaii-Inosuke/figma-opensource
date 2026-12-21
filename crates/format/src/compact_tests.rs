@@ -1,8 +1,8 @@
-//! Tests for compact `.frameforge` mirror-delta and vector-table encoding.
+//! Tests for compact `.lumen` mirror-delta and vector-table encoding.
 
-use frameforge_doc::color::{Color, Paint};
-use frameforge_doc::geom::{Affine, Point};
-use frameforge_doc::{Document, Guide, NodeKind, TextData, VectorNetwork};
+use lumen_doc::color::{Color, Paint};
+use lumen_doc::geom::{Affine, Point};
+use lumen_doc::{Document, Guide, NodeKind, TextData, VectorNetwork};
 
 use super::*;
 
@@ -121,7 +121,7 @@ fn mirrored_layers_are_elided_and_roundtrip_deterministically() {
     assert!(val_issues.is_empty(), "{val_issues:?}");
     assert_docs_exact(&doc, &from_val);
 
-    // Full `.frameforge` archive + preview still works cleanly.
+    // Full `.lumen` archive + preview still works cleanly.
     let archive = save_bytes(&doc, None).unwrap();
     let (loaded, load_issues) = load_bytes(&archive).unwrap();
     assert!(load_issues.is_empty(), "{load_issues:?}");
@@ -225,7 +225,7 @@ fn cyclic_source_pointers_fall_back_on_encode_and_are_rejected_on_decode() {
     assert_docs_exact(&doc, &back);
 
     // Hand-crafted cyclic mirror JSON is rejected cleanly.
-    let cyclic = r#"{"format":"frameforge","version":1,"imageIndex":[],"name":"C","pages":[1],"next_id":4,"nodes":{
+    let cyclic = r#"{"format":"lumen","version":1,"imageIndex":[],"name":"C","pages":[1],"next_id":4,"nodes":{
         "1":{"id":1,"name":"Page","type":"page","width":0.0,"height":0.0,"children":[2,3]},
         "2":{"mirror":true,"id":2,"source":3,"parent":1},
         "3":{"mirror":true,"id":3,"source":2,"parent":1}
@@ -233,13 +233,13 @@ fn cyclic_source_pointers_fall_back_on_encode_and_are_rejected_on_decode() {
     assert!(matches!(from_json(cyclic), Err(FormatError::Corrupt(_))));
 
     // Self-mirror and missing source are rejected cleanly.
-    let self_mirror = r#"{"format":"frameforge","version":1,"imageIndex":[],"name":"C","pages":[1],"next_id":3,"nodes":{
+    let self_mirror = r#"{"format":"lumen","version":1,"imageIndex":[],"name":"C","pages":[1],"next_id":3,"nodes":{
         "1":{"id":1,"name":"Page","type":"page","width":0.0,"height":0.0,"children":[2]},
         "2":{"mirror":true,"id":2,"source":2,"parent":1}
     }}"#;
     assert!(matches!(from_json(self_mirror), Err(FormatError::Corrupt(_))));
 
-    let missing_source = r#"{"format":"frameforge","version":1,"imageIndex":[],"name":"C","pages":[1],"next_id":3,"nodes":{
+    let missing_source = r#"{"format":"lumen","version":1,"imageIndex":[],"name":"C","pages":[1],"next_id":3,"nodes":{
         "1":{"id":1,"name":"Page","type":"page","width":0.0,"height":0.0,"children":[2]},
         "2":{"mirror":true,"id":2,"source":999,"parent":1}
     }}"#;
@@ -248,13 +248,13 @@ fn cyclic_source_pointers_fall_back_on_encode_and_are_rejected_on_decode() {
 
 #[test]
 fn invalid_vector_refs_and_amplification_bombs_are_rejected() {
-    let bad_ref = r#"{"format":"frameforge","version":1,"imageIndex":[],"name":"V","pages":[1],"next_id":3,"vectors":[],"nodes":{
+    let bad_ref = r#"{"format":"lumen","version":1,"imageIndex":[],"name":"V","pages":[1],"next_id":3,"vectors":[],"nodes":{
         "1":{"id":1,"name":"Page","type":"page","width":0.0,"height":0.0,"children":[2]},
         "2":{"id":2,"name":"Bad","type":"vector","vectorRef":0,"parent":1,"width":10.0,"height":10.0}
     }}"#;
     assert!(matches!(from_json(bad_ref), Err(FormatError::Corrupt(_))));
 
-    let both_net_and_ref = r#"{"format":"frameforge","version":1,"imageIndex":[],"name":"V","pages":[1],"next_id":3,"vectors":[{"vertices":[],"segments":[],"regions":[]}],"nodes":{
+    let both_net_and_ref = r#"{"format":"lumen","version":1,"imageIndex":[],"name":"V","pages":[1],"next_id":3,"vectors":[{"vertices":[],"segments":[],"regions":[]}],"nodes":{
         "1":{"id":1,"name":"Page","type":"page","width":0.0,"height":0.0,"children":[2]},
         "2":{"id":2,"name":"Bad","type":"vector","vectorRef":0,"network":{"vertices":[],"segments":[],"regions":[]},"parent":1,"width":10.0,"height":10.0}
     }}"#;
@@ -273,12 +273,12 @@ fn invalid_vector_refs_and_amplification_bombs_are_rejected() {
     assert_eq!(loaded.node_count(), doc.node_count());
 
     // Unicode-escaped `"vector\u0052ef"` is still routed through the compact parser.
-    let escaped = r#"{"format":"frameforge","version":1,"imageIndex":[],"name":"Esc","pages":[1],"next_id":3,"vectors":[{"vertices":[{"x":0.0,"y":0.0}],"segments":[],"regions":[]}],"nodes":{
+    let escaped = r#"{"format":"lumen","version":1,"imageIndex":[],"name":"Esc","pages":[1],"next_id":3,"vectors":[{"vertices":[{"x":0.0,"y":0.0}],"segments":[],"regions":[]}],"nodes":{
         "1":{"id":1,"name":"Page","type":"page","width":0.0,"height":0.0,"children":[2]},
         "2":{"id":2,"name":"V","type":"vector","vector\u0052ef":0,"parent":1,"width":10.0,"height":10.0}
     }}"#;
     let (esc_doc, _) = from_json(escaped).unwrap();
-    assert!(matches!(esc_doc.node(frameforge_doc::NodeId(2)).unwrap().kind, NodeKind::Vector { ref network } if network.vertices.len() == 1));
+    assert!(matches!(esc_doc.node(lumen_doc::NodeId(2)).unwrap().kind, NodeKind::Vector { ref network } if network.vertices.len() == 1));
 }
 
 #[test]
@@ -304,7 +304,7 @@ fn truncation_and_bit_flip_mutations_never_panic() {
 }
 
 #[test]
-#[ignore = "benchmark: run with cargo test --release -p frameforge-format bench_compact_format -- --ignored --nocapture"]
+#[ignore = "benchmark: run with cargo test --release -p lumen-format bench_compact_format -- --ignored --nocapture"]
 fn bench_compact_format() {
     use std::time::Instant;
 
@@ -400,7 +400,7 @@ fn bench_compact_format() {
         assert!(zip_issues.is_empty());
 
         eprintln!(
-            "[{label}] nodes={}\n  document.json: {:.2} MB -> {:.2} MB ({:.2}x)\n  write_json: {:.1} ms -> {:.1} ms ({:.2}x)\n  from_json:  {:.1} ms -> {:.1} ms ({:.2}x)\n  .frameforge zip: {:.2} MB (save {:.1} ms, load {:.1} ms)",
+            "[{label}] nodes={}\n  document.json: {:.2} MB -> {:.2} MB ({:.2}x)\n  write_json: {:.1} ms -> {:.1} ms ({:.2}x)\n  from_json:  {:.1} ms -> {:.1} ms ({:.2}x)\n  .lumen zip: {:.2} MB (save {:.1} ms, load {:.1} ms)",
             doc.node_count(),
             legacy_json.len() as f64 / 1_048_576.0,
             compact_json.len() as f64 / 1_048_576.0,
@@ -425,7 +425,7 @@ fn mirrored_instance_corner_style_override_roundtrips() {
     {
         let node = doc.get_mut(target_id).unwrap();
         node.corners.radii = [8.0; 4];
-        node.corners.style = frameforge_doc::geom::CornerStyle::Chamfer;
+        node.corners.style = lumen_doc::geom::CornerStyle::Chamfer;
     }
     let src_id = doc.node(target_id).unwrap().source.unwrap();
     doc.get_mut(src_id).unwrap().corners.radii = [8.0; 4];
@@ -434,7 +434,7 @@ fn mirrored_instance_corner_style_override_roundtrips() {
     let (back, issues) = load_bytes(&bytes).unwrap();
     assert!(issues.is_empty());
     assert_docs_exact(&doc, &back);
-    assert_eq!(back.node(target_id).unwrap().corners.style, frameforge_doc::geom::CornerStyle::Chamfer);
+    assert_eq!(back.node(target_id).unwrap().corners.style, lumen_doc::geom::CornerStyle::Chamfer);
 }
 
 #[test]
@@ -470,8 +470,8 @@ fn legacy_active_document_keeps_version_and_branch_snapshots_legacy() {
 fn set_raw_nodes_keeps_active_client_id_space() {
     let mut doc = Document::new("ClientScoped");
     doc.set_client_id(7);
-    let raw_nodes: Vec<(frameforge_doc::NodeId, Arc<frameforge_doc::Node>)> = doc.nodes().map(|n| (n.id, Arc::new(n.clone()))).collect();
-    doc.set_raw_nodes(raw_nodes, frameforge_doc::NodeId(5));
+    let raw_nodes: Vec<(lumen_doc::NodeId, Arc<lumen_doc::Node>)> = doc.nodes().map(|n| (n.id, Arc::new(n.clone()))).collect();
+    doc.set_raw_nodes(raw_nodes, lumen_doc::NodeId(5));
     let next = doc.alloc_id();
     assert_eq!(next.0 >> 32, 7, "allocated id must stay in client 7's space");
 }
@@ -512,9 +512,9 @@ fn stored_compact_version_normalizes_to_legacy_when_active_doc_is_legacy() {
 
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let dir = std::env::temp_dir().join(format!("frameforge-compact-stream-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("lumen-compact-stream-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
-        let path = dir.join("legacy-with-stored.frameforge");
+        let path = dir.join("legacy-with-stored.lumen");
         save_file_with_history(&plain, &path, None, &loaded.versions, &[branch], &[], || Ok(())).unwrap();
         let file_bytes = std::fs::read(&path).unwrap();
         let mut fz = zip::ZipArchive::new(std::io::Cursor::new(&file_bytes)).unwrap();
@@ -524,7 +524,7 @@ fn stored_compact_version_normalizes_to_legacy_when_active_doc_is_legacy() {
             assert!(!compact::json_uses_compact(&raw), "streaming save: {member} must be normalized to legacy");
         }
         // And when the active doc IS compact, streaming save writes compact `document.json`.
-        let compact_path = dir.join("compact-stream.frameforge");
+        let compact_path = dir.join("compact-stream.lumen");
         save_file_with_history(&rich, &compact_path, None, &[], &[], &[], || Ok(())).unwrap();
         let mut cz = zip::ZipArchive::new(std::fs::File::open(&compact_path).unwrap()).unwrap();
         let mut doc_raw = Vec::new();
@@ -542,7 +542,7 @@ fn full_text_layer_keeps_every_text_field_in_a_compact_document() {
     let mut doc = build_component_instances_doc(1, 4, 5);
     let page = doc.first_page().unwrap();
     let mut text = TextData::new("keep all");
-    text.word_break = frameforge_doc::WordBreak::KeepAll;
+    text.word_break = lumen_doc::WordBreak::KeepAll;
     let id = doc.create(page, NodeKind::Text(text.into()), "Body", 0.0, 0.0, 80.0, 20.0).unwrap();
 
     let mut json = Vec::new();
@@ -550,7 +550,7 @@ fn full_text_layer_keeps_every_text_field_in_a_compact_document() {
     assert!(String::from_utf8_lossy(&json).contains("\"mirror\":true"), "document should use the compact path");
     let (back, _) = from_json(std::str::from_utf8(&json).unwrap()).unwrap();
     let NodeKind::Text(t) = &back.node(id).unwrap().kind else { panic!("text layer lost its kind") };
-    assert_eq!(t.word_break, frameforge_doc::WordBreak::KeepAll);
+    assert_eq!(t.word_break, lumen_doc::WordBreak::KeepAll);
 }
 
 #[test]
@@ -559,23 +559,23 @@ fn many_small_layers_and_long_text_mirrors_reopen_after_save() {
     // the materialized size must be judged against the bytes actually written, not a guess.
     let (small, mirrors, chars) = (2_500u64, 4_096u64, 24 * 1024);
     let bare = |id: u64, kind: NodeKind| {
-        let mut n = frameforge_doc::Node::new(frameforge_doc::NodeId(id), kind, "", 0.0, 0.0);
+        let mut n = lumen_doc::Node::new(lumen_doc::NodeId(id), kind, "", 0.0, 0.0);
         n.fills.clear();
         n.strokes.clear();
         n
     };
     let text_id = small + 1;
     let text = bare(text_id, NodeKind::Text(TextData::new("x".repeat(chars)).into()));
-    let mut nodes: Vec<frameforge_doc::Node> = (1..=small).map(|id| bare(id, NodeKind::Group)).collect();
+    let mut nodes: Vec<lumen_doc::Node> = (1..=small).map(|id| bare(id, NodeKind::Group)).collect();
     for id in text_id + 1..=text_id + mirrors {
         let mut m = text.clone();
-        m.id = frameforge_doc::NodeId(id);
-        m.source = Some(frameforge_doc::NodeId(text_id));
+        m.id = lumen_doc::NodeId(id);
+        m.source = Some(lumen_doc::NodeId(text_id));
         nodes.push(m);
     }
     nodes.push(text);
     let mut doc = Document::without_pages("Dense");
-    doc.set_raw_nodes(nodes.into_iter().map(|n| (n.id, std::sync::Arc::new(n))), frameforge_doc::NodeId(text_id + mirrors + 1));
+    doc.set_raw_nodes(nodes.into_iter().map(|n| (n.id, std::sync::Arc::new(n))), lumen_doc::NodeId(text_id + mirrors + 1));
 
     let mut json = Vec::new();
     write_json(&doc, &mut json).unwrap();

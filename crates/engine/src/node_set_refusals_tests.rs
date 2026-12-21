@@ -57,19 +57,19 @@ fn with_several_layers_the_frames_take_auto_layout_keys_and_the_others_are_named
 
 #[test]
 fn a_font_style_draws_in_the_nearest_face_and_says_so_when_it_differs() {
-    frameforge_text::scan_system_fonts();
+    lumen_text::scan_system_fonts();
     // Any installed family with a regular and a bold face and nothing heavier (CI machines differ).
-    let pick = frameforge_text::family_names().into_iter().find_map(|f| {
-        let st = frameforge_text::family_styles(&f);
-        let has = |w: u16| st.iter().any(|x| frameforge_doc::style_weight(x) == w && !x.to_lowercase().contains("italic"));
-        (has(400) && has(700) && !st.iter().any(|x| frameforge_doc::style_weight(x) > 700)).then_some((f, st))
+    let pick = lumen_text::family_names().into_iter().find_map(|f| {
+        let st = lumen_text::family_styles(&f);
+        let has = |w: u16| st.iter().any(|x| lumen_doc::style_weight(x) == w && !x.to_lowercase().contains("italic"));
+        (has(400) && has(700) && !st.iter().any(|x| lumen_doc::style_weight(x) > 700)).then_some((f, st))
     });
     let Some((family, styles)) = pick else { return };
     let mut s = Session::new();
     let t = id(&ex(&mut s, "node.create", json!({"type": "text", "text": "Hi", "props": {"fontFamily": family}}))["id"]);
     let set = |s: &mut Session, style: &str| ex(s, "node.set", json!({"ids": [t], "props": {"fontStyle": style}}));
     // Any spelling of a style it has, and names that resolve to the weight they ask for, say nothing.
-    let bold = styles.iter().find(|x| frameforge_doc::style_weight(x) == 700).unwrap().clone();
+    let bold = styles.iter().find(|x| lumen_doc::style_weight(x) == 700).unwrap().clone();
     for style in [bold.clone(), bold.to_uppercase(), bold.replace(' ', ""), "Roman".into(), "Normal".into()] {
         let out = set(&mut s, &style);
         assert!(out.get("warnings").is_none(), "{style}: {out}");
@@ -88,7 +88,7 @@ fn a_font_style_draws_in_the_nearest_face_and_says_so_when_it_differs() {
 
 #[test]
 fn a_font_family_that_isnt_installed_says_so_and_where_to_get_it() {
-    frameforge_text::scan_system_fonts();
+    lumen_text::scan_system_fonts();
     let mut s = Session::new();
     let create = |s: &mut Session, family: &str| ex(s, "node.create", json!({"type": "text", "text": "Hi", "props": {"fontFamily": family}}));
     // No source has it: the warning says so, from `node.create` and from `node.set` alike, and the
@@ -109,19 +109,19 @@ fn a_font_family_that_isnt_installed_says_so_and_where_to_get_it() {
         assert!(w.contains(&src) && w.contains("font.download") && w.contains("ask the user"), "{w}");
     }
     // An installed family says nothing.
-    if let Some(family) = frameforge_text::family_names().into_iter().next() {
+    if let Some(family) = lumen_text::family_names().into_iter().next() {
         assert!(create(&mut s, &family).get("warnings").is_none());
     }
 }
 
 #[test]
 fn creating_text_in_a_font_style_the_family_lacks_says_so_as_node_set_does() {
-    frameforge_text::scan_system_fonts();
+    lumen_text::scan_system_fonts();
     // Any installed family with a regular and a bold face and nothing heavier (CI machines differ).
-    let pick = frameforge_text::family_names().into_iter().find_map(|f| {
-        let st = frameforge_text::family_styles(&f);
-        let has = |w: u16| st.iter().any(|x| frameforge_doc::style_weight(x) == w && !x.to_lowercase().contains("italic"));
-        (has(400) && has(700) && !st.iter().any(|x| frameforge_doc::style_weight(x) > 700)).then_some((f, st))
+    let pick = lumen_text::family_names().into_iter().find_map(|f| {
+        let st = lumen_text::family_styles(&f);
+        let has = |w: u16| st.iter().any(|x| lumen_doc::style_weight(x) == w && !x.to_lowercase().contains("italic"));
+        (has(400) && has(700) && !st.iter().any(|x| lumen_doc::style_weight(x) > 700)).then_some((f, st))
     });
     let Some((family, styles)) = pick else { return };
     let mut s = Session::new();
@@ -140,7 +140,7 @@ fn creating_text_in_a_font_style_the_family_lacks_says_so_as_node_set_does() {
     let w = out[0]["warnings"][0].as_str().unwrap();
     assert!(w.contains(&family) && w.contains("`Black`") && w.contains("nearest"), "{w}");
     // A style the family has says nothing, and the result is `{id}` alone as before.
-    let bold = styles.iter().find(|x| frameforge_doc::style_weight(x) == 700).unwrap().clone();
+    let bold = styles.iter().find(|x| lumen_doc::style_weight(x) == 700).unwrap().clone();
     let out = ex(&mut s, "node.create", json!({"type": "text", "text": "Hi", "props": {"fontFamily": family, "fontStyle": bold}}));
     assert!(out.get("warnings").is_none(), "{out}");
     assert_eq!(out.as_object().unwrap().len(), 1, "{out}");

@@ -1,9 +1,9 @@
 [package]
-name = "frameforge-format"
+name = "lumen-format"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Frameforge native file format (.frameforge: zip of document.json + images), image import helpers, REST API file JSON import and .fig import"
+description = "Lumen native file format (.lumen: zip of document.json + images), image import helpers, REST API file JSON import and .fig import"
 
 [lints]
 workspace = true
@@ -13,9 +13,9 @@ workspace = true
 test-support = ["craft-video/h264-encode"]
 
 [dependencies]
-frameforge-doc = { workspace = true }
-frameforge-pathops = { workspace = true }
-frameforge-layout = { workspace = true }
+lumen-doc = { workspace = true }
+lumen-pathops = { workspace = true }
+lumen-layout = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 flate2 = { workspace = true }

@@ -20,10 +20,10 @@ fn exported() -> Vec<u8> {
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
     let doc = s.doc_mut().unwrap();
-    let (hash, _, _) = frameforge_format::add_image(doc, png).unwrap();
+    let (hash, _, _) = lumen_format::add_image(doc, png).unwrap();
     let n = doc.get_mut(photo).unwrap();
     n.name = "Photo".into();
-    n.fills = vec![frameforge_color::Paint::image(hash, frameforge_color::ImageScaleMode::Fill)];
+    n.fills = vec![lumen_color::Paint::image(hash, lumen_color::ImageScaleMode::Fill)];
     doc.get_mut(plain).unwrap().name = "Plain".into();
     let r = s.execute("file.export", &json!({"format": "fig"})).unwrap();
     base64::engine::general_purpose::STANDARD.decode(r["data"].as_str().unwrap()).unwrap()

@@ -2,23 +2,23 @@
 //! video triggers (after video ends, video reaches a time) and video actions (play, pause, mute,
 //! skip). The player runs them on its own copy (`ui-egui`'s presenter).
 
-use frameforge_color::{PaintKind, VideoPlayback};
-use frameforge_doc::proto::{Action, MAX_VIDEO_SECS, Trigger};
-use frameforge_doc::{Document, NodeId};
+use lumen_color::{PaintKind, VideoPlayback};
+use lumen_doc::proto::{Action, MAX_VIDEO_SECS, Trigger};
+use lumen_doc::{Document, NodeId};
 use serde_json::{Value, json};
 
 use super::CommandSpec;
 use crate::params::{bool_of, get, req_targets};
 use crate::{Result, Session, bad, spec};
 
-/// What every video answer says: Frameforge plays videos without sound (Mute is kept all the same).
-pub const NO_SOUND: &str = "Frameforge plays videos without sound: Mute is saved, but nothing is heard either way";
+/// What every video answer says: Lumen plays videos without sound (Mute is kept all the same).
+pub const NO_SOUND: &str = "Lumen plays videos without sound: Mute is saved, but nothing is heard either way";
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![spec!(
         "proto.videoPlayback",
         "Video playback options",
-        "{ids?, autoplay? bool (plays from when its frame shows; default true), loop? bool (starts over at its end, else stops on its last frame; default true), mute? bool (saved only: Frameforge plays videos without sound; default true)}  sets the presented prototype's playback of every video fill of the layers (each needs one); without options reads the first layer's → {autoplay, loop, mute, sound: false, note}",
+        "{ids?, autoplay? bool (plays from when its frame shows; default true), loop? bool (starts over at its end, else stops on its last frame; default true), mute? bool (saved only: Lumen plays videos without sound; default true)}  sets the presented prototype's playback of every video fill of the layers (each needs one); without options reads the first layer's → {autoplay, loop, mute, sound: false, note}",
         true,
         playback
     )]
@@ -30,7 +30,7 @@ fn video_fills(doc: &Document, id: NodeId) -> Vec<usize> {
     n.fills
         .iter()
         .enumerate()
-        .filter(|(_, p)| matches!(&p.kind, PaintKind::Image(img) if frameforge_render::images::is_video(&img.image, doc.images.get(&img.image))))
+        .filter(|(_, p)| matches!(&p.kind, PaintKind::Image(img) if lumen_render::images::is_video(&img.image, doc.images.get(&img.image))))
         .map(|(k, _)| k)
         .collect()
 }
@@ -84,7 +84,7 @@ fn playback(s: &mut Session, p: &Value) -> Result<Value> {
             .and_then(|i| doc.node(*i))
             .and_then(|n| {
                 n.fills.iter().find_map(|p| match &p.kind {
-                    PaintKind::Image(img) if frameforge_render::images::is_video(&img.image, doc.images.get(&img.image)) => Some(img.video.clone()),
+                    PaintKind::Image(img) if lumen_render::images::is_video(&img.image, doc.images.get(&img.image)) => Some(img.video.clone()),
                     _ => None,
                 })
             })

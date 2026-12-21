@@ -4,8 +4,8 @@
 
 use egui::accesskit::{Node, Role};
 use egui::{Event, Key};
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::component_swap_default_tests::{centre, click, tree};
@@ -82,8 +82,8 @@ fn the_create_property_menu_offers_boolean_first_and_leaves_the_component_on_its
     let doc = u.app.session.doc().unwrap();
     let node = doc.node(main).unwrap();
     assert_eq!(node.name, "Button", "the component keeps its name");
-    assert!(frameforge_engine::components::variant_set(doc, main).is_none(), "the component is still on its own");
-    assert!(frameforge_engine::components::prop_list(doc, main).iter().any(|(_, def)| matches!(def, frameforge_doc::PropDef::Boolean { .. })));
+    assert!(lumen_engine::components::variant_set(doc, main).is_none(), "the component is still on its own");
+    assert!(lumen_engine::components::prop_list(doc, main).iter().any(|(_, def)| matches!(def, lumen_doc::PropDef::Boolean { .. })));
 }
 
 #[test]
@@ -197,7 +197,7 @@ fn the_edit_property_window_renames_the_property_and_sets_its_default() {
     click(&mut u, centre(outline));
     u.frame(vec![]);
     let doc = u.app.session.doc().unwrap();
-    assert_eq!(frameforge_engine::components::default_variant(doc, set), Some(variants[2]), "Outline's variant is the default");
+    assert_eq!(lumen_engine::components::default_variant(doc, set), Some(variants[2]), "Outline's variant is the default");
 }
 
 /// Opens the Edit property window of the `k`th property row from the top.

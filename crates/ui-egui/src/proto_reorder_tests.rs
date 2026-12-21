@@ -4,9 +4,9 @@
 //! the editor.
 
 use egui::{Event, Pos2, vec2};
-use frameforge_doc::NodeId;
-use frameforge_doc::proto::Action;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_doc::proto::Action;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::list_drag::grip_id;

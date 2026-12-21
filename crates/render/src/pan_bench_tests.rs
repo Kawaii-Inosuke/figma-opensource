@@ -1,6 +1,6 @@
 //! Pan render timings: a page of 60 × 60 cards, each with a drop shadow and an inner shadow, seen
 //! at 100% through a 1600 × 1100 device-pixel view. Run in release:
-//! `cargo test --release -p frameforge-render --lib pan_render_timings -- --ignored --nocapture`.
+//! `cargo test --release -p lumen-render --lib pan_render_timings -- --ignored --nocapture`.
 //!
 //! "full" renders the whole view; "pan" rows go through `Retained` as the canvas does, each step
 //! moving the view by `step` device pixels and redrawing only the strips it uncovers.
@@ -8,8 +8,8 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
 
 use crate::{Options, Retained, View, render_view};
 

@@ -1,7 +1,7 @@
 //! #1808: a whiteboard's code blocks, stamps, tables and sections come in as native board items.
 //! Every record here is synthetic, written for these tests.
 
-use frameforge_doc::{BoardItem, CODE_PANEL, CodeLanguage, Node, NodeId, Stamp};
+use lumen_doc::{BoardItem, CODE_PANEL, CodeLanguage, Node, NodeId, Stamp};
 
 use super::board::{board_node, board_schema_of};
 use super::*;
@@ -93,13 +93,13 @@ fn texts(doc: &Document, id: NodeId) -> Vec<String> {
 }
 
 /// A code block keeps its code, place and width, and its language picks the highlighting; it
-/// takes Frameforge's own panel.
+/// takes Lumen's own panel.
 #[test]
 fn a_jam_code_block_is_a_native_code_block_in_its_language() {
     let (doc, warnings) = jam(vec![code_block(20, "def f():\n    return 1", Some("PYTHON"))]);
     let block = named(&doc, "Code");
     assert_eq!(block.board, Some(BoardItem::CodeBlock { language: CodeLanguage::Python }));
-    assert_eq!(block.transform.translation(), frameforge_doc::geom::Vec2::new(50.0, 700.0), "it stays where it was");
+    assert_eq!(block.transform.translation(), lumen_doc::geom::Vec2::new(50.0, 700.0), "it stays where it was");
     assert_eq!(block.width, 400.0, "its width is kept");
     assert_eq!(block.fills[0].solid_color(), Some(CODE_PANEL));
     assert_eq!(texts(&doc, block.id), ["def f():\n    return 1"]);
@@ -108,7 +108,7 @@ fn a_jam_code_block_is_a_native_code_block_in_its_language() {
     assert!(!warnings.iter().any(|w| w.contains("code block")), "{warnings:?}");
 }
 
-/// A block without a saved language is in the default one; a language Frameforge doesn't colour is
+/// A block without a saved language is in the default one; a language Lumen doesn't colour is
 /// plain text, with a note.
 #[test]
 fn a_code_block_language_falls_back_to_typescript_or_plain_text() {
@@ -120,8 +120,8 @@ fn a_code_block_language_falls_back_to_typescript_or_plain_text() {
     assert!(warnings.iter().any(|w| w.contains("show as plain text")), "{warnings:?}");
 }
 
-/// A stamp is Frameforge's stamp of that name, at its saved size and place, stuck to what is under
-/// its middle; one Frameforge has no stamp for keeps its layers, with a note.
+/// A stamp is Lumen's stamp of that name, at its saved size and place, stuck to what is under
+/// its middle; one Lumen has no stamp for keeps its layers, with a note.
 #[test]
 fn a_jam_stamp_is_stuck_to_the_object_under_it() {
     let (doc, warnings) =
@@ -130,12 +130,12 @@ fn a_jam_stamp_is_stuck_to_the_object_under_it() {
     let heart = named(&doc, "Heart");
     assert_eq!(heart.board, Some(BoardItem::Stamp { stamp: Stamp::Heart, author: String::new(), on: Some(sticky) }));
     assert_eq!((heart.width, heart.height), (40.0, 40.0));
-    assert_eq!(heart.transform.translation(), frameforge_doc::geom::Vec2::new(200.0, 250.0));
+    assert_eq!(heart.transform.translation(), lumen_doc::geom::Vec2::new(200.0, 250.0));
     assert_eq!(heart.fills[0].solid_color(), Some(Stamp::Heart.color()));
-    assert_eq!(heart.children.len(), Stamp::Heart.mark().len(), "Frameforge's mark");
+    assert_eq!(heart.children.len(), Stamp::Heart.mark().len(), "Lumen's mark");
     assert!(matches!(named(&doc, "Thumbs up").board, Some(BoardItem::Stamp { stamp: Stamp::ThumbsUp, on: None, .. })), "on nothing");
     assert!(named(&doc, "Party").board.is_none());
-    assert!(warnings.iter().any(|w| w.contains("stamps Frameforge has no stamp for")), "{warnings:?}");
+    assert!(warnings.iter().any(|w| w.contains("stamps Lumen has no stamp for")), "{warnings:?}");
 }
 
 /// A table is a native table: rows of cells keeping their text, colour and the grid's sizes, a
@@ -145,7 +145,7 @@ fn a_jam_table_is_a_native_table_of_rows_and_cells() {
     let (doc, warnings) = jam(table(vec![]));
     let grid = named(&doc, "Grid");
     assert_eq!(grid.board, Some(BoardItem::Table));
-    assert_eq!(grid.transform.translation(), frameforge_doc::geom::Vec2::new(600.0, 50.0));
+    assert_eq!(grid.transform.translation(), lumen_doc::geom::Vec2::new(600.0, 50.0));
     let (rows, lines): (Vec<&Node>, Vec<&Node>) = grid.children.iter().map(|c| doc.node(*c).unwrap()).partition(|n| !n.child_layout.absolute);
     assert_eq!(rows.len(), 2);
     assert_eq!(lines.len(), 1, "one line between two columns");
@@ -158,7 +158,7 @@ fn a_jam_table_is_a_native_table_of_rows_and_cells() {
     assert!(!warnings.iter().any(|w| w.contains("table")), "{warnings:?}");
 }
 
-/// A table Frameforge can't hold (merged cells, a cell missing from the grid) keeps its cells as
+/// A table Lumen can't hold (merged cells, a cell missing from the grid) keeps its cells as
 /// they were, with a note.
 #[test]
 fn a_table_with_merged_or_missing_cells_keeps_its_cells() {
@@ -199,7 +199,7 @@ fn a_table_missing_an_edge_row_or_column_keeps_its_cells() {
         let keep = |layers: Vec<Kv<'static>>| -> Vec<Kv<'static>> {
             layers.into_iter().enumerate().filter(|(i, _)| !missing.contains(&(30 + *i as u64))).map(|(_, l)| l).collect()
         };
-        let saved: Vec<(String, frameforge_doc::geom::Vec2)> = {
+        let saved: Vec<(String, lumen_doc::geom::Vec2)> = {
             let (doc, _) = import_with(keep(table(vec![])), b"fig-kiwi");
             doc.nodes().filter(|n| n.name.starts_with("Cell")).map(|n| (n.name.clone(), n.transform.translation())).collect()
         };

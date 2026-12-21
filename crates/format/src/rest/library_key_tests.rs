@@ -3,7 +3,7 @@
 //! values. Fixtures are synthetic, written by hand from the published schema.
 
 use super::*;
-use frameforge_doc::{FIGMA_MAIN_KEY, FIGMA_MAIN_PROPS};
+use lumen_doc::{FIGMA_MAIN_KEY, FIGMA_MAIN_PROPS};
 use serde_json::json;
 
 fn at(x: f64, y: f64) -> Value {

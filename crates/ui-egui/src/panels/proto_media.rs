@@ -2,9 +2,9 @@
 //! settings of video actions. Edits run `proto.videoPlayback` and `proto.action.set`.
 
 use egui::Ui;
-use frameforge_doc::proto::{Action, VideoOp};
-use frameforge_doc::{Document, NodeId};
-use frameforge_engine::cmd::proto_video::has_video;
+use lumen_doc::proto::{Action, VideoOp};
+use lumen_doc::{Document, NodeId};
+use lumen_engine::cmd::proto_video::has_video;
 use serde_json::json;
 
 use crate::FigApp;
@@ -60,7 +60,7 @@ pub(crate) fn video_fields(app: &mut FigApp, ui: &mut Ui, doc: &Document, slot: 
                 widgets::number_field(ui, slot.id("proto_video_secs"), Lead::None, Some(secs), "s", 96.0, 0.5)
                 && v.is_finite()
             {
-                set_action(app, slot, Action::Video { dest, op, secs: v.clamp(0.0, frameforge_doc::proto::MAX_VIDEO_SECS) });
+                set_action(app, slot, Action::Video { dest, op, secs: v.clamp(0.0, lumen_doc::proto::MAX_VIDEO_SECS) });
             }
         });
     }
@@ -76,7 +76,7 @@ pub(crate) fn playback_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, se
     widgets::section_header(ui, tr("Video playback"), &[], false);
     let video = sel.first().and_then(|i| doc.node(*i)).and_then(|n| {
         n.fills.iter().find_map(|p| match &p.kind {
-            frameforge_color::PaintKind::Image(img) if frameforge_render::images::is_video(&img.image, doc.images.get(&img.image)) => {
+            lumen_color::PaintKind::Image(img) if lumen_render::images::is_video(&img.image, doc.images.get(&img.image)) => {
                 Some(img.video.clone())
             }
             _ => None,

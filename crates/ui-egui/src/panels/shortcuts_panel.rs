@@ -7,7 +7,7 @@
 //! has asks first.
 
 use egui::{Align2, Context, CornerRadius, Event, Id, Key, Modifiers, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use frameforge_engine::keymap::{self, GESTURES, Group, KEYS, Platform};
+use lumen_engine::keymap::{self, GESTURES, Group, KEYS, Platform};
 use serde_json::json;
 
 use crate::FigApp;
@@ -101,8 +101,8 @@ fn shown(keys: &[&str], platform: Platform) -> Vec<String> {
 /// The commands with no key, for a search: the menus' items and the engine's commands that run
 /// without parameters (as the Actions palette offers them).
 fn unbound(platform: Platform) -> impl Iterator<Item = (&'static str, &'static str)> {
-    let menu = frameforge_engine::catalog::items().map(|m| (m.id, m.label));
-    let engine = frameforge_engine::all_commands().iter().filter(|c| !frameforge_engine::cmd::needs_params(c.id)).map(|c| (c.id, c.label));
+    let menu = lumen_engine::catalog::items().map(|m| (m.id, m.label));
+    let engine = lumen_engine::all_commands().iter().filter(|c| !lumen_engine::cmd::needs_params(c.id)).map(|c| (c.id, c.label));
     menu.chain(engine).filter(move |(id, _)| keymap::bindings(id, platform).next().is_none() && crate::menus::available(id))
 }
 
@@ -310,8 +310,8 @@ fn label_of(id: &'static str) -> std::borrow::Cow<'static, str> {
     let english = keymap::active()
         .find(|b| b.id == id)
         .map(|b| b.title())
-        .or_else(|| frameforge_engine::catalog::items().find(|m| m.id == id).map(|m| m.label))
-        .or_else(|| frameforge_engine::find_command(id).map(|c| c.label));
+        .or_else(|| lumen_engine::catalog::items().find(|m| m.id == id).map(|m| m.label))
+        .or_else(|| lumen_engine::find_command(id).map(|c| c.label));
     i18n::command(id, english.unwrap_or(id))
 }
 
@@ -358,8 +358,8 @@ fn rebind_bar(app: &mut FigApp, ui: &mut Ui, t: &Tokens, platform: Platform) {
 }
 
 /// The name a shortcuts file is offered under. Its `.shortcuts.json` suffix tells a page hosting
-/// the browser build that the download is not a document (`frameforge-web`'s `hostmode`).
-const FILE_NAME: &str = "frameforge.shortcuts.json";
+/// the browser build that the download is not a document (`lumen-web`'s `hostmode`).
+const FILE_NAME: &str = "lumen.shortcuts.json";
 
 /// Save the user's own keys to a file they pick (`pref.shortcutsExport`), or as a download where
 /// the platform saves that way.
@@ -418,7 +418,7 @@ fn loaded(app: &mut FigApp, params: serde_json::Value) {
 /// notifications, saying which and why, and the message at the bottom counts them.
 pub(crate) fn report_load(app: &mut FigApp, r: &serde_json::Value) {
     let warnings: Vec<&str> = r["warnings"].as_array().map(|w| w.iter().filter_map(|w| w.as_str()).collect()).unwrap_or_default();
-    let now = frameforge_engine::cmd::comment::now_secs();
+    let now = lumen_engine::cmd::comment::now_secs();
     for w in &warnings {
         app.ui.notices.push(&trf("Left out of the shortcuts loaded: {warning}", &[("warning", w)]), now);
     }

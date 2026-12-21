@@ -16,8 +16,8 @@
 //! `exchange.rs`), each waiting for its answers as long as a large upload may take; a publish then
 //! joins the new file.
 
-use frameforge_collab::message::{self, ClientMsg, Presence, ServerMsg};
-use frameforge_engine::live::{Event, Status};
+use lumen_collab::message::{self, ClientMsg, Presence, ServerMsg};
+use lumen_engine::live::{Event, Status};
 use std::time::Duration;
 // `std::time::Instant` on native builds; the browser's clock in the web build.
 use web_time::Instant;

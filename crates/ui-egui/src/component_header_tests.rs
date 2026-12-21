@@ -2,8 +2,8 @@
 //! headless: it names the selected one ("Knapp"), not only its type (#2347). Other layers keep their
 //! type ("Rectangle").
 
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::export_preview_tests::labelled;

@@ -6,9 +6,9 @@
 //! canvas, not the interface, and Shift+Cmd/Ctrl+' saying whether it snaps to the pixel grid.
 
 use egui::{Event, Key, Modifiers, ViewportCommand, ViewportId};
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
-use frameforge_engine::keymap::Platform;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
+use lumen_engine::keymap::Platform;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -161,7 +161,7 @@ fn presentation_keys() {
 #[test]
 fn multiplayer_cursors_key_hides_and_shows_others_cursors() {
     use crate::live_tests::{Harness, cursor};
-    use frameforge_engine::live::Event as LiveEvent;
+    use lumen_engine::live::Event as LiveEvent;
     let (mut h, _) = Harness::new();
     h.frames(3);
     h.joined();
@@ -189,7 +189,7 @@ fn alt_r_shows_the_rotation_origin_and_escape_hides_it() {
     press(&mut u, Key::R, Modifiers::ALT);
     let at = u.app.session.ds().unwrap().origin_handle().expect("Alt+R shows the origin");
     assert!((at.x - 20.0).abs() < 1e-9 && (at.y - 20.0).abs() < 1e-9, "{at:?}");
-    assert_eq!(u.app.session.tool.tool, frameforge_engine::ToolId::Move, "R alone would pick the Rectangle tool");
+    assert_eq!(u.app.session.tool.tool, lumen_engine::ToolId::Move, "R alone would pick the Rectangle tool");
     press(&mut u, Key::Escape, Modifiers::NONE);
     assert!(u.app.session.ds().unwrap().origin_handle().is_none());
     assert_eq!(u.app.session.selection(), vec![r], "the first Escape only hides it");
@@ -260,7 +260,7 @@ fn cmd_alt_arrows_rotate_a_degree_and_fifteen_with_shift() {
     let r = id(s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 40, "height": 40})).unwrap());
     let mut u = Ui::new(s);
     u.app.run("select.set", json!({"ids": [r]}));
-    let rot = |u: &Ui| frameforge_geom::rotation_degrees(u.app.session.doc().unwrap().node(r).unwrap().transform);
+    let rot = |u: &Ui| lumen_geom::rotation_degrees(u.app.session.doc().unwrap().node(r).unwrap().transform);
     let size = |u: &Ui| {
         let n = u.app.session.doc().unwrap().node(r).unwrap().clone();
         (n.width, n.height)
@@ -280,22 +280,22 @@ fn cmd_alt_arrows_rotate_a_degree_and_fifteen_with_shift() {
     u.app.run("select.set", json!({"ids": [c, d]}));
     u.app.run("transform.rotate", json!({"degrees": 30}));
     let box_centre = |u: &Ui| {
-        let q = frameforge_engine::tools::selection_box(u.app.session.doc().unwrap(), &[c, d]).unwrap();
-        frameforge_geom::Point::new(q.iter().map(|p| p.x).sum::<f64>() / 4.0, q.iter().map(|p| p.y).sum::<f64>() / 4.0)
+        let q = lumen_engine::tools::selection_box(u.app.session.doc().unwrap(), &[c, d]).unwrap();
+        lumen_geom::Point::new(q.iter().map(|p| p.x).sum::<f64>() / 4.0, q.iter().map(|p| p.y).sum::<f64>() / 4.0)
     };
-    let layer_centre = |u: &Ui, n: frameforge_doc::NodeId| {
+    let layer_centre = |u: &Ui, n: lumen_doc::NodeId| {
         let doc = u.app.session.doc().unwrap();
         let b = doc.world_bounds(n).unwrap();
-        frameforge_geom::Point::new((b.x0 + b.x1) * 0.5, (b.y0 + b.y1) * 0.5)
+        lumen_geom::Point::new((b.x0 + b.x1) * 0.5, (b.y0 + b.y1) * 0.5)
     };
     let pivot = box_centre(&u);
     let before_centres = [layer_centre(&u, c), layer_centre(&u, d)];
     press(&mut u, Key::ArrowDown, cmd() | Modifiers::ALT);
     for (i, n) in [c, d].into_iter().enumerate() {
-        let got_rot = frameforge_geom::rotation_degrees(u.app.session.doc().unwrap().node(n).unwrap().transform);
+        let got_rot = lumen_geom::rotation_degrees(u.app.session.doc().unwrap().node(n).unwrap().transform);
         assert!((got_rot - 31.0).abs() < 1e-6, "layer {i}: {got_rot}");
-        let want = frameforge_geom::translation(frameforge_geom::rotate_about(
-            frameforge_geom::Affine::translate((before_centres[i].x, before_centres[i].y)),
+        let want = lumen_geom::translation(lumen_geom::rotate_about(
+            lumen_geom::Affine::translate((before_centres[i].x, before_centres[i].y)),
             pivot,
             1.0,
         ));
@@ -304,7 +304,7 @@ fn cmd_alt_arrows_rotate_a_degree_and_fifteen_with_shift() {
     }
     press(&mut u, Key::ArrowUp, cmd() | Modifiers::ALT);
     for (i, n) in [c, d].into_iter().enumerate() {
-        let got_rot = frameforge_geom::rotation_degrees(u.app.session.doc().unwrap().node(n).unwrap().transform);
+        let got_rot = lumen_geom::rotation_degrees(u.app.session.doc().unwrap().node(n).unwrap().transform);
         assert!((got_rot - 30.0).abs() < 1e-6, "layer {i} back: {got_rot}");
     }
     // While points are being edited the chord does nothing to the layer.

@@ -1,13 +1,13 @@
 //! `.xd` files through the file commands. The importer's own tests (fixtures built in code) are in
-//! `frameforge_format::xd`.
+//! `lumen_format::xd`.
 
 use std::io::Write;
 
 use base64::Engine;
 use serde_json::{Value, json};
 
-use frameforge_doc::NodeKind;
-use frameforge_doc::geom::Point;
+use lumen_doc::NodeKind;
+use lumen_doc::geom::Point;
 
 use crate::Session;
 
@@ -62,7 +62,7 @@ fn xd_files_open_with_point_text_on_its_anchor() {
     let at = doc.world_transform(label.id) * Point::ORIGIN;
     let anchor = doc.world_transform(board.id) * Point::new(200.0, 150.0);
     assert!((at.x + label.width / 2.0 - anchor.x).abs() < 1e-6, "centred on the anchor: {at:?} width {}", label.width);
-    if let Some(line) = frameforge_text::layout_cached(t, None, None).lines.first() {
+    if let Some(line) = lumen_text::layout_cached(t, None, None).lines.first() {
         assert!((at.y + line.baseline - anchor.y).abs() < 1e-6, "first baseline on the anchor: {at:?} + {}", line.baseline);
     }
 }
@@ -82,10 +82,10 @@ fn xd_import_appends_its_page_and_damaged_files_fail_cleanly() {
     assert!(s.execute("file.open", &json!({"data": data, "name": "broken.xd"})).is_err());
 }
 
-/// Opens every `.xd` file in `FRAMEFORGE_XD_SAMPLES` (a local folder; skipped when unset).
+/// Opens every `.xd` file in `LUMEN_XD_SAMPLES` (a local folder; skipped when unset).
 #[test]
 fn local_xd_samples_open() {
-    let Ok(dir) = std::env::var("FRAMEFORGE_XD_SAMPLES") else { return };
+    let Ok(dir) = std::env::var("LUMEN_XD_SAMPLES") else { return };
     let files: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "xd")).collect();
     assert!(!files.is_empty(), "no .xd files in {dir}");
     for path in files {

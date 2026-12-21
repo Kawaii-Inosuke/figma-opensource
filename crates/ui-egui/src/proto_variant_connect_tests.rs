@@ -3,9 +3,9 @@
 //! makes nothing, and onto a frame outside the set it still navigates.
 
 use egui::{Pos2, pos2};
-use frameforge_doc::NodeId;
-use frameforge_doc::proto::{Action, Transition, Trigger};
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_doc::proto::{Action, Transition, Trigger};
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::FigApp;
@@ -69,7 +69,7 @@ fn drag(t: &mut Setup, source: NodeId, to: Pos2) {
     t.u.frames(2, Vec::new);
 }
 
-fn interactions(t: &Setup, n: NodeId) -> Vec<frameforge_doc::proto::Interaction> {
+fn interactions(t: &Setup, n: NodeId) -> Vec<lumen_doc::proto::Interaction> {
     t.u.app.session.doc().unwrap().node(n).unwrap().interactions.clone()
 }
 

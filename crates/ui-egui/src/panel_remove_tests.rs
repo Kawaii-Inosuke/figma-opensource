@@ -3,8 +3,8 @@
 //! open effect and grid settings stay with their items and go when their item goes.
 
 use egui::{Event, Id, Pos2};
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::colorpicker::PickerTarget;

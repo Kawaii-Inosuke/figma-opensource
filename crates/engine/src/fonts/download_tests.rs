@@ -10,16 +10,16 @@ use crate::{EngineError, Session};
 fn the_store_index_says_which_missing_families_can_be_downloaded() {
     assert_eq!(source("Lato").as_deref(), Some("Google Fonts"));
     assert_eq!(source(" lato ").as_deref(), Some("Google Fonts"), "as the document spells it");
-    assert_eq!(source("Frameforge Not A Store Font"), None);
+    assert_eq!(source("Lumen Not A Store Font"), None);
 
     let mut s = Session::new();
-    for family in ["Frameforge Not A Store Font", "Lato"] {
+    for family in ["Lumen Not A Store Font", "Lato"] {
         s.execute("text.create", &json!({"text": "Hamburgefonstiv", "props": {"fontFamily": family}})).unwrap();
     }
     let listed = s.execute("text.missingFonts", &json!({})).unwrap();
     let ours = |name: &str| listed["families"].as_array().unwrap().iter().find(|f| f["family"] == name).cloned();
-    assert_eq!(ours("Frameforge Not A Store Font").unwrap()["source"], Value::Null);
-    if !frameforge_text::has_family("Lato") {
+    assert_eq!(ours("Lumen Not A Store Font").unwrap()["source"], Value::Null);
+    if !lumen_text::has_family("Lato") {
         assert_eq!(ours("Lato").unwrap()["source"], "Google Fonts");
     }
 }
@@ -28,20 +28,20 @@ fn the_store_index_says_which_missing_families_can_be_downloaded() {
 fn nothing_downloads_until_the_user_turns_downloading_on() {
     let mut s = Session::new();
     assert!(!downloads_allowed(), "off by default");
-    let Some(family) = ["Lato", "Merriweather", "Bungee Shade"].into_iter().find(|f| !frameforge_text::has_family(f)) else { return };
+    let Some(family) = ["Lato", "Merriweather", "Bungee Shade"].into_iter().find(|f| !lumen_text::has_family(f)) else { return };
     let refused = s.execute("font.download", &json!({"family": family})).unwrap_err();
     assert!(matches!(&refused, EngineError::Disabled(cmd, why) if cmd == "font.download" && why.contains("turned off")), "{refused}");
     assert!(!downloads().iter().any(|(f, _)| f == family), "no download started");
     assert_eq!(s.execute("font.downloads", &json!({})).unwrap()["allowed"], false);
 
     assert!(matches!(s.execute("font.download", &json!({})), Err(EngineError::BadParams { .. })));
-    let unknown = s.execute("font.download", &json!({"family": "Frameforge Not A Store Font"})).unwrap_err();
+    let unknown = s.execute("font.download", &json!({"family": "Lumen Not A Store Font"})).unwrap_err();
     assert!(unknown.to_string().contains("not in the font store's index"), "{unknown}");
 }
 
 #[test]
 fn a_download_reports_its_progress_then_fits_the_text_once_installed() {
-    let family = "Frameforge Download Progress";
+    let family = "Lumen Download Progress";
     let mut s = Session::new();
     jobs().insert(family.to_lowercase(), (family.into(), Download::Running { done: 50, total: 200 }));
     let r = s.execute("font.download", &json!({"family": family})).unwrap();
@@ -63,13 +63,13 @@ fn a_download_reports_its_progress_then_fits_the_text_once_installed() {
 #[test]
 fn the_font_store_offers_its_families_that_are_not_installed() {
     let found = downloadable(" merri ");
-    assert!(found.iter().all(|f| f.to_lowercase().contains("merri") && !frameforge_text::has_family(f)), "{found:?}");
-    if !frameforge_text::has_family("Merriweather") {
+    assert!(found.iter().all(|f| f.to_lowercase().contains("merri") && !lumen_text::has_family(f)), "{found:?}");
+    if !lumen_text::has_family("Merriweather") {
         assert!(found.iter().any(|f| f == "Merriweather"), "{found:?}");
     }
-    assert!(downloadable("Frameforge Not A Store Font").is_empty());
+    assert!(downloadable("Lumen Not A Store Font").is_empty());
     // Installed families never show, whatever the search.
-    let installed = frameforge_text::family_names();
+    let installed = lumen_text::family_names();
     assert!(!downloadable("").iter().any(|f| installed.iter().any(|i| i.eq_ignore_ascii_case(f))));
 
     let mut s = Session::new();

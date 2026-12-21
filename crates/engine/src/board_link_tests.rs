@@ -6,9 +6,9 @@ use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::{Arc, Mutex};
 
-use frameforge_collab::message::ClientMsg;
-use frameforge_color::PaintKind;
-use frameforge_doc::{BoardItem, NodeId, NodeKind};
+use lumen_collab::message::ClientMsg;
+use lumen_color::PaintKind;
+use lumen_doc::{BoardItem, NodeId, NodeKind};
 use serde_json::json;
 
 use crate::board::web_address;
@@ -221,7 +221,7 @@ fn diagnostics_keep_addresses_and_tokens_out_of_the_log() {
     s.execute("board.linkPreview", &json!({"id": c})).unwrap();
 
     // A background library request that fails with no library cached.
-    let link = "frameforge://join?host=h:1&file=f&token=SECRETTOKEN";
+    let link = "lumen://join?host=h:1&file=f&token=SECRETTOKEN";
     s.library_answer(link, Err(format!("couldn't reach {link}")));
 
     let messages = logged_here();
@@ -230,7 +230,7 @@ fn diagnostics_keep_addresses_and_tokens_out_of_the_log() {
     assert!(picture.len() == 1 && picture[0].contains("img.example.org"), "{messages:?}");
     assert_eq!(library.len(), 1, "{messages:?}");
     for m in picture.iter().chain(library.iter()) {
-        for secret in ["private", "cat.png", "SECRET", "pw@", "8443", "token", "frameforge://"] {
+        for secret in ["private", "cat.png", "SECRET", "pw@", "8443", "token", "lumen://"] {
             assert!(!m.contains(secret), "{secret} leaked: {m}");
         }
     }

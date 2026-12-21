@@ -2,8 +2,8 @@
 //! its name's first letter on its `color` (or the theme's hover grey).
 
 use egui::{Align2, Color32, CornerRadius, Id, Rect, Ui};
-use frameforge_engine::Session;
-use frameforge_engine::plugins::{self, Manifest, PluginIcon};
+use lumen_engine::Session;
+use lumen_engine::plugins::{self, Manifest, PluginIcon};
 
 use crate::theme::{Tokens, regular};
 
@@ -66,7 +66,7 @@ fn icon(ctx: &egui::Context, s: &Session, m: &Manifest) -> Option<egui::TextureH
 /// The letter's colour on tile colour `bg`: black or white, whichever contrasts more, which is
 /// always at least 4.5:1.
 fn ink(bg: Color32) -> Color32 {
-    if frameforge_color::Color::from_rgba8(bg.r(), bg.g(), bg.b(), 255).is_dark() { Color32::WHITE } else { Color32::BLACK }
+    if lumen_color::Color::from_rgba8(bg.r(), bg.g(), bg.b(), 255).is_dark() { Color32::WHITE } else { Color32::BLACK }
 }
 
 /// Plugin `m`'s icon drawn `px` pixels on its longer side.
@@ -78,11 +78,11 @@ fn draw_icon(s: &Session, m: &Manifest, px: f32) -> Option<egui::ColorImage> {
             if side <= 0.0 {
                 return None;
             }
-            let pix = frameforge_render::render_node(&doc, id, f64::from(px) / side)?;
+            let pix = lumen_render::render_node(&doc, id, f64::from(px) / side)?;
             Some(crate::render_worker::screen_image(&pix, doc.color_profile))
         }
         PluginIcon::Picture(bytes) => {
-            let pic = frameforge_format::thumbnail::decode_thumbnail(&bytes, px.ceil() as u32)?;
+            let pic = lumen_format::thumbnail::decode_thumbnail(&bytes, px.ceil() as u32)?;
             Some(egui::ColorImage::from_rgba_unmultiplied([pic.width as usize, pic.height as usize], &pic.rgba))
         }
     }

@@ -1,4 +1,4 @@
-//! Real-time collaboration core for Frameforge: the synced object/property model over
+//! Real-time collaboration core for Lumen: the synced object/property model over
 //! [`Document`], change sets, the session server's ordering and validation, the client's
 //! optimistic state, and the wire messages. Pure library: no networking, no UI (the WebSocket
 //! transport comes on top). The design is `docs/collab-protocol.md`.
@@ -43,7 +43,7 @@ pub use change::Target;
 pub use change::{Change, DocProp, Entry, Json, Prop};
 pub use client::{Client, HISTORY_LIMIT};
 pub use diff::{Diff, diff};
-pub use frameforge_doc::{Document, NodeId};
+pub use lumen_doc::{Document, NodeId};
 pub use history::{BatchKind, Notice};
 pub use message::{
     Accepted, Access, BranchEvent, BranchReq, BranchStatus, CatchUp, ClientMsg, EditingText, Hello, Peer, Presence, Processed, Resume, ServerMsg,

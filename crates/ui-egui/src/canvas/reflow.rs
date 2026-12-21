@@ -10,8 +10,8 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use frameforge_doc::{Document, NodeId};
-use frameforge_geom::{Affine, Vec2, translation};
+use lumen_doc::{Document, NodeId};
+use lumen_geom::{Affine, Vec2, translation};
 use web_time::Instant;
 
 use super::FigApp;
@@ -161,7 +161,7 @@ fn carried(doc: &Document, id: NodeId, moves: &HashMap<NodeId, Vec2>) -> Vec2 {
 
 /// The auto layout frames a move rearranges: those that place the dragged layers now, and those
 /// they started in (dragged out, the rest close the gap).
-fn moved_frames(ds: &frameforge_engine::DocState) -> Vec<NodeId> {
+fn moved_frames(ds: &lumen_engine::DocState) -> Vec<NodeId> {
     let Some(it) = ds.interaction.as_ref().filter(|it| it.label == "Move" || it.label == "Duplicate") else { return Vec::new() };
     let placed = |doc: &Document, id: NodeId| doc.node(id).and_then(|n| n.parent).filter(|p| ds.doc.node(*p).is_some_and(|f| f.layout.is_some()));
     let mut frames: Vec<NodeId> = Vec::new();
@@ -197,11 +197,11 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
-    use frameforge_engine::Session;
+    use lumen_engine::Session;
     use serde_json::json;
 
     fn id(v: serde_json::Value) -> NodeId {
-        frameforge_engine::params::id_of(&v["id"]).unwrap()
+        lumen_engine::params::id_of(&v["id"]).unwrap()
     }
 
     /// A row of three 50×30 children, 10 apart.

@@ -3,8 +3,8 @@
 //! The assertions are the reporter's; the helper returns its findings instead of unwrapping, so
 //! that the crate's `unwrap_used`/`panic` lints hold outside a `#[test]` function.
 
-use frameforge_doc::NodeKind;
-use frameforge_format::rest;
+use lumen_doc::NodeKind;
+use lumen_format::rest;
 use serde_json::json;
 
 /// The link of the imported text, and the warnings the import reported. `None` for a link means

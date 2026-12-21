@@ -6,8 +6,8 @@
 //! the playhead and carries a diamond that adds or removes a keyframe there.
 
 use egui::{Align2, CornerRadius, Rect, RichText, Sense, Shape, Stroke, Ui, pos2, vec2};
-use frameforge_doc::NodeId;
-use frameforge_doc::anim::motion::{self, AnimProperty, ClipKind};
+use lumen_doc::NodeId;
+use lumen_doc::anim::motion::{self, AnimProperty, ClipKind};
 use serde_json::json;
 
 use crate::FigApp;
@@ -261,11 +261,11 @@ fn commit_value(app: &mut FigApp, layer: NodeId, prop: AnimProperty, idx: usize,
     });
     let next = match current {
         Some(motion::AnimValue::Vec2(p)) => {
-            motion::AnimValue::Vec2(if idx == 0 { frameforge_geom::Vec2::new(value as f64, p.y) } else { frameforge_geom::Vec2::new(p.x, value as f64) })
+            motion::AnimValue::Vec2(if idx == 0 { lumen_geom::Vec2::new(value as f64, p.y) } else { lumen_geom::Vec2::new(p.x, value as f64) })
         }
         Some(motion::AnimValue::Color(c)) => motion::AnimValue::Color(c),
         None if matches!(prop, AnimProperty::Position | AnimProperty::Scale) => {
-            motion::AnimValue::Vec2(frameforge_geom::Vec2::new(if idx == 0 { value as f64 } else { 0.0 }, if idx == 1 { value as f64 } else { 0.0 }))
+            motion::AnimValue::Vec2(lumen_geom::Vec2::new(if idx == 0 { value as f64 } else { 0.0 }, if idx == 1 { value as f64 } else { 0.0 }))
         }
         _ => motion::AnimValue::Scalar(value as f64 / prop.display_factor().max(1e-6)),
     };

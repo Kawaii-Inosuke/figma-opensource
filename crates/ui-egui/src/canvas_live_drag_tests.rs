@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use egui::{Key, Modifiers, vec2};
-use frameforge_engine::Session;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::canvas_drag_tests::{drag_frames, frame_with_child, settle};

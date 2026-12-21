@@ -1,5 +1,5 @@
 //! The browser client (step 4 of `docs/collab-protocol.md`): the web build joins a session a
-//! desktop app hosts, or a file on a `frameforge-server` (also over `wss://` behind a TLS reverse
+//! desktop app hosts, or a file on a `lumen-server` (also over `wss://` behind a TLS reverse
 //! proxy), and publishes files to a server, through the browser's WebSocket API (`web-sys`), with
 //! the same messages as the native guest. The connection logic is the [`Driver`]'s; this file
 //! feeds it the socket's events and wakes it with a timer. Hosting a session needs the desktop
@@ -20,8 +20,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use frameforge_collab::message::{ClientMsg, LibraryReq, Presence};
-use frameforge_engine::live::{Event, HostOptions, LiveLink, NO_SESSION, NetRequest, PublishOptions, SessionId, SessionInfo};
+use lumen_collab::message::{ClientMsg, LibraryReq, Presence};
+use lumen_engine::live::{Event, HostOptions, LiveLink, NO_SESSION, NetRequest, PublishOptions, SessionId, SessionInfo};
 use wasm_bindgen::JsCast as _;
 use wasm_bindgen::closure::Closure;
 use web_sys::{BinaryType, CloseEvent, MessageEvent, WebSocket};
@@ -149,7 +149,7 @@ fn reachable(server: &Endpoint) -> Result<(), String> {
     }
     let secure_page = web_sys::window().and_then(|w| w.location().protocol().ok()).is_some_and(|p| p == "https:");
     if secure_page && !server.secure && !server.loopback() {
-        return Err("this page was loaded over https, and browsers block unencrypted ws:// connections; use a wss:// address (a server behind TLS), open Frameforge from an http:// address (like http://localhost:8767), or use the desktop app".into());
+        return Err("this page was loaded over https, and browsers block unencrypted ws:// connections; use a wss:// address (a server behind TLS), open Lumen from an http:// address (like http://localhost:8767), or use the desktop app".into());
     }
     Ok(())
 }

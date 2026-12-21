@@ -1,4 +1,4 @@
-use frameforge_engine::Session;
+use lumen_engine::Session;
 use serde_json::json;
 
 fn scopes(session: &Session, variable: &str) -> Option<Vec<String>> {

@@ -14,11 +14,11 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use frameforge_collab::message::{
+use lumen_collab::message::{
     self, Admin, AdminReply, ClientMsg, HostInfo, LibraryReply, LibraryReq, Manage, OpenHosting, OpenLibrary, OpenPlugins, PROTOCOL, PluginReply,
     PluginReq, ServerMsg,
 };
-use frameforge_engine::live::{Event, NetReply, NetRequest, Shared, Status};
+use lumen_engine::live::{Event, NetReply, NetRequest, Shared, Status};
 
 use crate::invite::{Endpoint, Invite, Lookup};
 use crate::requests::{self, Publish, REFUSED};

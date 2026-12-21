@@ -5,9 +5,9 @@
 //! driven modifiers are Cmd/Alt/Shift only, which mean the same on every platform.
 
 use egui::{Event, Key, Modifiers, pos2};
-use frameforge_doc::{NodeId, TextDecoration};
-use frameforge_engine::Session;
-use frameforge_engine::keymap::{self, KEYS, Platform};
+use lumen_doc::{NodeId, TextDecoration};
+use lumen_engine::Session;
+use lumen_engine::keymap::{self, KEYS, Platform};
 use serde_json::json;
 
 use crate::RightTab;
@@ -206,7 +206,7 @@ fn shortcuts_panel_opens_switches_tabs_and_searches() {
     // Ctrl+Shift+? (Control on macOS too).
     press(&mut u, Key::Questionmark, Modifiers { ctrl: true, command: !cfg!(target_os = "macos"), shift: true, ..Modifiers::NONE });
     assert!(u.app.ui.shortcuts_panel, "Ctrl+Shift+? opens the panel");
-    for g in frameforge_engine::keymap::Group::ALL {
+    for g in lumen_engine::keymap::Group::ALL {
         u.app.ui.shortcuts_tab = g;
         u.frame(vec![]);
     }

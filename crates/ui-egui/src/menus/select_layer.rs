@@ -24,19 +24,19 @@ pub(super) fn select_layer_menu(app: &mut FigApp, ui: &mut Ui, pos: egui::Pos2, 
     let p = app.to_page(pos);
     let Ok(ds) = app.session.ds() else { return false };
     let tol = 2.0 / ds.view.zoom.max(1e-6);
-    let opts = frameforge_doc::geometry::HitOpts { locked: true, ..Default::default() };
-    let layers: Vec<(frameforge_doc::NodeId, usize, String, bool)> = {
-        let result = frameforge_engine::booleans::result_outline(&ds.doc, &ds.selection);
-        let image = |paint: &frameforge_color::ImagePaint, n: &frameforge_doc::Node, lp: frameforge_geom::Point| {
-            frameforge_engine::image_hit::coverage(&ds.doc, paint, n, lp)
+    let opts = lumen_doc::geometry::HitOpts { locked: true, ..Default::default() };
+    let layers: Vec<(lumen_doc::NodeId, usize, String, bool)> = {
+        let result = lumen_engine::booleans::result_outline(&ds.doc, &ds.selection);
+        let image = |paint: &lumen_color::ImagePaint, n: &lumen_doc::Node, lp: lumen_geom::Point| {
+            lumen_engine::image_hit::coverage(&ds.doc, paint, n, lp)
         };
-        frameforge_doc::geometry::layers_at_opts(&ds.doc, ds.page, p, tol, Some(&result), opts, Some(&image))
+        lumen_doc::geometry::layers_at_opts(&ds.doc, ds.page, p, tol, Some(&result), opts, Some(&image))
             .into_iter()
             .take(40)
             .filter_map(|(id, depth)| {
                 ds.doc.node(id).map(|n| {
                     let name = if n.name.is_empty() { n.kind.type_name().to_lowercase() } else { n.name.clone() };
-                    (id, depth, name, frameforge_engine::tools::locked_in(&ds.doc, id))
+                    (id, depth, name, lumen_engine::tools::locked_in(&ds.doc, id))
                 })
             })
             .collect()

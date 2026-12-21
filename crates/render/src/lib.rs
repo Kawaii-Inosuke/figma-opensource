@@ -1,4 +1,4 @@
-//! The Frameforge renderer.
+//! The Lumen renderer.
 //!
 //! [`render_view`] draws a page region at any zoom into a premultiplied RGBA pixmap (the canvas);
 //! [`render_node`] rasterises one node for export at a scale. Everything is CPU (tiny-skia) so it
@@ -31,9 +31,9 @@ pub use export_depth::{ExportDepthError, MAX_EXPORT_DEPTH, check_export_depth};
 pub use retained::{Begun, Retained, Steps, Work};
 pub use tiny_skia::{FillRule, Pixmap};
 
-use frameforge_color::{Color, ColorProfile};
-use frameforge_doc::{Document, ExportFormat, NodeId, NodeKind};
-use frameforge_geom::{Affine, Rect};
+use lumen_color::{Color, ColorProfile};
+use lumen_doc::{Document, ExportFormat, NodeId, NodeKind};
+use lumen_geom::{Affine, Rect};
 
 /// Which part of a page to draw, and how big.
 #[derive(Clone, Debug)]
@@ -90,7 +90,7 @@ pub struct Options {
     /// background is).
     pub dots: Option<Dots>,
     /// The interface is dark: sections draw their preset colours in dark tones (see
-    /// [`frameforge_doc::section_dark_tone`]). The canvas only; the stored colours are unchanged.
+    /// [`lumen_doc::section_dark_tone`]). The canvas only; the stored colours are unchanged.
     pub dark_sections: bool,
 }
 
@@ -100,7 +100,7 @@ pub(crate) fn new_pixmap(w: u32, h: u32) -> Option<Pixmap> {
     Pixmap::new(w, h)
 }
 
-/// The largest backdrop radius (background blur, glass: see [`frameforge_doc::Effect::backdrop_radius`])
+/// The largest backdrop radius (background blur, glass: see [`lumen_doc::Effect::backdrop_radius`])
 /// in the document (0 without any).
 pub(crate) fn max_backdrop_blur(doc: &Document) -> f64 {
     doc.max_backdrop_radius()
@@ -231,7 +231,7 @@ pub const RENDER_STACK: usize = 8 << 20;
 #[cfg(not(target_arch = "wasm32"))]
 fn band_pool() -> Option<&'static rayon::ThreadPool> {
     static POOL: std::sync::OnceLock<Option<rayon::ThreadPool>> = std::sync::OnceLock::new();
-    POOL.get_or_init(|| rayon::ThreadPoolBuilder::new().thread_name(|i| format!("frameforge-band-{i}")).stack_size(RENDER_STACK).build().ok()).as_ref()
+    POOL.get_or_init(|| rayon::ThreadPoolBuilder::new().thread_name(|i| format!("lumen-band-{i}")).stack_size(RENDER_STACK).build().ok()).as_ref()
 }
 
 /// [`render_bands_with`] for backdrop radii up to the file's largest.
@@ -413,12 +413,12 @@ pub fn render_alone(doc: &Document, id: NodeId, view: &View, how: Alone) -> Opti
     n.is_mask = false;
     match how {
         Alone::WithEffects => {
-            n.effects.retain(|e| !matches!(e.kind, frameforge_doc::EffectKind::BackgroundBlur(_) | frameforge_doc::EffectKind::Glass(_)))
+            n.effects.retain(|e| !matches!(e.kind, lumen_doc::EffectKind::BackgroundBlur(_) | lumen_doc::EffectKind::Glass(_)))
         }
         Alone::Plain => {
             n.effects.clear();
             n.opacity = 1.0;
-            n.blend = frameforge_color::BlendMode::Normal;
+            n.blend = lumen_color::BlendMode::Normal;
         }
     }
     let mut pix = Pixmap::new(view.width.clamp(1, 16_384), view.height.clamp(1, 16_384))?;
@@ -442,10 +442,10 @@ pub fn raster_bounds(doc: &Document, id: NodeId) -> Option<Rect> {
 /// and stroke outlines it draws (see [`drawn_bounds`]), so a stroke inside its frame leaves the
 /// export the frame's size; the renderer's own bounds ([`Document::world_render_bounds`]) only
 /// bound how far a stroke can reach. Drop shadows count as far as their blur radius (see
-/// [`frameforge_doc::Node::own_export_bounds`]), and a layer inside that draws nothing (no visible
+/// [`lumen_doc::Node::own_export_bounds`]), and a layer inside that draws nothing (no visible
 /// paint, effect or children) doesn't count.
 pub fn export_bounds(doc: &Document, id: NodeId) -> Option<Rect> {
-    let own = |n: &frameforge_doc::Node, world: Affine| {
+    let own = |n: &lumen_doc::Node, world: Affine| {
         (!n.draws_nothing()).then(|| drawn_bounds(doc, n, world).unwrap_or_else(|| n.own_export_bounds(world)))
     };
     // A layer that draws nothing at all exports at its box.
@@ -458,14 +458,14 @@ pub fn export_bounds(doc: &Document, id: NodeId) -> Option<Rect> {
 /// size, and as its dashes, whose square ends can stand out past it round a curve. `None` where
 /// those outlines don't cover what it paints: text (glyphs and their
 /// strokes), a layer without an outline of its own, and drop shadows whose spread grows the
-/// outline (see [`frameforge_doc::Node::outline_spreads`]).
-fn drawn_bounds(doc: &Document, n: &frameforge_doc::Node, world: Affine) -> Option<Rect> {
+/// outline (see [`lumen_doc::Node::outline_spreads`]).
+fn drawn_bounds(doc: &Document, n: &lumen_doc::Node, world: Affine) -> Option<Rect> {
     if matches!(n.kind, NodeKind::Text(_)) || n.outline_spreads().next().is_some() {
         return None;
     }
     let shape = match n.kind {
         NodeKind::BooleanOp { .. } => node_outline(doc, n).map(|(p, _)| p),
-        _ => frameforge_doc::geometry::shape_path(n),
+        _ => lumen_doc::geometry::shape_path(n),
     };
     let stroke = stroke_fill(doc, n).map(|(p, _)| p);
     let solid = (!n.stroke.dashes.is_empty())
@@ -475,8 +475,8 @@ fn drawn_bounds(doc: &Document, n: &frameforge_doc::Node, world: Affine) -> Opti
             stroke_fill(doc, &undashed).map(|(p, _)| p)
         })
         .flatten();
-    let placed = |p: &frameforge_geom::BezPath| {
-        use frameforge_geom::kurbo::Shape;
+    let placed = |p: &lumen_geom::BezPath| {
+        use lumen_geom::kurbo::Shape;
         let mut p = p.clone();
         p.apply_affine(world);
         (!p.elements().is_empty()).then(|| p.bounding_box())
@@ -686,7 +686,7 @@ pub fn encode_webp(p: &Pixmap) -> Result<Vec<u8>, String> {
 /// a Display P3 WebP embeds it (an untagged WebP is read as sRGB). JPEG at quality 90. SVG, PDF and
 /// Vector Drawable are not pixel formats: an error.
 pub fn encode_export(p: &Pixmap, format: ExportFormat, profile: ColorProfile) -> Result<Vec<u8>, String> {
-    encode_export_with(p, format, profile, frameforge_doc::ExportSetting::DEFAULT_QUALITY)
+    encode_export_with(p, format, profile, lumen_doc::ExportSetting::DEFAULT_QUALITY)
 }
 
 /// [`encode_export`] with the JPEG `quality` (1-100); the other formats ignore it.

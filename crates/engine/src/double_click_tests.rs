@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::Session;
 use crate::params::id_of;
 use crate::tools::{PointerEvent, PointerKind};
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd}: {e}"))
@@ -17,7 +17,7 @@ fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
 fn scene(s: &mut Session) -> (NodeId, NodeId) {
     // The text is measured with a font: without craft-fonts that is a system one, scanned here
     // rather than by whichever test happens to run first (#333).
-    frameforge_text::scan_system_fonts();
+    lumen_text::scan_system_fonts();
     let f = id_of(&ex(s, "frame.create", json!({"x": 0, "y": 0, "width": 400, "height": 300}))["id"]).unwrap();
     let r = id_of(&ex(s, "shape.rectangle", json!({"x": 40, "y": 40, "width": 200, "height": 60, "parent": f}))["id"]).unwrap();
     let t = id_of(&ex(s, "text.create", json!({"text": "Hi there", "x": 60, "y": 60, "parent": f, "props": {"fontSize": 16}}))["id"]).unwrap();
@@ -145,7 +145,7 @@ fn alt_double_click(s: &mut Session, x: f64, y: f64, zoom: f64) {
 /// doesn't size keeps the double-click's old meaning.
 #[test]
 fn a_double_click_on_an_auto_layout_edge_hugs_and_with_alt_fills() {
-    use frameforge_doc::Sizing;
+    use lumen_doc::Sizing;
     let mut s = Session::new();
     let f = id_of(&ex(&mut s, "frame.create", json!({"x": 0, "y": 0, "width": 400, "height": 100}))["id"]).unwrap();
     ex(&mut s, "node.set", json!({"id": f, "props": {"layout": "horizontal", "padding": 0, "gap": 0}}));
@@ -212,8 +212,8 @@ fn a_double_click_on_an_auto_layout_edge_hugs_and_with_alt_fills() {
 /// one undo step; inside the text, or on an Auto width one, it still enters the text.
 #[test]
 fn a_double_click_on_a_text_side_edge_sets_auto_width() {
-    use frameforge_doc::TextAutoResize;
-    frameforge_text::scan_system_fonts();
+    use lumen_doc::TextAutoResize;
+    lumen_text::scan_system_fonts();
     let mut s = Session::new();
     let t = id_of(&ex(&mut s, "text.create", json!({"text": "Hi", "x": 0, "y": 0, "props": {"fontSize": 16}}))["id"]).unwrap();
     let mode = |s: &Session| s.doc().unwrap().node(t).unwrap().kind.text().unwrap().auto_resize;

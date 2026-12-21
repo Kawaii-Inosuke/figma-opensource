@@ -6,14 +6,14 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
-use frameforge_color::Color;
-use frameforge_doc::NodeId;
+use lumen_color::Color;
+use lumen_doc::NodeId;
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd}: {e}"))
 }
 
-fn node(s: &Session, id: NodeId) -> frameforge_doc::Node {
+fn node(s: &Session, id: NodeId) -> lumen_doc::Node {
     s.doc().unwrap().node(id).unwrap().clone()
 }
 

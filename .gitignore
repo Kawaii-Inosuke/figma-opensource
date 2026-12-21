@@ -34,6 +34,11 @@ packaging/server/.env
 
 
 # Lumen team code and GitHub token: never commit
-team.lumen
+team.key
 *.token.txt
 lumen-github-token.txt
+
+# Driver logs written when the app runs from a tool folder
+%PROGRAMDATA%/
+NVIDIA Corporation/
+*.exe.log

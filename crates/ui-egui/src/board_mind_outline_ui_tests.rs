@@ -2,8 +2,8 @@
 //! whose rows select, rename, add, indent, outdent and reorder its nodes, drawn headless.
 
 use egui::{Event, Key, Modifiers, Pos2, vec2};
-use frameforge_doc::{BoardItem, NodeId};
-use frameforge_engine::board::{mind_outline, text_of};
+use lumen_doc::{BoardItem, NodeId};
+use lumen_engine::board::{mind_outline, text_of};
 use serde_json::json;
 
 use crate::board_ui_tests::{board, click, mind_map, select};

@@ -1,8 +1,8 @@
 //! Video triggers and actions, and a video fill's playback options: what the commands take and
 //! refuse, and that the options are saved. The player's side is `ui-egui`'s `present/media_tests`.
 
-use frameforge_color::{ImageScaleMode, Paint, PaintKind};
-use frameforge_doc::NodeId;
+use lumen_color::{ImageScaleMode, Paint, PaintKind};
+use lumen_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -20,9 +20,9 @@ fn rect(s: &mut Session, x: f64) -> NodeId {
 fn setup() -> (Session, NodeId, NodeId) {
     let mut s = Session::new();
     let (video, plain) = (rect(&mut s, 0.0), rect(&mut s, 100.0));
-    let bytes = frameforge_format::video::test_clip(&[30, 220, 120]).unwrap();
+    let bytes = lumen_format::video::test_clip(&[30, 220, 120]).unwrap();
     let doc = s.doc_mut().unwrap();
-    let (hash, ..) = frameforge_format::add_image(doc, bytes).unwrap();
+    let (hash, ..) = lumen_format::add_image(doc, bytes).unwrap();
     doc.get_mut(video).unwrap().fills = vec![Paint::image(hash, ImageScaleMode::Fill)];
     (s, video, plain)
 }
@@ -63,14 +63,14 @@ fn playback_options_are_saved_and_say_no_sound_is_played() {
     assert!(s.execute("proto.videoPlayback", &json!({"id": plain, "loop": false})).is_err(), "a layer without a video is refused");
     assert!(s.execute("proto.videoPlayback", &json!({"id": video, "loop": "sometimes"})).is_err());
 
-    let text = frameforge_format::to_json(s.doc().unwrap()).unwrap().to_string();
-    let (back, _) = frameforge_format::from_json(&text).unwrap();
+    let text = lumen_format::to_json(s.doc().unwrap()).unwrap().to_string();
+    let (back, _) = lumen_format::from_json(&text).unwrap();
     let PaintKind::Image(img) = &back.node(video).unwrap().fills[0].kind else { panic!("an image fill") };
     assert!(!img.video.autoplay && !img.video.looping && !img.video.muted, "the options survive a save: {:?}", img.video);
     // A file saved before the options existed (no `video` key) plays as it did: on, looping, muted.
     let old = text.replace(r#","video":{"autoplay":false,"loop":false,"muted":false}"#, "");
     assert_ne!(old, text, "the saved options are where this test expects them");
-    let (old, _) = frameforge_format::from_json(&old).unwrap();
+    let (old, _) = lumen_format::from_json(&old).unwrap();
     let PaintKind::Image(img) = &old.node(video).unwrap().fills[0].kind else { panic!("an image fill") };
     assert!(img.video.autoplay && img.video.looping && img.video.muted);
 }

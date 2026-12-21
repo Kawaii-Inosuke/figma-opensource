@@ -1,8 +1,8 @@
 //! Outline stroke keeps the renderer's holes and existing property ownership.
 
-use frameforge_doc::{Document, NodeId, NodeKind};
-use frameforge_engine::Session;
-use frameforge_render::{Options, View, render_view};
+use lumen_doc::{Document, NodeId, NodeKind};
+use lumen_engine::Session;
+use lumen_render::{Options, View, render_view};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, command: &str, params: Value) -> Value {
@@ -58,7 +58,7 @@ fn outline_keeps_rings_through_undo_and_native_reopen() {
         assert!(after.node(id).unwrap().strokes.is_empty());
         assert_eq!(s.selection(), vec![group]);
         assert_eq!(s.undo_depth(), (depth.0 + 1, 0));
-        let (loaded, notes) = frameforge_format::load_bytes(&frameforge_format::save_bytes(&after, None).unwrap()).unwrap();
+        let (loaded, notes) = lumen_format::load_bytes(&lumen_format::save_bytes(&after, None).unwrap()).unwrap();
         assert!(notes.is_empty(), "{notes:?}");
         same_pixels(&pixels(&loaded), &expected);
         assert!(s.undo().unwrap());

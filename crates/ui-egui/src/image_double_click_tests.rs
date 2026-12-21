@@ -3,9 +3,9 @@
 
 use base64::Engine as _;
 use egui::{Event, Modifiers, PointerButton, Pos2};
-use frameforge_color::{ImageScaleMode, PaintKind};
-use frameforge_doc::NodeId;
-use frameforge_engine::Session;
+use lumen_color::{ImageScaleMode, PaintKind};
+use lumen_doc::NodeId;
+use lumen_engine::Session;
 use serde_json::json;
 
 use crate::colorpicker::PickerTarget;

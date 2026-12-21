@@ -4,8 +4,8 @@
 
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, Pos2, vec2};
-use frameforge_doc::{BoardItem, NodeId, Stamp};
-use frameforge_engine::board::{Emote, EmoteBurst};
+use lumen_doc::{BoardItem, NodeId, Stamp};
+use lumen_engine::board::{Emote, EmoteBurst};
 use serde_json::json;
 
 use crate::board_ui_tests::board;

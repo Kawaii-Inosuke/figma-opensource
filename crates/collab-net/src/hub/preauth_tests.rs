@@ -5,8 +5,8 @@ use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
-use frameforge_collab::message::{self, ClientMsg, ServerMsg, Signal};
-use frameforge_collab::{Client, Server};
+use lumen_collab::message::{self, ClientMsg, ServerMsg, Signal};
+use lumen_collab::{Client, Server};
 use tungstenite::{Bytes, Message};
 
 use super::{Admission, Backend, Closing, Hosting};

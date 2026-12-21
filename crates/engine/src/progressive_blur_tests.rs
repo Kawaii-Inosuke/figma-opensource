@@ -6,13 +6,13 @@ use serde_json::json;
 use crate::Session;
 use crate::codegen::{CodeLang, code_for};
 use crate::params::id_of;
-use frameforge_doc::{Blur, BlurType, EffectKind, MAX_BLUR_RADIUS};
+use lumen_doc::{Blur, BlurType, EffectKind, MAX_BLUR_RADIUS};
 
-fn rect(s: &mut Session) -> frameforge_doc::NodeId {
+fn rect(s: &mut Session) -> lumen_doc::NodeId {
     id_of(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 60})).unwrap()["id"]).unwrap()
 }
 
-fn blur(s: &Session, id: frameforge_doc::NodeId, i: usize) -> Blur {
+fn blur(s: &Session, id: lumen_doc::NodeId, i: usize) -> Blur {
     s.doc().unwrap().node(id).unwrap().effects[i].blur().cloned().unwrap()
 }
 
@@ -102,8 +102,8 @@ fn hostile_progressive_values_are_capped_and_render() {
         assert!(e.blur().unwrap().max_radius() <= MAX_BLUR_RADIUS);
     }
     let page = doc.first_page().unwrap();
-    let view = frameforge_render::View { origin: (-20.0, -20.0), scale: 1.0, width: 160, height: 120 };
-    assert!(frameforge_render::render_view(doc, page, &view, &frameforge_render::Options::default()).is_some());
+    let view = lumen_render::View { origin: (-20.0, -20.0), scale: 1.0, width: 160, height: 120 };
+    assert!(lumen_render::render_view(doc, page, &view, &lumen_render::Options::default()).is_some());
     let props = crate::devinspect::properties(doc, r);
     assert!(props.iter().any(|s| s.title == "Effects"));
 }

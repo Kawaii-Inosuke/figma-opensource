@@ -6,9 +6,9 @@ use serde_json::{Value, json};
 use crate::Session;
 use crate::params::id_of;
 use crate::tools::{PointerEvent, PointerKind, pressure_profile};
-use frameforge_doc::{NodeId, NodeKind};
-use frameforge_geom::Point;
-use frameforge_geom::kurbo::PathEl;
+use lumen_doc::{NodeId, NodeKind};
+use lumen_geom::Point;
+use lumen_geom::kurbo::PathEl;
 
 fn id(v: Value) -> NodeId {
     id_of(&v["id"]).unwrap()
@@ -24,9 +24,9 @@ fn line(s: &mut Session) -> NodeId {
 /// The alpha of the page's layers at page point (`x`, `y`), rendered at 1x without the page colour.
 fn alpha(s: &Session, x: f64, y: f64) -> u8 {
     let doc = s.doc().unwrap();
-    let view = frameforge_render::View { origin: (x - 1.0, y - 1.0), scale: 1.0, width: 3, height: 3 };
-    let mut pix = frameforge_render::Pixmap::new(3, 3).unwrap();
-    frameforge_render::render_nodes_into(doc, &doc.node(s.page().unwrap()).unwrap().children, &view, &mut pix);
+    let view = lumen_render::View { origin: (x - 1.0, y - 1.0), scale: 1.0, width: 3, height: 3 };
+    let mut pix = lumen_render::Pixmap::new(3, 3).unwrap();
+    lumen_render::render_nodes_into(doc, &doc.node(s.page().unwrap()).unwrap().children, &view, &mut pix);
     pix.data()[(3 + 1) * 4 + 3]
 }
 
@@ -61,8 +61,8 @@ fn brushes_draw_along_the_stroke_and_outline_to_vectors() {
     // Exports draw it too.
     s.execute("stroke.brush", &json!({"ids": [v], "preset": "stars"})).unwrap();
     let doc = s.doc().unwrap();
-    assert!(frameforge_svg::export_svg(doc, &[v], &frameforge_svg::SvgOptions::default()).unwrap().contains("<path"));
-    assert!(frameforge_pdf::export_nodes_pdf(doc, &[v]).is_ok());
+    assert!(lumen_svg::export_svg(doc, &[v], &lumen_svg::SvgOptions::default()).unwrap().contains("<path"));
+    assert!(lumen_pdf::export_nodes_pdf(doc, &[v]).is_ok());
 }
 
 #[test]
@@ -113,7 +113,7 @@ fn the_pencil_records_pressure_and_its_brush() {
 /// frame"), and the stroke in progress previews in that colour.
 #[test]
 fn the_pencil_draws_white_on_a_dark_background() {
-    use frameforge_color::Color;
+    use lumen_color::Color;
     let mut s = Session::new();
     s.execute("tool.set", &json!({"tool": "pencil"})).unwrap();
     // A stroke from (x, y); its colour, and the preview colour the overlay carried while drawing.
@@ -184,12 +184,12 @@ fn the_pencil_keeps_its_stroke_where_it_was_drawn() {
             s.pointer(&PointerEvent::at(PointerKind::Up, last.0, last.1, 1.0)).unwrap();
             // The layer the stroke made, and only it.
             let doc = s.doc().unwrap();
-            let made: Vec<&frameforge_doc::Node> =
+            let made: Vec<&lumen_doc::Node> =
                 doc.nodes().filter(|n| !before.contains(&n.id) && matches!(n.kind, NodeKind::Vector { .. })).collect();
             let [n] = made[..] else { panic!("{what}: {} vectors made", made.len()) };
             let NodeKind::Vector { network } = &n.kind else { panic!("{what}: not a vector") };
             let drawn = doc.world_transform(n.id) * network.stroke_path();
-            let polyline = frameforge_geom::BezPath::from_vec(
+            let polyline = lumen_geom::BezPath::from_vec(
                 samples
                     .iter()
                     .enumerate()
@@ -198,7 +198,7 @@ fn the_pencil_keeps_its_stroke_where_it_was_drawn() {
             );
             let d = crate::vector_behaviour_tests::strays(&drawn, &polyline);
             assert!(d <= 1.5, "{what}: the stroke strays {d} from the samples: {}", drawn.to_svg());
-            let samples_box = frameforge_geom::points_bounds(samples.iter().map(|(x, y)| Point::new(*x, *y))).unwrap();
+            let samples_box = lumen_geom::points_bounds(samples.iter().map(|(x, y)| Point::new(*x, *y))).unwrap();
             let node_box = doc.world_bounds(n.id).unwrap();
             if tool == "pencil" {
                 assert!(samples_box.inflate(1.5, 1.5).contains_rect(node_box), "{what}: the layer {node_box:?}, the samples {samples_box:?}");

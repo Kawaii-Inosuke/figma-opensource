@@ -7,9 +7,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use egui::{Align2, CornerRadius, Id, Rect, Sense, Ui, pos2, vec2};
-use frameforge_doc::{Document, NodeId};
-use frameforge_engine::branches::{self, BranchState, Review, Side, SideChanges};
-use frameforge_engine::devcompare::ChangeKind;
+use lumen_doc::{Document, NodeId};
+use lumen_engine::branches::{self, BranchState, Review, Side, SideChanges};
+use lumen_engine::devcompare::ChangeKind;
 use serde_json::json;
 
 use crate::FigApp;

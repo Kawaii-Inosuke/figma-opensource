@@ -1,8 +1,8 @@
 //! A straight board connector's own bend points: dragged out of the middle of a run, dragged
 //! again, double-clicked away or removed by command; kept as either end moves, saved with the file.
 
-use frameforge_doc::{ConnectorPath, MAX_RUNS, NodeId};
-use frameforge_geom::Point;
+use lumen_doc::{ConnectorPath, MAX_RUNS, NodeId};
+use lumen_geom::Point;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -150,7 +150,7 @@ fn bends_are_saved_and_kept_when_an_end_is_moved_elsewhere() {
     let c = connector(&s, k);
     assert!(matches!(&c.path, Some(ConnectorPath::Bends { at }) if at.len() == 1), "{c:?}");
     let saved = serde_json::to_value(&c).unwrap();
-    assert_eq!(serde_json::from_value::<frameforge_doc::Connector>(saved).unwrap(), c);
+    assert_eq!(serde_json::from_value::<lumen_doc::Connector>(saved).unwrap(), c);
     let other = id(&s.execute("board.shape", &json!({"x": 300, "y": -400, "width": 100, "height": 100})).unwrap(), "id");
     s.execute("board.reattach", &json!({"id": k, "end": "to", "target": other})).unwrap();
     assert_eq!(drawn(&s, k).len(), 3, "the bend stays");

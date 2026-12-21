@@ -1,4 +1,4 @@
-//! The hub every host runs, for one file (a session the app hosts) or many (`frameforge-server`):
+//! The hub every host runs, for one file (a session the app hosts) or many (`lumen-server`):
 //! a WebSocket listener, a reader and a writer thread per connection, and one hub thread that owns
 //! a collaboration core [`Server`] per open file and routes its messages.
 //!
@@ -30,12 +30,12 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use frameforge_collab::message::{
+use lumen_collab::message::{
     self, Access, Admin, AdminReply, ClientMsg, Hello, HostInfo, LibraryReply, LibraryReq, Manage, OpenHosting, OpenLibrary, OpenPlugins, PROTOCOL,
     PluginReply, PluginReq, Presence, Resolve, ResolveTeam, ServerMsg, reads_hosting,
 };
-use frameforge_collab::{Outgoing, Server};
-use frameforge_engine::live::{Event, MAX_NAME, PEOPLE, sanitize};
+use lumen_collab::{Outgoing, Server};
+use lumen_engine::live::{Event, MAX_NAME, PEOPLE, sanitize};
 use tungstenite::handshake::server::{ErrorResponse, Request, Response};
 use tungstenite::protocol::frame::coding::CloseCode;
 use tungstenite::protocol::{CloseFrame, Role, WebSocket};
@@ -358,7 +358,7 @@ impl<B: Backend> Hub<B> {
             && let Some(room) = self.rooms.get(file)
             && let Err(reason) = self.backend.room(file, &room.server, n)
         {
-            let reject = ServerMsg::Branch(Box::new(frameforge_collab::BranchEvent::Rejected { id: req.id().to_string(), reason }));
+            let reject = ServerMsg::Branch(Box::new(lumen_collab::BranchEvent::Rejected { id: req.id().to_string(), reason }));
             return self.queue(file, vec![Outgoing::To(id, reject)]);
         }
         let Some(room) = self.rooms.get_mut(file) else { return };

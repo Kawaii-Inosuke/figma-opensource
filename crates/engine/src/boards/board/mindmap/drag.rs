@@ -6,8 +6,8 @@
 
 use std::collections::BTreeSet;
 
-use frameforge_doc::{BoardItem, Document, MIND_MAX_NODES, NodeId};
-use frameforge_geom::{Point, Rect, Vec2};
+use lumen_doc::{BoardItem, Document, MIND_MAX_NODES, NodeId};
+use lumen_geom::{Point, Rect, Vec2};
 use serde_json::json;
 
 use super::super::{Result, Session, is_board};

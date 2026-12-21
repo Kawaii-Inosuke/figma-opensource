@@ -1,6 +1,6 @@
 //! Node property types: strokes, effects, corners, constraints, auto layout, grids, exports.
 
-use frameforge_color::{BlendMode, Color, ColorProfile};
+use lumen_color::{BlendMode, Color, ColorProfile};
 use serde::{Deserialize, Serialize};
 
 /// Where a stroke sits relative to the shape edge.
@@ -104,7 +104,7 @@ pub struct StrokeProps {
 }
 
 /// A brush stroke: the stroke drawn with a built-in brush shape (`preset`, an id of
-/// `frameforge_pathops::brush::PRESETS`), stretched along the path or scattered along it every
+/// `lumen_pathops::brush::PRESETS`), stretched along the path or scattered along it every
 /// `spacing` stroke weights with repeatable jitter from `seed`. A width profile scales it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -1012,8 +1012,8 @@ impl Effect {
 pub struct Corners {
     pub radii: [f64; 4],
     pub smoothing: f64,
-    #[serde(skip_serializing_if = "frameforge_geom::CornerStyle::is_round")]
-    pub style: frameforge_geom::CornerStyle,
+    #[serde(skip_serializing_if = "lumen_geom::CornerStyle::is_round")]
+    pub style: lumen_geom::CornerStyle,
 }
 
 impl Corners {

@@ -1,8 +1,8 @@
 //! Frame guides: guides kept on a frame in its own coordinates, moving with it, saved with the file,
 //! copied with the frame, and snapped to by the layers inside it.
 
-use frameforge_doc::NodeId;
-use frameforge_geom::Rect;
+use lumen_doc::NodeId;
+use lumen_geom::Rect;
 use serde_json::json;
 
 use crate::Session;
@@ -86,8 +86,8 @@ fn frame_guides_move_with_the_frame_and_snap_its_layers() {
 fn frame_guides_are_saved_and_copied_with_the_frame() {
     let (mut s, frame, _) = setup();
     s.execute("guide.add", &json!({"frame": frame, "vertical": false, "offset": 12})).unwrap();
-    let bytes = frameforge_format::save_bytes(s.doc().unwrap(), None).unwrap();
-    let (doc, _) = frameforge_format::load_bytes(&bytes).unwrap();
+    let bytes = lumen_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    let (doc, _) = lumen_format::load_bytes(&bytes).unwrap();
     assert_eq!(doc.node(frame).unwrap().guides.iter().map(|g| g.offset).collect::<Vec<_>>(), vec![12.0]);
     s.execute("select.set", &json!({"ids": [frame]})).unwrap();
     s.execute("edit.duplicate", &json!({})).unwrap();

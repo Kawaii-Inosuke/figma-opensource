@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use frameforge_doc::{BoardItem, NodeId};
+use lumen_doc::{BoardItem, NodeId};
 use serde_json::json;
 
 use crate::Session;

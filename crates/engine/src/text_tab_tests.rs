@@ -3,7 +3,7 @@
 //! all of its text selected; hidden and locked text is passed over, and at either end the key
 //! does nothing.
 
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;

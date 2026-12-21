@@ -7,10 +7,10 @@ use std::net::{SocketAddr, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use frameforge_collab::message::{self, Access, CatchUp, ClientMsg, Hello, Presence, ServerMsg, Signal};
-use frameforge_collab::{Client, Limits};
-use frameforge_doc::{Document, NodeId};
-use frameforge_engine::live::{Event, PEOPLE, Status, TOO_LARGE_TO_JOIN};
+use lumen_collab::message::{self, Access, CatchUp, ClientMsg, Hello, Presence, ServerMsg, Signal};
+use lumen_collab::{Client, Limits};
+use lumen_doc::{Document, NodeId};
+use lumen_engine::live::{Event, PEOPLE, Status, TOO_LARGE_TO_JOIN};
 use tungstenite::protocol::WebSocket;
 use tungstenite::{Bytes, Message};
 
@@ -198,10 +198,10 @@ fn guests_join_and_see_each_other() {
     assert!(
         ap.events.iter().any(|e| matches!(
             e,
-            Event::Sync(ServerMsg::Welcome { catch_up: frameforge_collab::CatchUp::Snapshot(snapshot), .. }) if !snapshot.is_empty()
+            Event::Sync(ServerMsg::Welcome { catch_up: lumen_collab::CatchUp::Snapshot(snapshot), .. }) if !snapshot.is_empty()
         ) || matches!(
             e,
-            Event::Sync(ServerMsg::Welcome { catch_up: frameforge_collab::CatchUp::DeltaSnapshot(bytes), .. }) if !bytes.is_empty()
+            Event::Sync(ServerMsg::Welcome { catch_up: lumen_collab::CatchUp::DeltaSnapshot(bytes), .. }) if !bytes.is_empty()
         )),
         "the welcome carries the document for the sync client"
     );
@@ -306,7 +306,7 @@ fn a_view_token_lets_people_look_and_not_edit() {
 /// would refuse the value when it reaches them. The error names the lists and the way out.
 #[test]
 fn a_file_with_review_settings_past_the_limits_is_not_shared() {
-    use frameforge_doc::{DesignReview, MAX_DISABLED, MAX_RADII};
+    use lumen_doc::{DesignReview, MAX_DISABLED, MAX_RADII};
 
     let probe = Probe::new();
     let mut doc = Document::new("Shared file");
@@ -615,7 +615,7 @@ fn guests_reconnect_after_a_network_failure() {
     let second = gp.me();
     assert_eq!(first, second, "a reconnect resumes as the same client");
     assert!(
-        gp.events.iter().any(|e| matches!(e, Event::Sync(ServerMsg::Welcome { catch_up: frameforge_collab::CatchUp::Delta(_), .. }))),
+        gp.events.iter().any(|e| matches!(e, Event::Sync(ServerMsg::Welcome { catch_up: lumen_collab::CatchUp::Delta(_), .. }))),
         "it catches up with what it missed, not the whole file"
     );
     hp.wait("it left and came back", |e| {
@@ -783,7 +783,7 @@ fn welcomes_are_packed_only_for_clients_that_read_them() {
     };
     message::unpack(&mut delta_welcome, 64 << 20).unwrap();
     let delta_doc = Client::join(delta_welcome).unwrap().document().clone();
-    let plain_doc = frameforge_collab::Replica::from_snapshot(plain).unwrap().document().clone();
+    let plain_doc = lumen_collab::Replica::from_snapshot(plain).unwrap().document().clone();
     assert_eq!(delta_doc, plain_doc, "delta snapshot opens the exact same document");
     host.stop();
 }

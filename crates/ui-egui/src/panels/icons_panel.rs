@@ -9,9 +9,9 @@
 use std::collections::HashMap;
 
 use egui::{Color32, CornerRadius, Id, Rect, Sense, Ui, Vec2, pos2, vec2};
-use frameforge_color::{Color, Paint};
-use frameforge_engine::fonts::Download;
-use frameforge_engine::icons::{self, LIBRARIES, Library};
+use lumen_color::{Color, Paint};
+use lumen_engine::fonts::Download;
+use lumen_engine::icons::{self, LIBRARIES, Library};
 use serde_json::json;
 
 use crate::FigApp;
@@ -252,7 +252,7 @@ fn thumbnail(ctx: &egui::Context, lib: &Library, variant: &str, name: &str, tint
     if side <= 0.0 {
         return None;
     }
-    let pix = frameforge_render::render_node(&doc, id, f64::from(GLYPH * ctx.pixels_per_point()) / side)?;
+    let pix = lumen_render::render_node(&doc, id, f64::from(GLYPH * ctx.pixels_per_point()) / side)?;
     let img = crate::render_worker::screen_image(&pix, doc.color_profile);
     Some(ctx.load_texture(format!("icon-{}-{variant}-{name}", lib.id), img, egui::TextureOptions::LINEAR))
 }

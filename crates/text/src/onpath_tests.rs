@@ -1,8 +1,8 @@
 //! Text on a path: points land on the path turned with it, flipped runs the other way, glyphs
 //! past an open path's end hide and a closed path wraps.
 
-use frameforge_doc::{TextAutoResize, TextData, TextPath};
-use frameforge_geom::{BezPath, Point};
+use lumen_doc::{TextAutoResize, TextData, TextPath};
+use lumen_geom::{BezPath, Point};
 
 use crate::OnPath;
 
@@ -68,8 +68,8 @@ fn laid_out_glyphs_sit_on_the_path() {
     let mid = g.warp * Point::new(g.x + g.advance * 0.25, g.y - 5.0);
     assert_eq!(l.hit(mid.x, mid.y), g.char_start);
     // A text node on a path keeps its box.
-    let mut n = frameforge_doc::Node::new(frameforge_doc::NodeId(1), frameforge_doc::NodeKind::Text(t.into()), "t", 10.0, 1000.0);
-    if let frameforge_doc::NodeKind::Text(t) = &mut n.kind {
+    let mut n = lumen_doc::Node::new(lumen_doc::NodeId(1), lumen_doc::NodeKind::Text(t.into()), "t", 10.0, 1000.0);
+    if let lumen_doc::NodeKind::Text(t) = &mut n.kind {
         t.auto_resize = TextAutoResize::WidthAndHeight;
     }
     assert!(crate::auto_size(&n).is_none());

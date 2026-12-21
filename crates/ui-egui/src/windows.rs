@@ -12,8 +12,8 @@ use std::cell::RefCell;
 
 use craft_ui::shell::embed::CloseDecision;
 use egui::{Context, Key, KeyboardShortcut, Modifiers, Pos2, Vec2, ViewportBuilder, ViewportCommand, ViewportId};
-use frameforge_engine::branches::needs_copy;
-use frameforge_engine::{DocState, Session};
+use lumen_engine::branches::needs_copy;
+use lumen_engine::{DocState, Session};
 use serde_json::{Value, json};
 
 use crate::canvas::CanvasState;
@@ -53,7 +53,7 @@ pub(crate) struct Pane {
     /// The document the queued synthetic batch was injected for (dropped if it changed).
     control_input_doc: Option<u64>,
     /// The roots of the agent request that queued the batch (#2740).
-    control_input_roots: Option<std::sync::Arc<frameforge_engine::file_access::Roots>>,
+    control_input_roots: Option<std::sync::Arc<lumen_engine::file_access::Roots>>,
 }
 
 /// The app's other windows.
@@ -125,7 +125,7 @@ impl Windows {
 
 /// Window `id`'s egui viewport.
 pub fn viewport(id: u64) -> ViewportId {
-    if id == 0 { ViewportId::ROOT } else { ViewportId::from_hash_of(("frameforge_window", id)) }
+    if id == 0 { ViewportId::ROOT } else { ViewportId::from_hash_of(("lumen_window", id)) }
 }
 
 thread_local! {
@@ -145,7 +145,7 @@ pub fn with_app<R>(f: impl FnOnce(&mut FigApp) -> R) -> Option<R> {
 
 /// Last-resort guard around a frame: a panic becomes a message and recovery copies of unsaved
 /// files, not a lost document. (In the browser a panic can't be caught: the page's panic hook
-/// keeps the copies instead, `apps/frameforge-web/src/recovery.rs`.)
+/// keeps the copies instead, `apps/lumen-web/src/recovery.rs`.)
 pub fn guard(app: &mut FigApp, ctx: &Context, f: impl FnOnce(&mut FigApp)) {
     // Started with automation roots, everything the window and the control channel do is confined;
     // a frame applying an agent's queued input is confined to that agent's roots.
@@ -156,11 +156,11 @@ pub fn guard(app: &mut FigApp, ctx: &Context, f: impl FnOnce(&mut FigApp)) {
     // in a window started with automation roots: they still change the agent settings there.
     let synthetic = app.applied_frame.is_some() || app.synthetic_tails.iter().any(|(viewport, _)| *viewport == ctx.viewport_id());
     let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        frameforge_engine::file_access::confined(roots.as_ref(), || {
+        lumen_engine::file_access::confined(roots.as_ref(), || {
             if synthetic {
-                frameforge_engine::file_access::from_automation(|| f(&mut *app))
+                lumen_engine::file_access::from_automation(|| f(&mut *app))
             } else {
-                frameforge_engine::file_access::by_person(|| f(&mut *app))
+                lumen_engine::file_access::by_person(|| f(&mut *app))
             }
         })
     }));

@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
-use frameforge_doc::NodeId;
+use lumen_doc::NodeId;
 
 fn id(v: &Value) -> NodeId {
     id_of(&v["id"]).unwrap()

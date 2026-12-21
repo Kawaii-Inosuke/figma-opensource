@@ -2,8 +2,8 @@
 //!
 //! The agent runs on its own thread and must not touch the session (it lives on the UI thread).
 //! Every tool call becomes a [`Call`] the UI drains into its control queue, exactly like a request
-//! from `frameforge-cli mcp --attach`; the reply comes back on the call's channel. Implementing
-//! [`frameforge_mcp::Backend`] over that channel is what lets the agent reuse the MCP tool set
+//! from `lumen-cli mcp --attach`; the reply comes back on the call's channel. Implementing
+//! [`lumen_mcp::Backend`] over that channel is what lets the agent reuse the MCP tool set
 //! unchanged, with the same behaviour an external MCP client gets.
 
 use std::sync::Arc;
@@ -64,7 +64,7 @@ impl Remote {
     }
 }
 
-impl frameforge_mcp::Backend for Remote {
+impl lumen_mcp::Backend for Remote {
     fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
         self.send(method, params)
     }
@@ -84,11 +84,11 @@ mod tests {
 
     #[test]
     fn a_call_carries_the_agent_name_and_its_reply() {
-        let (bridge, mut remote) = pair("Frameforge Agent", Arc::new(|| {}));
-        let t = std::thread::spawn(move || frameforge_mcp::Backend::call(&mut remote, "engine.execute", json!({"command": "frame.create"})));
+        let (bridge, mut remote) = pair("Lumen Agent", Arc::new(|| {}));
+        let t = std::thread::spawn(move || lumen_mcp::Backend::call(&mut remote, "engine.execute", json!({"command": "frame.create"})));
         let call = bridge.calls.recv().expect("a call");
         assert_eq!(call.method, "engine.execute");
-        assert_eq!(call.params["agent"], "Frameforge Agent");
+        assert_eq!(call.params["agent"], "Lumen Agent");
         call.reply.send(Ok(json!({"id": 7}))).expect("reply");
         assert_eq!(t.join().expect("thread"), Ok(json!({"id": 7})));
     }
@@ -98,7 +98,7 @@ mod tests {
         let (bridge, remote) = pair("Agent", Arc::new(|| {}));
         drop(bridge);
         let mut remote = remote;
-        let err = frameforge_mcp::Backend::call(&mut remote, "document.inspect", json!({})).unwrap_err();
+        let err = lumen_mcp::Backend::call(&mut remote, "document.inspect", json!({})).unwrap_err();
         assert!(err.contains("window closed"));
     }
 }

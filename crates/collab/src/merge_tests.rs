@@ -1,7 +1,7 @@
 //! Three-way merges of documents edited directly (the engine's branch tests run real commands).
 
-use frameforge_color::{Color, Paint};
-use frameforge_doc::{Document, NodeId, NodeKind, Style, StyleKind};
+use lumen_color::{Color, Paint};
+use lumen_doc::{Document, NodeId, NodeKind, Style, StyleKind};
 
 use crate::merge::{Key, Plan, Side, plan};
 

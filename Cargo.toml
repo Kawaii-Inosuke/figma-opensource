@@ -3,10 +3,10 @@
 [workspace]
 resolver = "3"
 members = [
-  "apps/frameforge",
-  "apps/frameforge-cli",
-  "apps/frameforge-server",
-  "apps/frameforge-web",
+  "apps/lumen",
+  "apps/lumen-cli",
+  "apps/lumen-server",
+  "apps/lumen-web",
   "crates/agent",
   "crates/collab",
   "crates/collab-net",
@@ -87,25 +87,25 @@ eframe = { version = "0.37.0" }  # from craft-libs Cargo.lock
 egui = { version = "0.37", default-features = false }
 egui_extras = { version = "0.37.0" }  # from craft-libs Cargo.lock
 flate2 = { version = "1.1.10" }  # from craft-libs Cargo.lock
-frameforge-agent = { path = "crates/agent" }
-frameforge-collab = { path = "crates/collab" }
-frameforge-collab-net = { path = "crates/collab-net" }
-frameforge-color = { path = "crates/color" }
-frameforge-doc = { path = "crates/doc" }
-frameforge-engine = { path = "crates/engine" }
-frameforge-format = { path = "crates/format" }
-frameforge-geom = { path = "crates/geom" }
-frameforge-layout = { path = "crates/layout" }
-frameforge-mcp = { path = "crates/mcp" }
-frameforge-pathops = { path = "crates/pathops" }
-frameforge-pdf = { path = "crates/pdf" }
-frameforge-plugin = { path = "crates/plugin" }
-frameforge-plugin-sdk = { path = "plugins/sdk" }
-frameforge-render = { path = "crates/render" }
-frameforge-svg = { path = "crates/svg" }
-frameforge-text = { path = "crates/text" }
-frameforge-ui-egui = { path = "crates/ui-egui" }
-frameforge-vectordrawable = { path = "crates/vectordrawable" }
+lumen-agent = { path = "crates/agent" }
+lumen-collab = { path = "crates/collab" }
+lumen-collab-net = { path = "crates/collab-net" }
+lumen-color = { path = "crates/color" }
+lumen-doc = { path = "crates/doc" }
+lumen-engine = { path = "crates/engine" }
+lumen-format = { path = "crates/format" }
+lumen-geom = { path = "crates/geom" }
+lumen-layout = { path = "crates/layout" }
+lumen-mcp = { path = "crates/mcp" }
+lumen-pathops = { path = "crates/pathops" }
+lumen-pdf = { path = "crates/pdf" }
+lumen-plugin = { path = "crates/plugin" }
+lumen-plugin-sdk = { path = "plugins/sdk" }
+lumen-render = { path = "crates/render" }
+lumen-svg = { path = "crates/svg" }
+lumen-text = { path = "crates/text" }
+lumen-ui-egui = { path = "crates/ui-egui" }
+lumen-vectordrawable = { path = "crates/vectordrawable" }
 harfrust = { version = "0.13.3" }  # from craft-libs Cargo.lock
 icu_segmenter = { version = "2.3.0" }  # from craft-libs Cargo.lock
 image = { version = "0.25.10" }  # from craft-libs Cargo.lock

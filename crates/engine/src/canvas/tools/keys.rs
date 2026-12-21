@@ -63,27 +63,27 @@ impl Session {
 
     /// [`Session::hit`] for a pick (a press, a hover, a right-click) with Cmd/Ctrl held when
     /// `deep`: it reaches through a nested frame, component or instance where that has no
-    /// visible fill (see [`frameforge_doc::geometry::HitOpts::deep`]).
+    /// visible fill (see [`lumen_doc::geometry::HitOpts::deep`]).
     pub fn hit_pick(&self, doc: &Document, page: NodeId, p: Point, tol: f64, deep: bool) -> Option<NodeId> {
-        self.hit_pick_opts(doc, page, p, tol, frameforge_doc::geometry::HitOpts { deep, ..Default::default() })
+        self.hit_pick_opts(doc, page, p, tol, lumen_doc::geometry::HitOpts { deep, ..Default::default() })
     }
 
     /// [`Session::hit_pick`] with `opts`: a right-click reaches locked layers too, so its menu can
     /// unlock the one under the pointer.
-    pub fn hit_pick_opts(&self, doc: &Document, page: NodeId, p: Point, tol: f64, opts: frameforge_doc::geometry::HitOpts) -> Option<NodeId> {
+    pub fn hit_pick_opts(&self, doc: &Document, page: NodeId, p: Point, tol: f64, opts: lumen_doc::geometry::HitOpts) -> Option<NodeId> {
         let sel = self.selection();
         let result = crate::booleans::result_outline(doc, &sel);
-        let image = |paint: &frameforge_color::ImagePaint, n: &frameforge_doc::Node, lp: Point| crate::canvas::image_hit::coverage(doc, paint, n, lp);
+        let image = |paint: &lumen_color::ImagePaint, n: &lumen_doc::Node, lp: Point| crate::canvas::image_hit::coverage(doc, paint, n, lp);
         let focus = self.ds().ok().and_then(crate::DocState::focused);
         // Outline mode draws no fills: shapes are clicked on their outlines, reaching what's behind.
         if let Some(v) = self.ds().ok().map(|d| &d.view).filter(|v| v.outlines) {
             // What it draws besides the shapes can be clicked too.
-            let also = frameforge_doc::geometry::OutlineHits { hidden: v.outline_hidden, bounds: v.outline_bounds };
-            return frameforge_doc::geometry::hit_outlines(doc, focus.unwrap_or(page), p, tol, Some(&result), also);
+            let also = lumen_doc::geometry::OutlineHits { hidden: v.outline_hidden, bounds: v.outline_bounds };
+            return lumen_doc::geometry::hit_outlines(doc, focus.unwrap_or(page), p, tol, Some(&result), also);
         }
         match focus {
-            Some(f) => frameforge_doc::geometry::hit_in_opts(doc, f, p, tol, Some(&result), opts, Some(&image)),
-            None => frameforge_doc::geometry::hit_leaf_opts(doc, page, p, tol, Some(&result), opts, Some(&image)),
+            Some(f) => lumen_doc::geometry::hit_in_opts(doc, f, p, tol, Some(&result), opts, Some(&image)),
+            None => lumen_doc::geometry::hit_leaf_opts(doc, page, p, tol, Some(&result), opts, Some(&image)),
         }
     }
 
