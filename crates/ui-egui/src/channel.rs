@@ -37,6 +37,12 @@ pub fn name() -> &'static str {
     if is_nightly() { "Frameforge Nightly" } else { "Frameforge" }
 }
 
+/// The name people see: window titles and dialogs ("Lumen", "Lumen Nightly"). [`name`] stays the
+/// internal name, which also keys the app's saved window state.
+pub fn display_name() -> &'static str {
+    if is_nightly() { "Lumen Nightly" } else { crate::app_info::NAME }
+}
+
 /// The commit this Nightly was built from, for its About window and a bug report.
 pub fn commit() -> Option<&'static str> {
     channel().commit.as_deref()

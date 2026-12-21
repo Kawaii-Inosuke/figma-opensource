@@ -154,7 +154,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "file.exportFramesPdf",
             "Export frames to PDF",
-            "{path?, page? (page id, default the current page), bleed? (PDF: points, or with a unit: \"3mm\", \"0.125in\", \"9pt\"), cropMarks?, bleedMarks?, cmyk?, outputIntent? (PDF print options; outputIntent: CMYK colour with the profile of its conversion as the output intent)}  every top-level frame in reading order, one PDF page each; returns base64 `data` without a path",
+            "{path?, page? (page id, default the current page), ids? (these layers instead, one page each in this order), bleed? (PDF: points, or with a unit: \"3mm\", \"0.125in\", \"9pt\"), cropMarks?, bleedMarks?, cmyk?, outputIntent? (PDF print options; outputIntent: CMYK colour with the profile of its conversion as the output intent)}  every top-level frame in reading order, one PDF page each; returns base64 `data` without a path",
             false,
             export_frames_pdf
         ),

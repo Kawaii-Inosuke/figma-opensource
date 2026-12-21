@@ -1,0 +1,190 @@
+﻿# Reconstructed workspace manifest (the published snapshot had none).
+# craft-* crates come from ../craft-libs at rev d45308b704a4c60e3538c38294b911ba6fa514f0.
+[workspace]
+resolver = "3"
+members = [
+  "apps/frameforge",
+  "apps/frameforge-cli",
+  "apps/frameforge-server",
+  "apps/frameforge-web",
+  "crates/agent",
+  "crates/collab",
+  "crates/collab-net",
+  "crates/color",
+  "crates/doc",
+  "crates/engine",
+  "crates/format",
+  "crates/geom",
+  "crates/layout",
+  "crates/mcp",
+  "crates/pathops",
+  "crates/pdf",
+  "crates/plugin",
+  "crates/render",
+  "crates/svg",
+  "crates/text",
+  "crates/ui-egui",
+  "crates/vectordrawable",
+  "plugins/examples/counter",
+  "plugins/examples/export-names",
+  "plugins/examples/swatch-grid",
+  "plugins/examples/tidy-names",
+  "plugins/sdk",
+  "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+
+[workspace.dependencies]
+arboard = { version = "3.7.0" }  # from craft-libs Cargo.lock
+base64 = { version = "0.23.1" }  # from craft-libs Cargo.lock
+brotli = { version = "9.1.1" }  # from craft-libs Cargo.lock
+brotli-decompressor = { version = "6.3.1" }  # from craft-libs Cargo.lock
+chrono = { version = "0.4.45", default-features = false, features = ["std"] }
+clap = { version = "4.6.7", features = ["derive"] }  # from craft-libs Cargo.lock
+craft-automation = { path = "../craft-libs/crates/automation", features = ["ui"] }
+craft-color = { path = "../craft-libs/crates/color" }
+craft-color-transform = { path = "../craft-libs/crates/color-transform" }
+craft-control = { path = "../craft-libs/crates/control" }
+craft-develop = { path = "../craft-libs/crates/develop" }
+craft-docpath = { path = "../craft-libs/crates/docpath" }
+craft-fig = { path = "../craft-libs/crates/fig" }
+craft-figcraft-format = { path = "../craft-libs/crates/figcraft-format" }
+craft-figma-rest = { path = "../craft-libs/crates/figma-rest" }
+craft-font-catalog = { path = "../craft-libs/crates/font-catalog" }
+craft-font-store = { path = "../craft-libs/crates/font-store", features = ["bundled-index"] }
+craft-geom = { path = "../craft-libs/crates/geom" }
+craft-gif = { path = "../craft-libs/crates/gif", features = ["frames"] }
+craft-heif = { path = "../craft-libs/crates/heif", features = ["metadata"] }
+craft-host = { path = "../craft-libs/crates/host", features = ["ui"] }
+craft-i18n = { path = "../craft-libs/crates/i18n" }
+craft-image-codecs = { path = "../craft-libs/crates/image-codecs" }
+craft-jpeg = { path = "../craft-libs/crates/jpeg" }
+craft-keymap = { path = "../craft-libs/crates/keymap" }
+craft-media = { path = "../craft-libs/crates/media", features = ["isobmff"] }
+craft-menu = { path = "../craft-libs/crates/menu" }
+craft-nightly = { path = "../craft-libs/crates/nightly" }
+craft-pdf = { path = "../craft-libs/crates/pdf", features = ["read", "paths", "raster", "write", "fonts"] }
+craft-penpot = { path = "../craft-libs/crates/penpot" }
+craft-raw = { path = "../craft-libs/crates/raw" }
+craft-settings = { path = "../craft-libs/crates/settings" }
+craft-sketch = { path = "../craft-libs/crates/sketch" }
+craft-svg = { path = "../craft-libs/crates/svg", features = ["tree-render"] }
+craft-theme = { path = "../craft-libs/crates/theme" }
+craft-ui = { path = "../craft-libs/crates/ui" }
+craft-update = { path = "../craft-libs/crates/update", features = ["ui"] }
+craft-vectordrawable = { path = "../craft-libs/crates/vectordrawable" }
+craft-video = { path = "../craft-libs/crates/video", features = ["h264-encode"] }
+craft-window = { path = "../craft-libs/crates/window", features = ["ui"] }
+craft-xml = { path = "../craft-libs/crates/xml" }
+craft-zip = { path = "../craft-libs/crates/zip" }
+crc32fast = { version = "1.5.2" }  # from craft-libs Cargo.lock
+eframe = { version = "0.37.0" }  # from craft-libs Cargo.lock
+egui = { version = "0.37", default-features = false }
+egui_extras = { version = "0.37.0" }  # from craft-libs Cargo.lock
+flate2 = { version = "1.1.10" }  # from craft-libs Cargo.lock
+frameforge-agent = { path = "crates/agent" }
+frameforge-collab = { path = "crates/collab" }
+frameforge-collab-net = { path = "crates/collab-net" }
+frameforge-color = { path = "crates/color" }
+frameforge-doc = { path = "crates/doc" }
+frameforge-engine = { path = "crates/engine" }
+frameforge-format = { path = "crates/format" }
+frameforge-geom = { path = "crates/geom" }
+frameforge-layout = { path = "crates/layout" }
+frameforge-mcp = { path = "crates/mcp" }
+frameforge-pathops = { path = "crates/pathops" }
+frameforge-pdf = { path = "crates/pdf" }
+frameforge-plugin = { path = "crates/plugin" }
+frameforge-plugin-sdk = { path = "plugins/sdk" }
+frameforge-render = { path = "crates/render" }
+frameforge-svg = { path = "crates/svg" }
+frameforge-text = { path = "crates/text" }
+frameforge-ui-egui = { path = "crates/ui-egui" }
+frameforge-vectordrawable = { path = "crates/vectordrawable" }
+harfrust = { version = "0.13.3" }  # from craft-libs Cargo.lock
+icu_segmenter = { version = "2.3.0" }  # from craft-libs Cargo.lock
+image = { version = "0.25.10" }  # from craft-libs Cargo.lock
+krilla = { version = "=0.8.2", default-features = false, features = ["raster-images"] }
+kurbo = "0.13"
+linesweeper = { version = "0.5.0" }  # from craft-libs Cargo.lock
+log = "0.4"
+moxcms = { version = "0.8.1" }  # from craft-libs Cargo.lock
+png = { version = "0.18.1" }  # from craft-libs Cargo.lock
+postcard = { version = "1.1.3" }  # from craft-libs Cargo.lock
+proptest = "1.7"
+regex = { version = "1.13.1" }  # from craft-libs Cargo.lock
+rfd = { version = "0.17.2" }  # from craft-libs Cargo.lock
+ruzstd = { version = "0.9.1" }  # from craft-libs Cargo.lock
+same-file = { version = "1.0.6" }  # from craft-libs Cargo.lock
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.10"
+sha2 = "0.10"  # code formats digests with {:x}
+skrifa = "0.47"
+tar = { version = "0.4.46" }  # from craft-libs Cargo.lock
+thiserror = "2"
+tiny-skia = { version = "0.12.0" }  # from craft-libs Cargo.lock
+unicode-bidi = { version = "0.3.18" }  # from craft-libs Cargo.lock
+unicode-segmentation = { version = "1.13.3" }  # from craft-libs Cargo.lock
+ureq = { version = "3.5.0", features = ["json"] }  # from craft-libs Cargo.lock
+usvg = { version = "0.48.1" }  # from craft-libs Cargo.lock
+wasmi = { version = "2.0.0" }  # from craft-libs Cargo.lock
+zip = "9.10"  # by_name_raw needs >= 9.10
+deunicode = "1"  # crates.io latest (1.6.2)
+imbl = { version = "7", features = ["serde"] }  # crates.io latest (7.1.0); serde: Document derives Serialize
+wat = "1"  # crates.io latest (1.264.0)
+webbrowser = "1"  # crates.io latest (1.2.8)
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(craft_pdf_unicode_fixtures)"] }
+
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"
+
+[workspace.lints.clippy]
+cognitive_complexity = "deny"
+too_many_arguments = "deny"
+wildcard_imports = "deny"
+dbg_macro = "warn"
+todo = "warn"
+
+
+[patch.crates-io]
+krilla = { path = "../craft-libs/vendor/krilla" }
+
+hayro = { path = "../craft-libs/vendor/hayro" }
+hayro-interpret = { path = "../craft-libs/vendor/hayro-interpret" }
+hayro-syntax = { path = "../craft-libs/vendor/hayro-syntax" }
+hayro-jbig2 = { path = "../craft-libs/vendor/hayro-jbig2" }
+hayro-cmap = { path = "../craft-libs/vendor/hayro-cmap" }
+hayro-postscript = { path = "../craft-libs/vendor/hayro-postscript" }
+linesweeper = { path = "../craft-libs/vendor/linesweeper" }
+vello_common = { path = "../craft-libs/vendor/vello_common" }
+vello_cpu = { path = "../craft-libs/vendor/vello_cpu" }
+kurbo = { path = "../craft-libs/vendor/kurbo" }
+ecolor = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+emath = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+epaint = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+epaint_default_fonts = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+egui = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+egui-winit = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+egui-wgpu = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+egui_glow = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+egui_extras = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+eframe = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "14c39fed181756be6f357c284354e0ab55b64443" }
+winit = { git = "https://github.com/storytold/winit.git", rev = "0dfcec0eb62fda5904137a63a6dd0c3d83295f45" }
+
+# symphonia's FLAC decoder restores LPC samples as `residual + (prediction as i32)`. In a valid
+# 32-bit stream the prediction can leave the i32 range while the sum does not, so a debug build
+# panics where a release build wraps to the right sample. Apps that decode 32-bit FLAC through
+# craft-audio's `decode` need the same override in their own workspace.

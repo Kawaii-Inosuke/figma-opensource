@@ -123,7 +123,7 @@ pub fn rail(app: &mut FigApp, ui: &mut Ui) -> bool {
     // Icon libraries are downloaded, so the browser build has none.
     #[cfg(not(target_arch = "wasm32"))]
     items.insert(2, (Icon::Star, tr("Icons"), Some(LeftTab::Icons)));
-    if crate::dialogs::plugins_ui::any_docked(app) {
+    if crate::menus::PLUGINS_RUN && crate::dialogs::plugins_ui::any_docked(app) {
         items.push((Icon::Actions, tr("Plugins"), Some(LeftTab::Plugins)));
     }
     for (icon, label, tab) in items {

@@ -90,5 +90,5 @@ pub(crate) fn playback_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, se
             }
         });
     }
-    widgets::note(ui, tr("Videos play without sound in Frameforge: Mute is saved, but nothing is heard either way."), t.text_secondary);
+    widgets::note(ui, tr("Videos play without sound in Lumen: Mute is saved, but nothing is heard either way."), t.text_secondary);
 }

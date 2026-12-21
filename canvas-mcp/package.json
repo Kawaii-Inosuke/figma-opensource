@@ -1,0 +1,18 @@
+{
+  "name": "design-canvas-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that lets Claude design inside the open Frameforge window, with installable design systems (FCC first).",
+  "type": "module",
+  "main": "src/server.js",
+  "bin": { "design-canvas-mcp": "src/server.js" },
+  "scripts": {
+    "start": "node src/server.js",
+    "smoke": "node test/smoke.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.0",
+    "yaml": "^2.5.0",
+    "zod": "^3.23.8"
+  }
+}

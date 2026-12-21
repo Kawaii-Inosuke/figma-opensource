@@ -195,13 +195,13 @@ pub fn unreadable(name: &str) -> String {
 /// Why a document handed to a page hosting the browser build counts as not saved when the page
 /// never answered: it waited `secs` seconds.
 pub fn save_unconfirmed(secs: usize) -> String {
-    i18n::trn("the page hosting Frameforge didn't confirm it within {n} seconds", secs, &[])
+    i18n::trn("the page hosting Lumen didn't confirm it within {n} seconds", secs, &[])
 }
 
 /// Why a document handed to a page hosting the browser build counts as not saved when the page
 /// sent another file to open before answering.
 pub fn save_forgotten_on_open() -> String {
-    i18n::tr("the page hosting Frameforge opened another file before confirming it").to_string()
+    i18n::tr("the page hosting Lumen opened another file before confirming it").to_string()
 }
 
 /// What the page says once the browser build stopped on an internal error (in the browser a panic
@@ -215,7 +215,7 @@ pub fn browser_stopped(unsaved: usize, kept: Option<usize>) -> String {
         Some(0) => i18n::tr("Your unsaved files were too large for the browser to keep."),
         Some(_) => i18n::tr("Reload the page to get back the unsaved files the browser had room for."),
     };
-    format!("{} {next}", i18n::tr("Frameforge stopped because of an internal error."))
+    format!("{} {next}", i18n::tr("Lumen stopped because of an internal error."))
 }
 
 /// The largest file read in the browser: wasm has at most 4 GiB of memory, and a file's contents

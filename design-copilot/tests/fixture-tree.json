@@ -1,0 +1,177 @@
+{
+ "document": 12,
+ "frame": 2,
+ "tree": {
+  "absoluteBounds": {
+   "height": 1080,
+   "width": 1080,
+   "x": 0,
+   "y": 0
+  },
+  "children": [
+   {
+    "absoluteBounds": {
+     "height": 74,
+     "width": 900,
+     "x": 20,
+     "y": 80
+    },
+    "characters": "AI IS CHANGING CREDIT",
+    "constraints": {
+     "horizontal": "left",
+     "vertical": "top"
+    },
+    "fills": [
+     {
+      "color": "#FFFFFF",
+      "type": "solid"
+     }
+    ],
+    "fontFamily": "Inter",
+    "fontSize": 61,
+    "fontStyle": "Bold",
+    "fontWeight": 700,
+    "height": 74,
+    "id": 3,
+    "letterSpacing": "0%",
+    "lineHeight": "Auto",
+    "name": "Title",
+    "sizing": {
+     "horizontal": "fixed",
+     "vertical": "hug"
+    },
+    "textAlign": "left",
+    "textAutoResize": "height",
+    "type": "TEXT",
+    "width": 900,
+    "wordBreak": "normal",
+    "x": 20,
+    "y": 80
+   },
+   {
+    "absoluteBounds": {
+     "height": 41,
+     "width": 700,
+     "x": 80,
+     "y": 260
+    },
+    "characters": "Governance will decide who does it well",
+    "constraints": {
+     "horizontal": "left",
+     "vertical": "top"
+    },
+    "fills": [
+     {
+      "color": "#3A3F55",
+      "type": "solid"
+     }
+    ],
+    "fontFamily": "Arial",
+    "fontSize": 36,
+    "fontStyle": "Regular",
+    "fontWeight": 400,
+    "height": 41,
+    "id": 4,
+    "letterSpacing": "0%",
+    "lineHeight": "Auto",
+    "name": "Body",
+    "sizing": {
+     "horizontal": "fixed",
+     "vertical": "hug"
+    },
+    "textAlign": "left",
+    "textAutoResize": "height",
+    "type": "TEXT",
+    "width": 700,
+    "wordBreak": "normal",
+    "x": 80,
+    "y": 260
+   },
+   {
+    "absoluteBounds": {
+     "height": 480,
+     "width": 920,
+     "x": 80,
+     "y": 520
+    },
+    "constraints": {
+     "horizontal": "left",
+     "vertical": "top"
+    },
+    "cornerRadius": 24,
+    "fills": [
+     {
+      "color": "#0045D4",
+      "type": "solid"
+     },
+     {
+      "blend": "luminosity",
+      "crop": null,
+      "filters": {
+       "contrast": 0.20000000298023224,
+       "exposure": 0,
+       "highlights": 0,
+       "saturation": 0,
+       "shadows": 0,
+       "temperature": 0,
+       "tint": 0
+      },
+      "image": "38d0f76d182ecd05a0671b8edd35072a5d2edc57b49045feb936a0606235cf76",
+      "opacity": 1,
+      "rotation": 0,
+      "scale": 1,
+      "scale_mode": "fill",
+      "type": "image",
+      "visible": true
+     }
+    ],
+    "height": 480,
+    "id": 5,
+    "name": "Photo box",
+    "type": "RECTANGLE",
+    "width": 920,
+    "x": 80,
+    "y": 520
+   },
+   {
+    "absoluteBounds": {
+     "height": 200,
+     "width": 200,
+     "x": 1000,
+     "y": 1000
+    },
+    "constraints": {
+     "horizontal": "left",
+     "vertical": "top"
+    },
+    "fills": [
+     {
+      "color": "#FF00FF",
+      "type": "solid"
+     }
+    ],
+    "height": 200,
+    "id": 6,
+    "name": "Off canvas",
+    "type": "RECTANGLE",
+    "width": 200,
+    "x": 1000,
+    "y": 1000
+   }
+  ],
+  "clip": true,
+  "fills": [
+   {
+    "color": "#0B1F4B",
+    "type": "solid"
+   }
+  ],
+  "height": 1080,
+  "id": 2,
+  "name": "Fixture post",
+  "type": "FRAME",
+  "width": 1080,
+  "x": 0,
+  "y": 0
+ }
+}

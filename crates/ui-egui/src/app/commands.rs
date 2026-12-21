@@ -13,6 +13,11 @@ impl FigApp {
 
     /// Run a command, surfacing errors as a toast. Returns the result.
     pub fn run(&mut self, id: &str, params: Value) -> Option<Value> {
+        // With cloud files, a new design file is a cloud file: ask for its brand and name.
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == "file.new" && params.get("name").is_none() && crate::cloud::ask_new_file(self) {
+            return Some(serde_json::json!({"asked": "brand and name"}));
+        }
         self.run_command(id, &params).map_err(|e| self.failed(id, &e)).ok()
     }
 
@@ -412,6 +417,8 @@ impl FigApp {
         let now = self.clock.now();
         self.autosave_tick(ctx, now);
         self.auto_save_tick(ctx, now);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::cloud::tick(self, ctx);
         updates_ui::tick(self, ctx);
         crate::assets_panel::refresh_libraries(self, ctx);
         self.logic_ticked = true;

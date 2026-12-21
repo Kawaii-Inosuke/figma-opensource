@@ -467,7 +467,18 @@ pub(super) fn export_frames_pdf(s: &mut Session, p: &Value) -> Result<Value> {
         None => s.page()?,
     };
     let print = print_param("file.exportFramesPdf", p, PrintSettings::default())?;
-    let (bytes, pages) = frames_pdf(doc, page, &print)?;
+    // `ids`: these layers, one page each, in the order given (the combined PDF dialog's order).
+    let (bytes, pages) = match p.get("ids").and_then(Value::as_array) {
+        Some(list) => {
+            let ids: Vec<NodeId> = list.iter().filter_map(crate::automation::params::id_of).filter(|i| doc.node(*i).is_some()).collect();
+            if ids.is_empty() {
+                return Err(bad("file.exportFramesPdf", "`ids` names no layers"));
+            }
+            let groups: Vec<Vec<NodeId>> = ids.iter().map(|f| vec![*f]).collect();
+            (pdf_bytes(&doc.in_srgb(), &groups, &print, None)?, ids.len())
+        }
+        None => frames_pdf(doc, page, &print)?,
+    };
     match string(p, "path") {
         Some(path) => {
             write(&path, &bytes)?;

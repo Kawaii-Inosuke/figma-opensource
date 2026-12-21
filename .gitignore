@@ -22,3 +22,18 @@ __pycache__/
 /craft-fonts
 # The Compose settings of a server run from this checkout
 packaging/server/.env
+
+# Claude MCP, brand agents and design copilot (local state; not part of the source)
+/canvas-mcp/node_modules/
+/brand-agents/.venv/
+/brand-agents/runs/
+/brand-agents/.env
+/design-copilot/.venv/
+/design-copilot/cache/
+/design-copilot/.env
+
+
+# Lumen team code and GitHub token: never commit
+team.lumen
+*.token.txt
+lumen-github-token.txt

@@ -280,7 +280,7 @@ fn report_launch_profile_error(error: &str) -> ! {
             eprintln!("Frameforge launch profile: {error}");
         } else {
             let _ = rfd::MessageDialog::new()
-                .set_title("Frameforge Nightly")
+                .set_title("Lumen Nightly")
                 .set_description(error)
                 .set_level(rfd::MessageLevel::Error)
                 .set_buttons(rfd::MessageButtons::Ok)
@@ -558,7 +558,7 @@ fn main() -> eframe::Result {
     // The app id is the Wayland app_id and the X11 window class on Linux: the desktop entry's name
     // and StartupWMClass (FreeBSD's package matches the binary's name instead).
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title(frameforge_ui_egui::channel::name())
+        .with_title(frameforge_ui_egui::channel::display_name())
         .with_app_id(window_app_id())
         .with_inner_size([1440.0, 900.0])
         .with_min_inner_size([800.0, 500.0])

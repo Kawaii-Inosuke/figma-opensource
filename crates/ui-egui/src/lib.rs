@@ -19,9 +19,14 @@ pub mod a11y;
 pub mod agents;
 pub mod bidi;
 pub mod canvas;
+pub mod app_info;
 pub mod channel;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod chat;
+#[cfg(not(target_arch = "wasm32"))]
+mod claude_desktop;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod cloud;
 pub mod cjk;
 mod combo_menu;
 pub mod control;
@@ -758,6 +763,13 @@ pub struct UiState {
     pub export_preview: bool,
     /// The Export dialog's PDF print options (bleed, marks, CMYK).
     pub pdf_print: frameforge_doc::PrintSettings,
+    /// The Combine into one PDF dialog, while open.
+    pub combine_pdf: Option<dialogs::CombinePdf>,
+    /// The folder the last combined PDF went to (the dialog's default).
+    pub combine_pdf_dir: Option<std::path::PathBuf>,
+    /// Cloud files (GitHub) and who is working on them together.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub cloud: cloud::Cloud,
     /// The Color profile dialog is open, with this profile chosen.
     pub color_profile: Option<frameforge_color::ColorProfile>,
     /// The open style picker.
@@ -966,6 +978,10 @@ impl Default for UiState {
             quit: false,
             export_preview: false,
             pdf_print: frameforge_doc::PrintSettings::default(),
+            combine_pdf: None,
+            combine_pdf_dir: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            cloud: cloud::Cloud::default(),
             color_profile: None,
             style_picker: None,
             style_picker_popover: None,

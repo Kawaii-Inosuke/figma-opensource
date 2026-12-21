@@ -55,9 +55,9 @@ fn main() {
         if std::path::Path::new(ico).exists() {
             res.set_icon(ico);
         }
-        res.set("ProductName", if nightly { "Frameforge Nightly" } else { "Frameforge" })
-            .set("FileDescription", if nightly { "Frameforge Nightly interface design and prototyping" } else { "Frameforge" })
-            .set("CompanyName", "Frameforge")
+        res.set("ProductName", if nightly { "Lumen Nightly" } else { "Lumen" })
+            .set("FileDescription", if nightly { "Lumen Nightly" } else { "Lumen" })
+            .set("CompanyName", "Lumen")
             .set("OriginalFilename", "frameforge.exe")
             .set("InternalName", "frameforge");
         if nightly {

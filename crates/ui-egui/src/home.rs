@@ -18,6 +18,8 @@ use crate::widgets;
 pub mod home_recents;
 pub mod online;
 pub mod server_files;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod cloud_files;
 
 /// The section the home screen shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -26,14 +28,15 @@ pub enum Section {
     Recents,
     Online,
     Templates,
+    /// The team's files on GitHub ([`crate::cloud`]).
+    Cloud,
 }
 
 impl Section {
     /// The sidebar, top to bottom.
-    const ALL: [(Section, Icon, &str); 3] = [
+    const ALL: [(Section, Icon, &str); 2] = [
         (Section::Recents, Icon::Home, tr_noop("Recents")),
-        (Section::Online, Icon::Online, tr_noop("Online")),
-        (Section::Templates, Icon::Assets, tr_noop("Templates")),
+        (Section::Cloud, Icon::Library, tr_noop("Cloud files")),
     ];
 
     /// The id `ui.set {homeSection}` and `ui.inspect` use.
@@ -42,6 +45,7 @@ impl Section {
             Section::Recents => "recents",
             Section::Online => "online",
             Section::Templates => "templates",
+            Section::Cloud => "cloud",
         }
     }
 
@@ -180,6 +184,8 @@ pub fn show(app: &mut FigApp, ui: &mut Ui) {
                         if app.ui.home_view.file_query.trim().is_empty() {
                             match app.ui.home_view.section {
                                 Section::Templates => templates(app, ui, &t),
+                                #[cfg(not(target_arch = "wasm32"))]
+                                Section::Cloud => cloud_files::page(app, ui, &t),
                                 _ => recents(app, ui, &t),
                             }
                         } else {
@@ -202,7 +208,7 @@ fn dropped(app: &mut FigApp, ctx: &egui::Context) {
     let files = ctx.input(|i| i.raw.dropped_files.clone());
     for f in files {
         if !crate::opens(f.path()) {
-            app.toast(tr("Drop a .frameforge, .fig, .jam, .sketch, .json, .svg or image file."));
+            app.toast(tr("Drop a Lumen, .fig, .jam, .sketch, .json, .svg or image file."));
             continue;
         }
         crate::pending_open::open_dropped(app, &f);
@@ -384,7 +390,7 @@ fn recents(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
     ui.horizontal_wrapped(|ui| {
         new_file = action_card(ui, t, Icon::PenNib, tr("New design file"), tr("Start from a blank canvas"));
         new_board = action_card(ui, t, Icon::Board, tr("New board"), tr("Sticky notes, shapes and connectors"));
-        open = action_card(ui, t, Icon::Page, tr("Open file"), tr("Open .frameforge, .svg or images"));
+        open = action_card(ui, t, Icon::Page, tr("Open file"), tr("Open Lumen files, .svg or images"));
         // This run started without the last one's windows and tabs.
         if app.restore_offered() {
             restore = action_card(ui, t, Icon::WinRestore, tr("Restore last session"), tr("Reopen its windows and tabs"));
@@ -394,35 +400,19 @@ fn recents(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
         app.restore_last();
     }
     if new_file || new_board {
-        app.run(if new_board { "file.newBoard" } else { "file.new" }, json!({}));
-        app.ui.home = false;
+        let asked = app.run(if new_board { "file.newBoard" } else { "file.new" }, json!({})).is_some_and(|v| v.get("asked").is_some());
+        if !asked {
+            app.ui.home = false;
+        }
     }
     if open {
         app.open_dialog();
     }
-    // Join a file someone shared (the Join dialog shows what the join is doing).
-    subheading(ui, t, tr("Join with a code"));
-    ui.scope(|ui| {
-        ui.set_max_width(540.0);
-        crate::live::join_row(app, ui, 260.0);
-    });
-    opened_join(app);
     if !app.session.prefs.getting_started_dismissed {
         ui.add_space(28.0);
         getting_started(app, ui, t);
     }
     open_files(app, ui, t, "");
-    if crate::home_recents::listed(&app.session.prefs.recent_files).next().is_none() {
-        // A first run: nothing to reopen yet, so offer something to start from.
-        subheading(ui, t, tr("Start from a template"));
-        let shown: Vec<&Template> = TEMPLATES.iter().take(FIRST_RUN).collect();
-        template_grid(app, ui, t, &shown);
-        ui.add_space(12.0);
-        if widgets::button(ui, tr("See all templates"), false, true).clicked() {
-            app.ui.home_view.section = Section::Templates;
-        }
-        return;
-    }
     crate::home_recents::section(app, ui, t, "");
 }
 

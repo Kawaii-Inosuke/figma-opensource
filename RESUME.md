@@ -1,0 +1,140 @@
+# Resume: design app + Claude MCP
+
+**2026-12-18: done on Windows.** The app is built at `figma-opensource/target/release/frameforge.exe` (152 MB, self-contained). The live MCP test passes: it opens a file, installs FCC, places two designs side by side and edits one. The status list below is from the pause and is kept for the Linux steps.
+
+## CURRENT WORK QUEUE (2026-12-18). If the user says "continue", resume at the first unchecked item
+User's request, in order:
+1. [x] **One project. Done 2026-12-18 17:10.** Copied both folders in. Verified: the MCP smoke test passes, the exe and toolchain are found, uv sync is done, the Claude config is repointed (backup `claude_desktop_config.json.bak-move`), and `.gitignore` is extended.
+   - [ ] LEFT: delete the OLD `design system/canvas-mcp` and `design system/brand-agents`. They were locked: Claude Desktop's MCP server runs from the old path, and the Ollama server's cwd is old brand-agents. Delete after the user restarts Claude Desktop and Ollama is restarted with a cwd outside them. Do NOT edit the old copies.
+   - Original plan: Move `canvas-mcp/` (which includes FCC) and `brand-agents/` INTO `figma-opensource/`.
+   - Fix the paths: app.js exe lookup, brand-analysis.js toolchain lookup, and the Claude Desktop config → `figma-opensource/canvas-mcp/src/server.js`.
+   - Recreate the brand-agents `.venv` with `uv sync`.
+   - **NO git commits**: the user commits everything themselves. `craft-libs/`, `.toolchain/` and `.build-tmp/` stay where they are (machine tooling and dependencies).
+   - After the move, this file lives at `figma-opensource/RESUME.md`.
+2. [x] **design-copilot Python package BUILT and TESTED** (17:50). `uv run python tests/test_copilot.py` passes: brand, planner, observer (on a real app tree, `tests/fixture-tree.json`), grading, icons, images. Modules:
+   - `brand`, `color`, `net`
+   - `images` (Openverse/Wikimedia keyless; Pexels/Unsplash/Pixabay if keys)
+   - `icons` (Iconify), `grade` (mono/wash/duotone/multiply editable + gradient baked)
+   - `planner`, `observer`, `server` (JSON-lines worker: `design-copilot serve`)
+   - Original spec: **Second agent system, `figma-opensource/design-copilot/`.** Python with NO LLM or API key; plain script agents. It guides and observes the LLM (Claude/OpenAI) while it designs through the MCP:
+   - planner: brief → format/canvas, family, styles, checklist, asset queries
+   - image agent: free sources, keyless by default
+     - images: Openverse (CC) and Wikimedia Commons; optional Pexels/Unsplash/Pixabay if their free keys are set
+   - icon agent: Iconify (no key; Lucide/Tabler/Phosphor/…), recoloured to the brand
+   - colour-grade agent: brand duotone/tint, both baked into the PNG and as an editable app recipe
+     - the user's Figma method, in the app: a layer filled with the brand colour, the image added on top via `image.place {target}`, then `fill.set {index, blend}` + `image.adjust {filters}`
+   - observer/reviewer: after create_design/edit_design, checks the node tree against DESIGN.md and critic rules (palette, fonts, sizes, margins, contrast, logo, canvas) and returns fixes as engine commands
+   - Separate venv/project from brand-agents. The MCP talks to it over a persistent JSON-lines worker.
+3. [x] **Done and live-tested** (`node canvas-mcp/test/copilot-live.js` ALL PASSED: the observer found 8 issues and the score went from 37 to 89 after the fix; editable mono grade; icon recoloured). Open items: `design-copilot/README.md` is not written yet, and the old `design system/canvas-mcp` can be deleted once Claude Desktop restarts (the old node process holds a lock on it). MCP tools for (2): `plan_design`, `find_images`, `find_icons`, `place_image` (download + grade + insert), `place_icon`, `review_design`. Auto-review is appended to the create_design/edit_design results.
+4. [x] **NEW DIRECTION (user, 2026-12-19):**
+   - Design guides are written by Claude Opus (by hand, like `brand-agents/reference/aptiva-by-claude/`).
+   - Cheaper and free-tier models (Sonnet etc.) are then used to TEST whether designs come out right with that guide.
+   - The local model and Ollama are DELETED (about 6 GB).
+   **Done on 12-19:**
+   - Aptiva is installed at `canvas-mcp/design-systems/aptiva/`: Claude's guide, critic rules, Poppins fonts (OFL), logo SVGs taken as vectors from the PDFs (`assets/logo-on-light.svg` and `logo-on-dark.svg`), and 15 past designs covering 8 families. Type sizes are for the 1080 canvas.
+   - Asset step: `fetch_assets` (design-copilot `assets.py` + MCP tool). The LLM decides its image and icon needs; the agents fetch, grade and recolour them in parallel and return refs plus a contact sheet image. `place_image {ref}`, `place_icon {ref}` and the new `place_logo` use them.
+   - The instructions and `plan_design` now say: plan, then fetch_assets, then draw.
+   - Observer: new text-overlap check (with fix), and uppercase styles such as eyebrows no longer flagged.
+   - `node canvas-mcp/test/assets-live.js`: ALL PASSED.
+   **First Sonnet (free tier) test, 2026-12-19, and the fixes it led to:**
+   - Claude Desktop first sent the request to its built-in Claude Design. The MCP instructions and list_design_systems now say to use this app for client brands.
+   - Many calls failed:
+     - `inspect` returned layer objects that were mistaken for MCP content parts (the `isPart` fix).
+     - The gradient format was undocumented, so Sonnet guessed Figma's (angle, gradientTransform), then faked the gradient with 30 bands. Now `fixPaints` converts GRADIENT_LINEAR, gradientStops and angle, and moves paint objects from `fill` into `fills: [...]` (`props.fill` takes colours only). There is a paint help message on errors.
+     - The edit_design description listed a non-existent `node.delete`; the real command is `edit.delete`.
+   - CONTENT RULE (user): the copy is pre-approved, so it goes on word for word with nothing added. This is in the instructions; plan_design and review_design take `copy`, and the observer's `_check_copy` flags any word not in the copy or in DESIGN.md `fixed_text`, and approved text that is missing.
+   - Observer:
+     - banding check (one gradient fix);
+     - overlap fix pushes down only the layers that collide;
+     - per-rule score cap of 30.
+   - Aptiva critic rules A16-A21: orange stepper outlines, bright-blue inactive chips, an all-white campaign headline, one text layer per headline, one gradient fill, and no invented model names.
+   **Second Sonnet test (6-slide Aptiva carousel vs the designer's PDF), 2026-12-19:**
+   - User: close overall and mostly followed the copy. Problems: on slide 3 it invented a "Risk grade 1-7" row and an "Approved (grades 1 to 4)" caption, the latter running past the card edge; "Every model on record. Every model checked." wrapped to 3 lines.
+   - The Aptiva guide now has the EXACT campaign grid, measured from the designer's PDF:
+     - logo top-left at 54,53, 49px; margin 54; record bar 976x100 with stage-NAME chips #0C77D6 / #FF9700;
+     - kicker uppercase and tracked; 76px SemiBold headlines, two-tone #163D70 + #006ECF;
+     - cards #E2EDFB with a #3D8EE9 border; stepper navy with an orange ring; footer layout;
+     - light glow backgrounds and a diagonal dark gradient. New colours and campaign text styles; critic rules A22-A27.
+     - The 6 designer slides are in past/ as campaign-2026-*.png.
+   - New observer checks:
+     - phrase check (copy words in a new order or context);
+     - repeated-label check ("Risk grade" cut from the rule);
+     - edges (text past or near a card edge);
+     - wrap (box narrower than the content width; sentences split across lines, with a fix that breaks one sentence per line).
+   - New MCP tool get_design_system_example (it was referenced but missing).
+   - Instructions: copy-table rules (Element = which text, not where; Visual = description, only quoted words are text; never mock up missing screenshots: use a PLACEHOLDER frame); textCase upper and text.style ranges for styling; one-layer headlines at full width.
+   **App feature: Combine into one PDF (2026-12-19).**
+   - Export section: when 2 or more frames are selected, a "Combine N frames into one PDF…" button opens a dialog (`crates/ui-egui/src/dialogs/combine_pdf.rs`).
+   - The dialog shows page thumbnails in reading order. Drag a thumbnail to reorder it, × leaves a page out. It has a file-name field and a "Save in" folder (default Documents, then the last folder used); the browser downloads instead.
+   - Engine: `file.exportFramesPdf` takes `ids` and writes those pages in that order. Checked live (reversed order, page sizes correct). The engine's `--lib` tests don't compile here (an older craft_control, unrelated).
+   **One permission (2026-12-19):** the MCP now shows ONE tool, `design {action, args}`, by default (all 28 former tools are its actions), so Claude Desktop asks once.
+   - Each action's args are still validated, and an error lists the correct args. The instructions get a note on top saying the tool names are actions.
+   - `DESIGN_CANVAS_TOOLS=all` brings back one tool per action. All live tests pass in both modes; the tests route calls through `design` when it's the only tool.
+   **App cleanup (2026-12-19).**
+   - Plugins are off (`menus::PLUGINS_RUN = false`; the palette tab, menu, rail and dev-mode section are hidden).
+   - The Agent panel has a "Claude Desktop" card (`ui-egui/src/claude_desktop.rs`): it shows the status, and Connect writes design-canvas into `claude_desktop_config.json` after making a `.bak` copy.
+   - About is a single page from `ui-egui/src/app_info.rs` (NAME, ABOUT), with no contributors, models or maker.
+   - App renamed **Lumen** (user's choice): window title (`channel::display_name`), build.rs file info, dialogs, and the tr() UI strings. Internal ids and folders stay "Frameforge"/"frameforge" (settings dirs, eframe storage key, exe name, AppInfo id) so existing data keeps working.
+   - Logo: the user is generating one from a prompt; then put it in the app icon, window icon and About mark (About currently draws the letter "L" on the accent colour).
+   **Open:**
+   - DECIDED (user): brand practice beats the 4.5:1 contrast rule. DESIGN.md `accepted_contrast: [{text, bg}]` (palette names or hex) lists pairs the brand uses on purpose; the observer reports them as info, not error. brand-agents writes this list itself from each family's measured background vs text/accent colours (pairs below 4.5:1). Aptiva: accent on primary, accent on link-blue, accent-yellow on primary. (The key is `bg`, not `on`: YAML reads `on` as true.)
+   - Keyless photo sources are weak for corporate stock; ask the user for a free Pexels or Unsplash key.
+   - Next: the user tests Aptiva designs through Claude Desktop (restart it to load the new tools).
+   - DONE 2026-12-21, CLOUD FILES + LIVE COLLAB (the user's design). Code: `crates/ui-egui/src/cloud.rs` (worker, file cycle, takeover, quit wait), `cloud/github.rs` (REST client), `cloud/tunnel.rs` (cloudflared quick tunnel), `home/cloud_files.rs` (Home → Cloud files page, the New cloud file dialog, and the settings window, also reachable from Preferences → Cloud files…). Control methods: `cloud.status/list/open/create`; `app.quit` waits for uploads.
+     - Repo `Kawaii-Inosuke/lumen-files` (private). The token is in `../lumen-github-token.txt`: never print it. Each designer pastes their own token in the settings (stored in `%APPDATA%\Frameforge\cloud.json`).
+     - Storage: `main` holds `Brand/Name.frameforge` (each version is a commit). A live branch `lumen-live/<fnv key>` holds `live.frameforge` (quick save); its head commit message is the note JSON (host, install, wss join url). The commit date tells freshness; stale after 90 s.
+     - Claims are atomic (POST ref / fast-forward PATCH). A quick save is one PUT contents request every 10 s when changed, plus a heartbeat every 30 s. A version goes to main every 10 min and on close; the branch is restarted at each version and deleted on close. The writes budget is 450/h: quick saves stretch to 30 or 60 s when it runs low.
+     - A guest takes over only when the host's note is stale or gone. If the host's head keeps changing, the guest rejoins instead.
+     - cloudflared lives in `target/release/tools/` (downloaded on first use).
+     - TESTED on 12-21 with two instances (separate FRAMEFORGE_CONFIG_DIR) against the real repo and tunnel, all PASS: create, join, edits both ways in about 1 s, quick saves, host quit and version, guest takeover (about 28 s), final version, branch removed. Test files removed from the repo.
+     - Not yet tested: a host crash (takeover after 90 s), two real computers, large files (tens of MB).
+     - Ideas: version history UI; replace the Share button's craftapps server with the tunnel; a cloud status mark on tabs.
+   (Older notes: the local model was dropped (too slow on the GTX 1650).** Don't restart Ollama or the downloads unless the user asks. To run brand-agents, ask the user for a cloud API key (brand-agents/.env). The notes below are kept for reference only.
+   **SPEED FINDINGS, 2026-12-19 afternoon:**
+   - The GTX 1650 has 4 GB. With default settings Ollama put only 14/37 layers on the GPU, giving 1-3 tok/s; one family call took 26 min.
+   - Forcing `num_gpu 37` gives 42-48 tok/s for generation, but image prompts then crawl (6 tok/s), because VRAM overflows into shared memory.
+   - `num_gpu 32` gives 20 tok/s on prompts and 25 tok/s generation (103 s total on the image test). Untested: 28-30, which may balance better.
+   - Server settings now: `OLLAMA_CONTEXT_LENGTH=8192`, `OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACHE_TYPE=q8_0`, `OLLAMA_NOPRUNE=1`.
+   - The thinking model (qwen3-vl:4b) over-thinks: more than 4800 tokens on the family step with no answer. `qwen3-vl:4b-instruct` (no thinking) is downloading. Once it is in, create a Modelfile variant with the best `num_gpu` (a `qwen3-vl-gpu:4b` test variant with num_gpu 37 exists, too high). Then re-run FCC with `--model <that variant>`: measure, scout and curate are cached, so it resumes at families.
+   **Claude's hand-written Aptiva guide is in `brand-agents/reference/aptiva-by-claude/` (DESIGN.md + critic_rules.md).** It is the yardstick: after the Aptiva agent run, compare it with `canvas-mcp/design-systems/aptiva/` (palette, fonts, sizes, families, imagery grade). Fixes on 12-19:
+   - qwen3-vl always thinks, so local models get +3000 tokens (`BRAND_AGENTS_THINK_TOKENS`).
+   - Truncated replies are salvaged (`llm._close_truncated`).
+   **qwen3-vl:4b DOWNLOADED (3.3 GB).** The live FCC run is in progress: `brand-agents analyze ../canvas-mcp/design-systems/fcc/past --id fcc-test --provider ollama --tier small --no-install`, writing to `runs/fcc-test` (it does not touch the real fcc system). After it, run Aptiva: `--id aptiva`, source `D:\91Ninjas work projects\Aptiva`, installed. The stage cache resumes if a run is interrupted. (Earlier, 10:02: the download was restarted.) IMPORTANT: always start `ollama serve` with `OLLAMA_NOPRUNE=1`. Without it, Ollama deletes partial downloads on every start, which is why the download restarted from zero twice. Also on 12-19: the planner now reads the slide count from the brief ("3 slides") and keeps the brand's own format unless the user names a ratio. `design-copilot/README.md` is written. (Old notes: PAUSED by user 2026-12-18 night.) At pause: blob ee8b (839 MB) complete, blob 02fb at about 392 MB / 2.5 GB. Ollama is stopped. To resume: start `ollama serve` from the `.toolchain` cwd (OLLAMA_MODELS=.toolchain\ollama-models, host 127.0.0.1:11434, OLLAMA_CONTEXT_LENGTH=16384), then run the `ollama pull qwen3-vl:4b` retry loop. It should continue from the partial file. (Earlier status, 18:00: the pull keeps failing with EOF from the CDN. The 800 MB blob is complete and the 2.4 GB blob is partial; `ollama list` is empty. The Ollama server runs from the `.toolchain` cwd. Fallback: put a cloud key in `brand-agents/.env`.) Then: finish the Ollama model download (`qwen3-vl:4b`; the pull resumes when re-run), then live brand-agents runs on FCC and Aptiva.
+
+## Brand analysis agents (`brand-agents/`), started 2026-12-18
+These agents turn a folder of a client's past designs into a design system, installed into `canvas-mcp/design-systems/<id>`. The canvas MCP runs them through the `analyze_brand` and `analyze_brand_status` tools. Start with the README and `docs/ANALYSIS-NOTES.md`.
+- [x] Measurement layer: colours, accents, fonts, sizes, formats, margins, backgrounds, OCR. Checked on Aptiva and FCC.
+- [x] Agents: scout, curator, family, typographer, voice, synthesizer and critic. Rule checks feed back to the synthesizer, and output is rendered into the FCC format.
+- [x] Offline end-to-end test with a stub model: `uv run python tests/test_offline.py <folder>`.
+- [x] MCP hook: start, status and failure path tested.
+- [ ] Live runs on FCC and Aptiva. Local model: `.toolchain/ollama/ollama.exe serve`, with `OLLAMA_MODELS=.toolchain/ollama-models`, model `qwen3-vl:4b`. Or put an API key in `brand-agents/.env`.
+- [ ] Commands: `D:\91Ninjas\uv.exe run brand-agents analyze "<folder>" --id <id>`. Set `UV_CACHE_DIR=.toolchain/uv-cache`, and `TEMP` under `.build-tmp`.
+
+## Status (at pause)
+- [x] Repo cloned into `figma-opensource/`. The published repo has no root `Cargo.toml`, so it was rebuilt by hand. Dependencies come from `../craft-libs` (pinned rev d45308b704…).
+- [x] Manifest fixes so far: `imbl` serde feature, `zip` 9.10, `sha1`/`sha2` 0.10, `ureq` json, and craft-* feature flags (see the `features =` entries in `Cargo.toml`).
+- [ ] App build: the engine compiled. Left to build: agent, mcp, collab, ui-egui, and the app binary.
+- [x] MCP server in `canvas-mcp/`. The protocol smoke test passes (`npm run smoke`).
+- [x] FCC design system copied into `canvas-mcp/design-systems/fcc/`.
+- [x] Claude Desktop (Windows) config has `design-canvas` → `node canvas-mcp/src/server.js` (backup: `claude_desktop_config.json.bak-design-canvas`).
+- [ ] Live test: `node canvas-mcp/test/smoke.js --app` (starts the app, installs FCC, makes two designs side by side, edits one).
+
+## Resume on Windows
+The toolchain lives entirely on D in `.toolchain/`: Rust (gnullvm host) and llvm-mingw. Users' env vars RUSTUP_HOME, CARGO_HOME and PATH point at it.
+```powershell
+cd "D:\91Ninjas work projects\design system\figma-opensource"
+$env:TEMP = "D:\91Ninjas work projects\design system\.build-tmp"; $env:TMP = $env:TEMP
+cargo build --release -p frameforge -j 3      # -j 3: low RAM, C drive page file
+```
+Still on C (needs admin to remove): VS Build Tools. Run `& "C:\Program Files (x86)\Microsoft Visual Studio\Installer\InstallCleanup.exe" -full` in an admin PowerShell.
+
+## Resume on Linux
+The Windows `target/` and `.toolchain/` are useless on Linux. Build fresh:
+```sh
+# rustup (stable ≥ 1.95), plus: build-essential pkg-config libxkbcommon-dev libwayland-dev libx11-dev libgtk-3-dev
+cd "design system/figma-opensource"
+CARGO_TARGET_DIR=target-linux cargo build --release -p frameforge -j 4
+```
+- `Cargo.toml`, `Cargo.lock` and `../craft-libs` stay as they are. Keep `craft-libs` next to `figma-opensource`.
+- MCP: `cd canvas-mcp && npm install`, then point Claude at `node canvas-mcp/src/server.js` and set `DESIGN_CANVAS_APP=<path>/target-linux/release/frameforge`.
+- FCC also lives in the old 91 Studio data folder on Linux (`~/.local/share/91studio/clients/fcc`). A copy is already in `canvas-mcp/design-systems/fcc`.

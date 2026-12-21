@@ -655,7 +655,7 @@ pub fn plugins_section(app: &mut FigApp, ui: &mut Ui) {
             })
         })
         .collect();
-    if runnable.is_empty() {
+    if runnable.is_empty() || !crate::menus::PLUGINS_RUN {
         return;
     }
     let t = Tokens::get(ui.ctx());

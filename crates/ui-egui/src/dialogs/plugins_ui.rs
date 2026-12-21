@@ -206,7 +206,7 @@ fn import_confirm_window(app: &mut FigApp, ctx: &Context) {
         widgets::label(
             ui,
             &trf(
-                "Frameforge makes each request for it ({methods}), without your cookies or sign-ins, and follows no redirects. What it reads can reach your document. Import only plugins you trust.",
+                "Lumen makes each request for it ({methods}), without your cookies or sign-ins, and follows no redirects. What it reads can reach your document. Import only plugins you trust.",
                 &[("methods", &net.methods.join(", "))],
             ),
             t.text_secondary,
@@ -626,7 +626,7 @@ fn confirm_window(app: &mut FigApp, ctx: &Context, t: &Tokens) {
         ui.add_space(8.0);
         widgets::label(
             ui,
-            tr("Plugins run in Frameforge's sandbox, without files, network or clock. Install only plugins you trust."),
+            tr("Plugins run in Lumen's sandbox, without files, network or clock. Install only plugins you trust."),
             t.text_secondary,
         );
         ui.add_space(4.0);

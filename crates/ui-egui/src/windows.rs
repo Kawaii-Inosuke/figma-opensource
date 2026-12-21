@@ -238,7 +238,7 @@ pub(crate) fn fail_input_acks(app: &mut FigApp, viewport: ViewportId) {
 fn title_of(ds: Option<&DocState>) -> String {
     // The Nightly names itself in the caption and the taskbar, so two windows of the same file are
     // never mistaken for each other (see `channel`).
-    let app = crate::channel::name();
+    let app = crate::channel::display_name();
     match ds {
         Some(ds) => format!("{}{} – {app}", ds.doc.name, if ds.is_dirty() { " •" } else { "" }),
         None => app.into(),
@@ -507,6 +507,11 @@ pub(crate) fn close_decision(app: &mut FigApp, ctx: &Context) -> CloseDecision {
     if app.ui.quit {
         return CloseDecision::Close;
     }
+    // Cloud files upload their last changes first (the window stays until they are up).
+    #[cfg(not(target_arch = "wasm32"))]
+    if crate::cloud::hold_quit(app, ctx) {
+        return CloseDecision::Hold;
+    }
     let hold = !app.unsaved().is_empty() || !app.windows.list.is_empty();
     request_close(app, ctx);
     if hold { CloseDecision::Hold } else { CloseDecision::Close }
@@ -626,6 +631,15 @@ pub enum TabClose {
 /// changes (a branch tab's edits are in its main file already), else after the unsaved-changes
 /// question ([`confirm_close_tab`]).
 pub(crate) fn ask_close_tab(app: &mut FigApp, i: usize) {
+    let Some(d) = app.session.docs.get(i) else { return };
+    // A cloud file saves itself (a last version as it closes): no question.
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.ui.cloud.file_of(d.uid).is_some() {
+        let uid = d.uid;
+        crate::cloud::tab_closing(app, uid);
+        app.run("file.close", json!({"index": i, "force": true}));
+        return;
+    }
     let Some(d) = app.session.docs.get(i) else { return };
     if d.is_dirty() && d.branch_of.is_none() {
         app.ui.find = None;

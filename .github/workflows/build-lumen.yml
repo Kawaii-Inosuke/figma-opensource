@@ -1,0 +1,35 @@
+name: Build Lumen (Windows)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --release -p frameforge
+
+      - name: Package
+        shell: pwsh
+        env:
+          TEAM_CODE: ${{ secrets.TEAM_CODE }}
+        run: |
+          New-Item -ItemType Directory -Force dist/Lumen | Out-Null
+          Copy-Item target/release/frameforge.exe dist/Lumen/
+          if ($env:TEAM_CODE) {
+            Set-Content dist/Lumen/team.lumen $env:TEAM_CODE -NoNewline -Encoding ascii
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lumen-windows
+          path: dist/Lumen
+          retention-days: 7

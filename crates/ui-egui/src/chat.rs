@@ -1881,7 +1881,7 @@ impl Chat {
             *action = action.take().or(Some(Action::RefreshCli));
         }
         section(ui, t, tr("Use a subscription"));
-        caption(ui, t, tr("Sign in once in the program itself; Frameforge uses that sign-in and never sees it."));
+        caption(ui, t, tr("Sign in once in the program itself; Lumen uses that sign-in and never sees it."));
         for s in SUBSCRIPTIONS {
             let status = self.cli_status(s.kind).cloned();
             let connected = self.agents.providers.iter().position(|p| p.kind == s.kind);
@@ -1919,9 +1919,11 @@ impl Chat {
                 }
             });
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        claude_desktop_card(ui, t);
         ui.add_space(8.0);
         section(ui, t, tr("Use an API key"));
-        caption(ui, t, tr("Paste a key and Frameforge picks a model for you. Keys stay in this app's settings, readable only by you."));
+        caption(ui, t, tr("Paste a key and Lumen picks a model for you. Keys stay in this app's settings, readable only by you."));
         for (i, preset) in PRESETS.iter().enumerate() {
             if !full && !preset.needs_key() {
                 continue;
@@ -2124,6 +2126,69 @@ fn caption(ui: &mut Ui, t: &Tokens, text: &str) {
 
 /// A bordered card; with `clickable`, `true` when it was clicked. A card holding its own buttons
 /// is not clickable: its hit area would sit above them.
+/// Claude Desktop: design from the Claude app (it drives this app through the design-canvas MCP
+/// server). Connect writes the server into Claude Desktop's settings once.
+#[cfg(not(target_arch = "wasm32"))]
+fn claude_desktop_card(ui: &mut Ui, t: &Tokens) {
+    use crate::claude_desktop::{self as cd, Status};
+    let key = egui::Id::new("claude_desktop_status");
+    let now = ui.input(|i| i.time);
+    // (checked at, status, message after Connect): settings are read again every few seconds.
+    let (at, mut status, mut note): (f64, Status, Option<String>) = ui.data(|d| d.get_temp(key)).unwrap_or((-10.0, Status::NotInstalled, None));
+    if now - at > 3.0 {
+        status = cd::status();
+    }
+    card(ui, t, "Claude Desktop", false, |ui| {
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.set_width((ui.available_width() - 84.0).max(60.0));
+                ui.label(RichText::new("Claude Desktop").font(semibold(12.0)).color(t.text));
+                ui.label(
+                    RichText::new(tr("Design from the Claude app with your Claude plan. Connect once, then ask Claude there."))
+                        .font(regular(10.5))
+                        .color(t.text_secondary),
+                );
+            });
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| match status {
+                Status::Connected => {
+                    ui.label(RichText::new(format!("✓ {}", tr("Connected"))).font(semibold(10.5)).color(t.success));
+                }
+                Status::NotConnected => {
+                    if primary_button(ui, t, tr("Connect")) {
+                        match cd::connect() {
+                            Ok(_) => {
+                                status = Status::Connected;
+                                note = Some(tr("Done. Quit Claude Desktop fully (also from the tray) and open it again to load it.").to_string());
+                            }
+                            Err(e) => note = Some(e),
+                        }
+                    }
+                }
+                _ => {
+                    if ui.small_button(tr("Check again")).clicked() {
+                        status = cd::status();
+                    }
+                }
+            });
+        });
+        match status {
+            Status::NotInstalled => command_hint(ui, t, tr("Not installed. Download it from:"), "https://claude.ai/download"),
+            Status::NoNode => command_hint(ui, t, tr("Needs Node.js. Install it from:"), "https://nodejs.org"),
+            Status::NoServer => {
+                ui.label(RichText::new(tr("The design-canvas server (canvas-mcp) wasn't found next to the app.")).font(regular(10.5)).color(t.text_secondary));
+            }
+            Status::Connected if note.is_none() => {
+                ui.label(RichText::new(tr("In Claude Desktop, allow the \"design\" tool once (Always allow).")).font(regular(10.5)).color(t.text_secondary));
+            }
+            _ => {}
+        }
+        if let Some(n) = &note {
+            ui.label(RichText::new(n).font(regular(10.5)).color(t.text_secondary));
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(key, (if now - at > 3.0 { now } else { at }, status, note)));
+}
+
 fn card(ui: &mut Ui, t: &Tokens, name: &str, clickable: bool, add: impl FnOnce(&mut Ui)) -> bool {
     let clicked = inset(ui, |ui| {
         let r = egui::Frame::NONE

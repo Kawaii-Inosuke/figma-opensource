@@ -58,13 +58,13 @@ pub struct Tokens {
     pub focus: Color32,
 }
 
-/// Frameforge's brand green for solid surfaces.
-pub const BRAND: Color32 = Color32::from_rgb(0x02, 0xDA, 0x96);
-/// Contrast-safe green for thin selection outlines and white-on-green labels.
-/// It reaches 4.5:1 on white and 3:1 on the dark canvas.
-pub const ACCENT: Color32 = Color32::from_rgb(0x00, 0x87, 0x5F);
-/// Ink on the bright green brand surface (white would not have enough contrast).
-pub const ACCENT_ON: Color32 = Color32::from_rgb(0x07, 0x35, 0x2A);
+/// The brand orange for solid surfaces (was Frameforge's green #02DA96).
+pub const BRAND: Color32 = Color32::from_rgb(0xFF, 0x7A, 0x1A);
+/// Contrast-safe orange for thin selection outlines and white-on-orange labels.
+/// It reaches 5:1 on white; on the dark canvas the bright BRAND is picked instead.
+pub const ACCENT: Color32 = Color32::from_rgb(0xC2, 0x41, 0x0C);
+/// Ink on the bright orange brand surface (white would not have enough contrast).
+pub const ACCENT_ON: Color32 = Color32::from_rgb(0x2B, 0x10, 0x00);
 /// Id of the canvas overlays' green for this frame ([`set_canvas_page`]).
 const CANVAS_ACCENT: &str = "frameforge-canvas-accent";
 
@@ -92,7 +92,8 @@ pub fn under_white(c: Color32) -> Color32 {
 
 /// An AI agent attached over MCP: its avatar and the outline of the layers it works on (none of
 /// the people colours, so it never looks like someone in a live session).
-pub const AGENT: Color32 = Color32::from_rgb(0xF5, 0x9E, 0x0B);
+/// Sky blue, so Claude's edits stand apart from the orange UI and selection.
+pub const AGENT: Color32 = Color32::from_rgb(0x0E, 0xA5, 0xE9);
 
 pub const COMPONENT: Color32 = Color32::from_rgb(0x97, 0x47, 0xFF);
 /// Handoff status badges (white text on these, in both themes).
@@ -122,12 +123,12 @@ impl Tokens {
             field: Color32::from_rgb(0xF5, 0xF5, 0xF5),
             field_hover_border: Color32::from_rgb(0xE6, 0xE6, 0xE6),
             accent: BRAND,
-            accent_hover: Color32::from_rgb(0x00, 0xAD, 0x78),
+            accent_hover: Color32::from_rgb(0xE8, 0x67, 0x0F),
             accent_on: ACCENT_ON,
-            // Darker green keeps links and labels legible on white and selected rows.
-            accent_text: Color32::from_rgb(0x00, 0x7A, 0x56),
-            selected_row: Color32::from_rgb(0xE0, 0xFB, 0xF1),
-            selected_row_child: Color32::from_rgb(0xF1, 0xFC, 0xF7),
+            // Darker orange keeps links and labels legible on white and selected rows.
+            accent_text: Color32::from_rgb(0xB1, 0x3D, 0x0A),
+            selected_row: Color32::from_rgb(0xFF, 0xED, 0xDF),
+            selected_row_child: Color32::from_rgb(0xFF, 0xF6, 0xEE),
             // A shade darker than the canvas purple: 5.5:1 on white, 4.7:1 on the selected
             // component row and 5.0:1 on a hovered row (the canvas purple reaches 3.8:1 and 4.1:1).
             component: Color32::from_rgb(0x86, 0x38, 0xF0),
@@ -146,7 +147,7 @@ impl Tokens {
             menu_text: Color32::from_rgb(0xFF, 0xFF, 0xFF),
             menu_hover: ACCENT,
             menu_dim: Color32::from_rgb(0x9A, 0x9A, 0x9A),
-            focus: Color32::from_rgb(0x00, 0x7A, 0x56),
+            focus: Color32::from_rgb(0xB1, 0x3D, 0x0A),
         }
     }
 
@@ -171,11 +172,11 @@ impl Tokens {
             field: Color32::from_rgb(0x38, 0x38, 0x38),
             field_hover_border: Color32::from_rgb(0x4D, 0x4D, 0x4D),
             accent: BRAND,
-            accent_hover: Color32::from_rgb(0x52, 0xE9, 0xB7),
+            accent_hover: Color32::from_rgb(0xFF, 0x9A, 0x52),
             accent_on: ACCENT_ON,
-            accent_text: Color32::from_rgb(0x52, 0xE9, 0xB7),
-            selected_row: Color32::from_rgb(0x16, 0x42, 0x36),
-            selected_row_child: Color32::from_rgb(0x12, 0x37, 0x2D),
+            accent_text: Color32::from_rgb(0xFF, 0xA5, 0x66),
+            selected_row: Color32::from_rgb(0x4A, 0x2A, 0x14),
+            selected_row_child: Color32::from_rgb(0x3D, 0x24, 0x12),
             // 5.4:1 on the panel, 4.6:1 on the selected component row, 4.5:1 on a hovered row
             // (the canvas purple reaches 3.1:1 and 2.7:1, #1903).
             component: Color32::from_rgb(0xD2, 0x7C, 0xFF),
@@ -473,11 +474,8 @@ pub fn brand(size: f32) -> FontId {
 
 /// The two-tone Archivo wordmark used in the home sidebar and About window.
 pub fn paint_wordmark(painter: &egui::Painter, left_center: egui::Pos2, size: f32, t: &Tokens) {
-    let font = brand(size);
-    let fig = painter.layout_no_wrap("Fig".into(), font.clone(), t.text);
-    let fig_width = fig.size().x;
-    painter.galley(egui::pos2(left_center.x, left_center.y - fig.size().y / 2.0), fig, t.text);
-    painter.text(egui::pos2(left_center.x + fig_width, left_center.y), egui::Align2::LEFT_CENTER, "Craft", font, t.accent_text);
+    // The app's name ([`crate::app_info::NAME`]) in the brand font.
+    painter.text(left_center, egui::Align2::LEFT_CENTER, crate::app_info::NAME, brand(size), t.text);
 }
 
 /// Paint the owner's original chameleon icon from the existing app asset.

@@ -16,10 +16,13 @@ use crate::theme::{Tokens, regular, semibold};
 
 mod batch_rename;
 mod color_profile;
+mod combine_pdf;
 mod export;
 mod menu_input;
 
 pub use batch_rename::BatchRenameUi;
+pub use combine_pdf::CombinePdf;
+pub(crate) use combine_pdf::open as open_combine_pdf;
 use batch_rename::batch_rename_dialog;
 #[cfg(test)]
 pub(crate) use batch_rename::batch_rename_params;
@@ -49,11 +52,11 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub fn window_failed(error: &str, backend_set: bool, tried: Option<&str>) -> String {
     let hint = if let Some(apis) = tried {
         trf(
-            "Frameforge tried {apis}, then again with lower requirements on the power-saving GPU. Updating the graphics driver often helps.",
+            "Lumen tried {apis}, then again with lower requirements on the power-saving GPU. Updating the graphics driver often helps.",
             &[("apis", &apis)],
         )
     } else if backend_set {
-        tr("WGPU_BACKEND is set and names the graphics API to use; unsetting it lets Frameforge choose.").to_string()
+        tr("WGPU_BACKEND is set and names the graphics API to use; unsetting it lets Lumen choose.").to_string()
     } else if cfg!(windows) {
         // Direct3D 12 and OpenGL are both offered, but wgpu keeps the Direct3D 12 adapter it picked
         // even when its device then fails, so naming OpenGL alone can still help.
@@ -62,7 +65,7 @@ pub fn window_failed(error: &str, backend_set: bool, tried: Option<&str>) -> Str
 
 set WGPU_BACKEND=gl
 frameforge.exe",
-            tr("Updating the graphics driver often helps. To use OpenGL only, start Frameforge from a Command Prompt with:")
+            tr("Updating the graphics driver often helps. To use OpenGL only, start Lumen from a Command Prompt with:")
         )
     } else {
         tr("Updating the graphics driver often helps. WGPU_BACKEND (vulkan, gl, metal) names another graphics API to try.").to_string()
@@ -73,7 +76,7 @@ frameforge.exe",
 {hint}
 
 {}",
-        trf("Frameforge couldn't open its window: {error}", &[("error", &error)]),
+        trf("Lumen couldn't open its window: {error}", &[("error", &error)]),
         tr("If it keeps happening, note this message.").to_string()
     )
 }
@@ -161,14 +164,14 @@ pub(crate) fn tab_strip<T: Copy + PartialEq>(ui: &mut egui::Ui, t: &Tokens, tabs
     });
 }
 
-/// About ▸ About: the logo, version, blurb and links.
+/// About: the app's mark, name, version, what it is for and who makes it ([`crate::app_info`]).
 fn about_body(ui: &mut egui::Ui, t: &Tokens) {
+    use crate::app_info::{ABOUT, NAME};
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
         crate::theme::paint_app_icon(ui, r);
         ui.vertical(|ui| {
-            let (wordmark, _) = ui.allocate_exact_size(vec2(130.0, 23.0), Sense::hover());
-            crate::theme::paint_wordmark(ui.painter(), egui::pos2(wordmark.min.x, wordmark.center().y), 18.0, t);
+            ui.label(RichText::new(NAME).font(semibold(18.0)).color(t.text));
             let version = crate::channel::version();
             ui.label(RichText::new(trf("Version {version}", &[("version", &version)])).color(t.text_secondary));
             // Which channel this is, and where to report a problem with it: a Nightly is not the
@@ -180,9 +183,7 @@ fn about_body(ui: &mut egui::Ui, t: &Tokens) {
         });
     });
     ui.add_space(12.0);
-    ui.label(tr(
-        "Interface design and prototyping.",
-    ));
+    ui.label(RichText::new(ABOUT).font(regular(12.0)).color(t.text));
 }
 
 /// Escape closes the topmost simple dialog (one without menus of its own), before the canvas's
@@ -209,6 +210,9 @@ pub fn keys(app: &mut FigApp, ctx: &Context) {
         u.close_tab = None;
         return;
     }
+    if u.combine_pdf.take().is_some() {
+        return;
+    }
     for flag in [&mut u.confirm_close, &mut u.export_preview, &mut u.shortcuts_panel, &mut u.preferences, &mut u.about] {
         if std::mem::take(flag) {
             return;
@@ -228,6 +232,7 @@ pub(crate) fn open(u: &crate::UiState) -> bool {
         || u.confirm_close
         || matches!(u.close_tab, Some(crate::windows::TabClose::Ask(_)))
         || u.export_preview
+        || u.combine_pdf.is_some()
         || u.shortcuts_panel
         || u.preferences
         || u.about
@@ -246,15 +251,10 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
     let t = Tokens::get(ctx);
     if app.ui.about {
         let mut open = true;
-        window(tr("About Frameforge"), ctx).open(&mut open).show(ctx, |ui| {
-            ui.set_width(ABOUT_WIDTH);
-            tab_strip(ui, &t, &AboutTab::ALL, AboutTab::label, &mut app.ui.about_tab);
-            ui.add_space(12.0);
-            scrolling_body(ui, |ui| match app.ui.about_tab {
-                AboutTab::About => about_body(ui, &t),
-                AboutTab::Contributors => crate::credits::contributors_ui(ui),
-                AboutTab::Models => crate::credits::models_ui(ui),
-            });
+        let title = trf("About {name}", &[("name", &crate::app_info::NAME)]);
+        window(&title, ctx).open(&mut open).show(ctx, |ui| {
+            ui.set_width(420.0);
+            about_body(ui, &t);
         });
         if !open {
             app.ui.about = false;
@@ -298,7 +298,7 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                 }
                 // Where the app registers itself as the opener of invite links (Windows).
                 if let Some(on) = app.session.invite_links_on() {
-                    if crate::widgets::checkbox(ui, on, tr("Open invite links in Frameforge")) {
+                    if crate::widgets::checkbox(ui, on, tr("Open invite links in Lumen")) {
                         app.run("collab.registerLinks", json!({"on": !on}));
                     }
                     crate::widgets::label(
@@ -324,7 +324,7 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                         app.run("pref.publishServer", json!({"url": url}));
                     }
                     let usual = prefs.publish_server == frameforge_engine::live::DEFAULT_SERVER;
-                    if crate::widgets::button(ui, tr("Reset"), false, !usual).on_hover_text(tr("Back to the Frameforge server")).clicked() {
+                    if crate::widgets::button(ui, tr("Reset"), false, !usual).on_hover_text(tr("Back to the Lumen server")).clicked() {
                         app.run("pref.publishServer", json!({}));
                     }
                 });
@@ -399,6 +399,14 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
                         app.ui.agent_settings = true;
                     }
                 }
+                // Where the team's cloud files are, and this person's token for them.
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    ui.add_space(8.0);
+                    if crate::widgets::button(ui, tr("Cloud files…"), false, true).clicked() {
+                        crate::home::cloud_files::open_settings(app);
+                    }
+                }
             })
         });
         if !open {
@@ -454,6 +462,9 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
     if app.ui.export_preview {
         export_dialog(app, ctx);
     }
+    combine_pdf::dialog(app, ctx);
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::home::cloud_files::windows(app, ctx);
     color_profile_dialog(app, ctx);
     crate::plugins_ui::show(app, ctx);
     crate::live::join_dialog(app, ctx);

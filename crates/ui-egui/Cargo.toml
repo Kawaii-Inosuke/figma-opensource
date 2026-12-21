@@ -56,6 +56,8 @@ craft-update = { workspace = true }
 # The in-app agent: HTTP providers and a worker thread, so desktop only (the browser build shows
 # the panel's setup card through the stub in `panels/layers.rs`).
 frameforge-agent = { workspace = true }
+# Cloud files (`src/cloud.rs`): GitHub's REST API, from a worker thread.
+ureq = { workspace = true }
 # Agents in the open window (`src/agents.rs`): the control server the launcher's switch turns
 # on and off, and the Agents page of Preferences (desktop only).
 craft-automation = { workspace = true, features = ["agents", "ui"] }

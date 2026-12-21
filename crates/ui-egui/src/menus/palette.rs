@@ -89,7 +89,8 @@ pub(super) fn palette(app: &mut FigApp, ctx: &egui::Context) {
                 }
                 ui.add_space(4.0);
                 // Tabs: All, Assets, Plugins & widgets.
-                let tabs = [(PaletteTab::All, tr("All")), (PaletteTab::Assets, tr("Assets")), (PaletteTab::Plugins, tr("Plugins & widgets"))];
+                let all_tabs = [(PaletteTab::All, tr("All")), (PaletteTab::Assets, tr("Assets")), (PaletteTab::Plugins, tr("Plugins & widgets"))];
+                let tabs: Vec<_> = all_tabs.into_iter().filter(|(tab, _)| super::PLUGINS_RUN || *tab != PaletteTab::Plugins).collect();
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing = vec2(4.0, 0.0);
                     for (tab, label) in tabs {

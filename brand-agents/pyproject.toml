@@ -1,0 +1,20 @@
+[project]
+name = "brand-agents"
+version = "0.1.0"
+description = "Agents that turn a client's past designs into a design system"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
+    "pymupdf>=2.3",
+    "pyyaml>=6.0.5",
+    "rapidocr-onnxruntime>=1.4.4",
+    "strands-agents[anthropic,gemini,litellm,openai]>=1.70.0",
+]
+
+[project.scripts]
+brand-agents = "brand_agents:main"
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"

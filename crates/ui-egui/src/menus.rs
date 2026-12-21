@@ -293,12 +293,12 @@ pub fn available(id: &str) -> bool {
 /// Commands this platform can't run, left out of its menus: the browser can neither start another
 /// app nor see the file it saves.
 fn platform_hides(id: &str) -> bool {
-    cfg!(target_arch = "wasm32") && id == "image.editInPhotoCraft"
+    id == "image.editInPhotoCraft" // the separate photo editor isn't part of this app
 }
 
 /// Whether this build runs plugins. The browser version has no plugin runtime (#2720): its main
 /// menu has no Plugins menu and the plugin commands are unavailable everywhere else.
-pub(crate) const PLUGINS_RUN: bool = !cfg!(target_arch = "wasm32");
+pub(crate) const PLUGINS_RUN: bool = false; // plugins are switched off in this app
 
 /// A command of the Plugins menu (running, managing or importing plugins).
 fn is_plugin_command(id: &str) -> bool {
@@ -723,10 +723,9 @@ mod plugin_gate_tests {
 
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
-    fn native_builds_keep_the_plugins_menu() {
-        const { assert!(PLUGINS_RUN) };
-        assert!(TOP_MENUS.contains(&"Plugins"));
-        assert!(available("plugins.manage"));
-        assert!(available("plugin.import"));
+    fn plugins_are_switched_off() {
+        const { assert!(!PLUGINS_RUN) };
+        assert!(!available("plugins.manage"));
+        assert!(!available("plugin.import"));
     }
 }

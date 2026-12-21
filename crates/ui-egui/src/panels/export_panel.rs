@@ -76,7 +76,10 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, doc: &Arc<Document>, sel: &[NodeId
             preview_idx = i;
         }
     }
-    let Some(first) = first else { return };
+    let Some(first) = first else {
+        combine_button(app, ui, doc, sel);
+        return;
+    };
     preview(app, ui, doc, first, &list, &mut preview_idx);
     ui.data_mut(|d| d.insert_temp(preview_idx_id, preview_idx));
     let label = match (layers.len(), name) {
@@ -85,6 +88,19 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, doc: &Arc<Document>, sel: &[NodeId
     };
     if wide_button(ui, &label) {
         export_layers(app, sel, false);
+    }
+    combine_button(app, ui, doc, sel);
+}
+
+/// With two or more frames selected: "Combine N frames into one PDF", which opens the dialog to
+/// preview, reorder and name the pages.
+fn combine_button(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
+    let frames: Vec<NodeId> = sel.iter().copied().filter(|i| doc.node(*i).is_some_and(|n| n.kind.is_frame_like())).collect();
+    if frames.len() < 2 {
+        return;
+    }
+    if wide_button(ui, &trn("Combine {n} frames into one PDF…", frames.len(), &[])) {
+        crate::dialogs::open_combine_pdf(app, &frames);
     }
 }
 

@@ -1649,6 +1649,27 @@ fn handle_method(app: &mut FigApp, ctx: &Context, method: &str, p: &Value) -> Re
             crate::windows::open(app, ctx, index, p.get("path").and_then(Value::as_str), None).map(|id| json!({"window": id}))
         }
         "window.list" => Ok(crate::windows::list(app)),
+        // Cloud files (the team's GitHub repository): what is there and open here, open one, make one.
+        #[cfg(not(target_arch = "wasm32"))]
+        "cloud.status" => Ok(crate::cloud::status(app)),
+        #[cfg(not(target_arch = "wasm32"))]
+        "cloud.list" => {
+            crate::cloud::refresh(app, ctx);
+            Ok(crate::cloud::status(app))
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        "cloud.open" => {
+            let path = p.get("path").and_then(Value::as_str).ok_or("`path` required (Brand/Name.frameforge)")?;
+            crate::cloud::open(app, path, ctx);
+            Ok(crate::cloud::status(app))
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        "cloud.create" => {
+            let brand = p.get("brand").and_then(Value::as_str).ok_or("`brand` required")?;
+            let name = p.get("name").and_then(Value::as_str).ok_or("`name` required")?;
+            crate::cloud::create(app, brand, name, ctx)?;
+            Ok(crate::cloud::status(app))
+        }
         "window.focus" => crate::windows::focus(app, ctx, p.get("id").and_then(Value::as_u64).ok_or("`id` required")?),
         // The folders this request may open from and save to (`frameforge-cli mcp`'s `agent_folders`).
         #[cfg(not(target_arch = "wasm32"))]
@@ -1707,6 +1728,12 @@ fn handle_method(app: &mut FigApp, ctx: &Context, method: &str, p: &Value) -> Re
             in_document(app, p, |s| s.execute("file.export", &params).map_err(|e| e.to_string()))
         }
         "app.quit" => {
+            // Cloud files upload their last changes first; the app then quits by itself.
+            #[cfg(not(target_arch = "wasm32"))]
+            if crate::cloud::hold_quit(app, ctx) {
+                app.ui.cloud.quit_without_asking = true;
+                return Ok(json!({"ok": true, "waiting": "cloud uploads"}));
+            }
             app.ui.quit = true;
             ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
             Ok(json!({"ok": true}))

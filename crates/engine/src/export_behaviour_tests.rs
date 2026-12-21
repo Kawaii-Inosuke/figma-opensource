@@ -346,6 +346,24 @@ fn several_layers_and_frames_to_pdf() {
 }
 
 #[test]
+fn chosen_frames_to_one_pdf_in_the_given_order() {
+    use base64::Engine as _;
+    let mut s = Session::new();
+    let wide = frame(&mut s, 0.0, 0.0, 200.0, 100.0, true);
+    let tall = frame(&mut s, 300.0, 0.0, 100.0, 300.0, true);
+    let _other = frame(&mut s, 600.0, 0.0, 50.0, 50.0, true);
+    // The combine dialog's order (tall first), only the chosen frames.
+    let r = ex(&mut s, "file.exportFramesPdf", json!({"ids": [tall, wide]}));
+    assert_eq!(r["pages"], 2, "only the chosen frames become pages");
+    let pdf = base64::engine::general_purpose::STANDARD.decode(r["data"].as_str().unwrap()).unwrap();
+    let raw = String::from_utf8_lossy(&pdf);
+    let boxes: Vec<&str> = raw.match_indices("/MediaBox").map(|(i, _)| &raw[i..(i + 40).min(raw.len())]).collect();
+    assert_eq!(boxes.len(), 2, "one media box per page: {boxes:?}");
+    assert!(boxes[0].contains("300") && boxes[1].contains("200"), "pages follow the given order (tall, then wide): {boxes:?}");
+    assert!(s.execute("file.exportFramesPdf", &json!({"ids": [999999]})).is_err(), "ids that name no layer are an error");
+}
+
+#[test]
 fn svg_export_options() {
     let mut s = Session::new();
     let a = rect(&mut s, 0.0, 0.0, 40.0, 40.0, "#FF0000", None);
