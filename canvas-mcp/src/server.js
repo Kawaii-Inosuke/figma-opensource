@@ -393,12 +393,12 @@ const NodeSpec = z.object({
   x: z.number().optional(), y: z.number().optional(), width: z.number().optional(), height: z.number().optional(),
   text: z.string().optional(),
   path: z.string().optional(),
-  props: z.record(z.any()).optional().describe("node.set keys: fill, stroke, strokeWeight, cornerRadius, opacity, effects, layout, gap, padding, mainAlign, crossAlign, sizingH, sizingV, fontFamily, fontStyle, fontSize, lineHeight, letterSpacing, textAlignHorizontal, textStyle, clip …"),
+  props: z.record(z.any()).optional().describe("node.set keys: fill, stroke, strokeWeight (outline width; not strokeWidth), cornerRadius, opacity, effects, layout, gap, padding, mainAlign, crossAlign, sizingH, sizingV, fontFamily, fontStyle, fontSize, lineHeight, letterSpacing, textAlignHorizontal, textStyle, clip …"),
   children: z.array(z.any()).optional().describe("child node specs (same shape), positioned relative to this one"),
 }).passthrough();
 
 tool("create_design",
-  `Create a NEW design in the file (the one the user names via file, else the one in front) as one undo step: a top-level frame (the artboard) holding your layer tree. It is placed in free canvas space to the right of every existing design (or right of \`beside\`), so nothing already on the canvas is touched. Each node is {type, name, x, y, width, height, text, props, children}. Gradient fills: props.fill = {type: "linearGradient", stops: ["#0045D4", "#011F49"], angle: 180} (one layer, never stacked bands). Returns the layer ids by name and a preview.`,
+  `Create a NEW design in the file (the one the user names via file, else the one in front) as one undo step: a top-level frame (the artboard) holding your layer tree. It is placed in free canvas space to the right of every existing design (or right of \`beside\`), so nothing already on the canvas is touched. Each node is {type, name, x, y, width, height, text, props, children}. Gradient fills: props.fill = {type: "linearGradient", stops: ["#0045D4", "#011F49"], angle: 180} (one layer, never stacked bands). Outlines: props.stroke = colour and props.strokeWeight = width in px (Figma's names: strokeWeight, not strokeWidth). Returns the layer ids by name and a preview.`,
   {
     name: z.string().describe("the design's (artboard's) name"),
     width: z.number(), height: z.number(),
@@ -432,7 +432,7 @@ tool("create_design",
 
 tool("edit_design",
   `Change existing layers as ONE undo step (all or nothing). commands: [{command, params}] engine commands, e.g.
-node.set {ids, props:{fill, cornerRadius, fontSize, layout, gap, …}} · text.set {id, text} · node.create {type, parent, …} · edit.delete {ids} · node.reparent {ids, parent, index?} · edit.duplicate {ids} · transform.move {ids, dx, dy} · fill.set {ids, index: 0, paint}.
+node.set {ids, props:{fill, stroke, strokeWeight, cornerRadius, fontSize, layout, gap, …}} · text.set {id, text} · node.create {type, parent, …} · edit.delete {ids} · node.reparent {ids, parent, index?} · edit.duplicate {ids} · transform.move {ids, dx, dy} · fill.set {ids, index: 0, paint}.
 Gradients: paint {type: "linearGradient", stops: ["#0045D4", "#011F49"], angle: 180} (CSS angle; 180 = top to bottom).
 A step may be named with "as" and referenced later with {"$ref": name}. Use list_commands to find others.`,
   { commands: z.array(z.object({ command: z.string(), params: z.record(z.any()).optional(), as: z.string().optional() }).passthrough()),

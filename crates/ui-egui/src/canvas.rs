@@ -637,6 +637,9 @@ pub fn show(app: &mut FigApp, ui: &mut Ui, worker: &mut Worker) {
     crate::live::chat_box(app, &ctx);
     // The other banners float below the strip that says the session is disconnected.
     let banners = rect.with_min_y(rect.min.y + crate::live::connection_banner(app, &ctx, rect));
+    // A cloud file whose saves don't get through says so under it, until they do.
+    #[cfg(not(target_arch = "wasm32"))]
+    let banners = banners.with_min_y(banners.min.y + crate::cloud::save_banner(app, &ctx, banners));
     crate::live::spotlight_banner(app, &ctx, banners);
     crate::comments::popovers(app, &ctx);
     crate::versions::preview_banner(app, &ctx, banners);

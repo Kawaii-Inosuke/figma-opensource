@@ -68,18 +68,24 @@ impl GitHub {
             ("GET", _) => self.agent.get(url).header("Authorization", &auth).header("Accept", "application/vnd.github+json").header("User-Agent", "Lumen").call(),
             ("DELETE", _) => self.agent.delete(url).header("Authorization", &auth).header("Accept", "application/vnd.github+json").header("User-Agent", "Lumen").call(),
             (m, b) => {
+                let bytes = serde_json::to_vec(b.unwrap_or(&json!({}))).map_err(|e| e.to_string())?;
                 let req = match m {
                     "POST" => self.agent.post(url),
                     "PATCH" => self.agent.patch(url),
                     _ => self.agent.put(url),
                 };
-                req.header("Authorization", &auth)
+                // A big file gets the time it needs on a slow line, not the fixed minute.
+                req.config()
+                    .timeout_global(Some(upload_time(bytes.len())))
+                    .build()
+                    .header("Authorization", &auth)
                     .header("Accept", "application/vnd.github+json")
                     .header("User-Agent", "Lumen")
-                    .send_json(b.cloned().unwrap_or(json!({})))
+                    .header("Content-Type", "application/json")
+                    .send(&bytes[..])
             }
         }
-        .map_err(|e| format!("GitHub couldn't be reached: {e}"))?;
+        .map_err(reach_error)?;
         let status = resp.status().as_u16();
         let date = resp.headers().get("date").and_then(|d| d.to_str().ok()).and_then(parse_http_date).unwrap_or(0);
         let text = resp.into_body().read_to_string().unwrap_or_default();
@@ -196,11 +202,14 @@ impl GitHub {
         let resp = self
             .agent
             .get(&url)
+            .config()
+            .timeout_global(Some(upload_time(100 * 1024 * 1024)))
+            .build()
             .header("Authorization", &format!("Bearer {}", self.token))
             .header("Accept", "application/vnd.github.raw+json")
             .header("User-Agent", "Lumen")
             .call()
-            .map_err(|e| format!("GitHub couldn't be reached: {e}"))?;
+            .map_err(reach_error)?;
         let status = resp.status().as_u16();
         let bytes = resp.into_body().with_config().limit(200 * 1024 * 1024).read_to_vec().map_err(|e| format!("the file didn't arrive whole: {e}"))?;
         if status >= 300 {
@@ -290,6 +299,20 @@ impl GitHub {
     }
 }
 
+/// How long sending (or reading) `bytes` may take: a minute, plus the time at 32 KB a second.
+fn upload_time(bytes: usize) -> Duration {
+    Duration::from_secs(60 + bytes as u64 / (32 * 1024))
+}
+
+fn reach_error(e: ureq::Error) -> String {
+    match e {
+        ureq::Error::Timeout(_) => "GitHub took too long (the internet connection may be slow or down)".into(),
+        ureq::Error::Io(_) | ureq::Error::BodyStalled => "the internet connection dropped".into(),
+        ureq::Error::HostNotFound | ureq::Error::ConnectionFailed => "GitHub couldn't be reached (check the internet connection)".into(),
+        e => format!("GitHub couldn't be reached: {e}"),
+    }
+}
+
 /// Percent-encode a repository path or branch for a URL (keeps `/`).
 fn encode_path(p: &str) -> String {
     let mut out = String::new();
@@ -344,7 +367,7 @@ fn parse_iso(s: &str) -> Option<i64> {
 }
 
 /// `Mon, 21 Dec 2026 10:42:30 GMT` → seconds since 1970.
-fn parse_http_date(s: &str) -> Option<i64> {
+pub(crate) fn parse_http_date(s: &str) -> Option<i64> {
     let parts: Vec<&str> = s.split_whitespace().collect();
     if parts.len() < 5 {
         return None;

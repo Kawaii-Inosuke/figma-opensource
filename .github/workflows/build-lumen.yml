@@ -72,7 +72,7 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then export LUMEN_RELEASE="${GITHUB_REF_NAME#v}"; fi
           cargo build --release -p lumen
 
-      # ---------- Windows: folder with the exe, the tunnel tool and the team code ----------
+      # ---------- Windows: Lumen-Setup.exe (installer), plus the zip older Lumens update from ----------
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -84,9 +84,20 @@ jobs:
           Copy-Item target/release/lumen.exe "$out/"
           Invoke-WebRequest https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe -OutFile "$out/tools/cloudflared.exe"
           if ($env:TEAM_LOCK) { Set-Content "$out/team.key" $env:TEAM_LOCK.Trim() -NoNewline -Encoding ascii }
+          # Lumen 1.0 updates from this zip; 1.1 and later use Lumen-Setup.exe.
           Compress-Archive -Path "$out/*" -DestinationPath "dist/${{ matrix.name }}.zip"
 
-      # ---------- Linux: tar.gz (keeps the "can run" permission) ----------
+          # Inno Setup, a fixed version, checked against its known checksum.
+          Invoke-WebRequest https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe -OutFile innosetup.exe
+          $sum = (Get-FileHash innosetup.exe -Algorithm SHA256).Hash.ToLower()
+          if ($sum -ne "a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c") { throw "Inno Setup download doesn't match its checksum ($sum)" }
+          Start-Process ./innosetup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER","/NOICONS","/DIR=$PWD\innosetup" -Wait
+          $version = if ($env:GITHUB_REF -like "refs/tags/v*") { $env:GITHUB_REF_NAME.Substring(1) } else { "0.0" }
+          & "$PWD\innosetup\ISCC.exe" /Q "/DAppVersion=$version" "/DSourceDir=$PWD\dist\Lumen" "/O$PWD\dist" packaging\windows\lumen.iss
+          if ($LASTEXITCODE -ne 0) { throw "the installer didn't build" }
+          if (-not (Test-Path dist/Lumen-Setup.exe)) { throw "dist/Lumen-Setup.exe is missing" }
+
+      # ---------- Linux: Lumen-x86_64.AppImage, plus the tar.gz older Lumens update from ----------
       - name: Package (Linux)
         if: runner.os == 'Linux'
         env:
@@ -98,7 +109,40 @@ jobs:
           curl -fsSL -o "$out/tools/cloudflared" https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
           chmod +x "$out/lumen" "$out/tools/cloudflared"
           if [ -n "$TEAM_LOCK" ]; then printf '%s' "$TEAM_LOCK" | tr -d '[:space:]' > "$out/team.key"; fi
+          # Lumen 1.0 updates from this tar.gz; 1.1 and later run from the AppImage.
           tar -czf "dist/${{ matrix.name }}.tar.gz" -C dist Lumen
+
+          # AppImage: the program, tools and team code in usr/bin (Lumen looks beside itself),
+          # the desktop entry and icon at the top, named after the window's app id (local.lumen).
+          app=AppDir
+          mkdir -p "$app/usr/bin"
+          cp -r "$out/lumen" "$out/tools" "$app/usr/bin/"
+          if [ -f "$out/team.key" ]; then cp "$out/team.key" "$app/usr/bin/"; fi
+          cp assets/app-icon/lumen-256.png "$app/local.lumen.png"
+          cat > "$app/local.lumen.desktop" <<'DESKTOP'
+          [Desktop Entry]
+          Type=Application
+          Name=Lumen
+          Comment=Design app
+          Exec=lumen %F
+          Icon=local.lumen
+          Terminal=false
+          Categories=Graphics;2DGraphics;VectorGraphics;
+          StartupWMClass=local.lumen
+          DESKTOP
+          sed -i 's/^ *//' "$app/local.lumen.desktop"
+          cat > "$app/AppRun" <<'APPRUN'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/lumen" "$@"
+          APPRUN
+          sed -i 's/^ *//' "$app/AppRun"
+          chmod +x "$app/AppRun"
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          # The build machine has no FUSE: the tool unpacks itself instead of mounting.
+          APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 ./appimagetool "$app" dist/Lumen-x86_64.AppImage
+          test -s dist/Lumen-x86_64.AppImage
 
       # ---------- Mac: Lumen.app inside a zip ----------
       - name: Package (Mac)
@@ -148,7 +192,19 @@ jobs:
 
           # Free "ad-hoc" signature so Apple Silicon will start it
           codesign --force --deep -s - "$app"
+          # The zip is what Lumen updates from.
           ditto -c -k --keepParent "$app" "dist/${{ matrix.name }}.zip"
+
+          # Lumen.dmg for first installs: open it and drag Lumen into Applications.
+          mkdir dmg
+          ditto "$app" dmg/Lumen.app
+          ln -s /Applications dmg/Applications
+          # hdiutil sometimes reports "resource busy" on build machines: try a few times.
+          for i in 1 2 3 4 5; do
+            hdiutil create -volname Lumen -srcfolder dmg -ov -format UDZO dist/Lumen.dmg && break
+            sleep 10
+          done
+          test -s dist/Lumen.dmg
 
       - uses: actions/upload-artifact@v4
         with:
@@ -156,6 +212,9 @@ jobs:
           path: |
             figma-opensource/dist/*.zip
             figma-opensource/dist/*.tar.gz
+            figma-opensource/dist/*.exe
+            figma-opensource/dist/*.dmg
+            figma-opensource/dist/*.AppImage
           retention-days: 7
 
   # On a version tag (v1.0, v1.1 ...): put the three downloads on the Releases page for good.
@@ -174,6 +233,9 @@ jobs:
         with:
           name: Lumen ${{ github.ref_name }}
           files: |
+            out/*.exe
+            out/*.dmg
+            out/*.AppImage
             out/*.zip
             out/*.tar.gz
           generate_release_notes: true

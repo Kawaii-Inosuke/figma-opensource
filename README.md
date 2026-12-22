@@ -5,11 +5,13 @@ A desktop design app for a team. It runs on Windows, Mac (Apple Silicon) and Lin
 ## What it does
 
 - **Design files sorted by brand.** Each file belongs to a brand. Brand names ignore capital letters, so "aptiva" and "APTIVA" are the same brand. The brand list checks for new brands every 5 minutes.
-- **Shared team storage.** Files are kept in a private GitHub repo, `Kawaii-Inosuke/lumen-files`, as `Brand/Name.lumen` on `main`. Each saved version is a commit.
+- **Shared team storage.** Files are kept in a private GitHub repo, `Kawaii-Inosuke/lumen-files`, as `Brand/Name.lumen` on `main`. Each saved version is a commit. A file's images go to a private Backblaze B2 bucket, `lumen-files`, once each and named by their content. So files of any size save, and an image is never uploaded twice. GitHub keeps the rest of the file. A file whose design part alone is over 40 MB goes to the bucket too.
 - **No saving by hand.** An open file is uploaded about every 10 seconds to a temporary branch, `lumen-live/…`. A version goes to `main` every 10 minutes and when the file is closed. When Lumen closes, it waits for the last upload to finish.
 - **Working together.** When someone opens a file another person already has open, they join that person's session and both see each other's changes live. The session runs through a free Cloudflare quick tunnel, which Lumen opens and closes by itself. If the first person closes the file, the next person takes over the session.
 - **Team password.** Each download includes the team code locked with a team password, so the download alone opens nothing. The first time Lumen runs, it asks for the person's name and the team password. After that it remembers both.
-- **Updates.** Lumen checks this repo's latest Release when it starts and every 6 hours. When a newer version is out, it asks **Update now** or **Later**. Update now downloads the new version, waits for uploads to finish, swaps the app and reopens it. Later asks again at the next start.
+- **Installing.** Windows: `Lumen-Setup.exe` installs into any folder on any drive, adds Start menu and desktop icons, and lists Lumen in Settings → Apps for uninstalling. Mac: `Lumen.dmg`, drag Lumen into Applications. Linux: `Lumen-x86_64.AppImage`, make it executable and run it; it adds itself to the app menu.
+- **Updates.** Lumen checks this repo's latest Release when it starts and every 6 hours. When a newer version is out, it asks **Update now** or **Later**. Update now downloads the new version, waits for uploads to finish, installs it quietly into the same folder and reopens it. Later asks again at the next start.
+- **Save problems show.** When a cloud file can't be saved, a red strip on the canvas says why until a save gets through. A long upload shows a "Saving to the cloud…" strip.
 - **Claude can design in it.** In the AI chat panel's settings, **Connect** on the Claude Desktop card links the two. Claude can then make and edit designs in the open file. Each Claude turn is one undo step.
 - **Version number.** **About** shows the app's version, which comes from the release tag.
 
@@ -28,7 +30,7 @@ git push origin v1.1
 
 That command does three things:
 - Builds Windows, Mac and Linux.
-- Publishes a Release with `Lumen-windows.zip`, `Lumen-mac.zip` and `Lumen-linux.tar.gz`.
+- Publishes a Release with `Lumen-Setup.exe`, `Lumen.dmg` and `Lumen-x86_64.AppImage`. It also includes `Lumen-windows.zip`, `Lumen-mac.zip` and `Lumen-linux.tar.gz`. Lumen 1.0 updates from these, and Mac and plain Linux copies always do.
 - Builds the tag in as the app's version.
 
 Lumen apps that are already running offer the update within 6 hours, or the next time they start.
@@ -40,7 +42,13 @@ For a test build without a Release, use **Actions → Build Lumen → Run workfl
 - The build needs one secret, `TEAM_LOCK`. Its value is the locked team code, which starts with `LUMEN2-`.
   - To make it, go to **Preferences → Cloud files → Lock the team code with a team password**.
   - The build refuses any value that isn't a locked code, so an unlocked code can never go into a public download.
-- To change the password or the GitHub token, make a new locked code, replace `TEAM_LOCK`, and tag a new version. Everyone is asked for the password again after they update.
+- The team code holds the GitHub repo and token, and the Backblaze endpoint, bucket and key.
+- To change the password, the GitHub token or the Backblaze key, make a new locked code, replace `TEAM_LOCK`, and tag a new version. Everyone is asked for the password again after they update.
+- The Backblaze key can read, list and write in `lumen-files` but can't delete. The bucket keeps every version of a name. Make a new key with the Backblaze command-line tool:
+  ```
+  b2 key create --bucket lumen-files lumen-app listBuckets,readBuckets,listFiles,readFiles,writeFiles,readBucketEncryption
+  ```
+  You need to be signed in with the master key first (`b2 account authorize`, then `b2 account clear` afterwards).
 - The team password itself is never stored on GitHub. Share it with the team directly.
 - The files repo has some temporary branches named `lumen-live/…`. **Never merge them**, even if GitHub offers "Compare & pull request".
 
@@ -58,7 +66,7 @@ The GitHub build checks out `craft-libs` at a fixed commit. If you update your l
 
 ### Never commit
 
-- `team.key`, or the GitHub token.
+- `team.key`, the GitHub token or the Backblaze key.
 - Anything this check finds. It must print nothing before each commit:
 
 ```

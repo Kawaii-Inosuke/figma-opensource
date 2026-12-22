@@ -2,6 +2,43 @@
 
 **2026-12-18: done on Windows.** The app is built at `figma-opensource/target/release/lumen.exe` (152 MB, self-contained). The live MCP test passes: it opens a file, installs FCC, places two designs side by side and edits one. The status list below is from the pause and is kept for the Linux steps.
 
+## BUILT 2026-12-22 (not committed): images in Backblaze B2, the rest on GitHub
+- Code: `crates/ui-egui/src/cloud/b2.rs` (S3 SigV4 client, retries, size-based timeouts) and `cloud/store.rs`. `pack`: every `images/<key>` goes to B2 `images/<sha256>`; the file without images, plus `cloud-images.json` (`{images:[{n,h,s}]}`), goes to GitHub. A design part over 40 MB goes to B2 `files/<sha256>.lumen`, with a JSON pointer `{"lumen-cloud":1,…}` on GitHub. `unpack` reverses it; images are cached in `<settings>/cloud-images`, trimmed to 2 GB. The team code `LUMEN1` JSON gains `"s":{e,b,i,k}` (`TeamCode`). Without `s`, files go whole to GitHub as before.
+- Also changed: a red/grey save banner on the canvas (`cloud::save_banner`); GitHub requests get a size-based timeout; big files are paced (`pace_until`). `strokeWidth` is accepted as `strokeWeight` (engine `props.rs`). canvas-mcp `server.js` now tells Claude to use strokeWeight.
+- Tested: unit tests, a real bucket round trip (`LUMEN_B2_KEYS=… cargo test --release -p lumen-ui-egui --lib -- --include-ignored cloud::`), and user tests: photos and SVG images to B2, reopen, version save on tab close. The 241 MB file: 189 MB of images uploaded, then its 39 MB design part hit the old 60 s GitHub timeout (fixed after). The user skipped re-testing it.
+- `target/release/team.key` now holds the plain code with the B2 key (backup: `team.key.github-only`, gitignored). **Before tagging:** the user makes a new locked code (Preferences → Cloud files → Lock) from a Lumen running with that key, and replaces the `TEAM_LOCK` secret. Otherwise releases have no B2.
+- Leftovers in the bucket (the key can't delete; delete them on the website if wanted): `_test/*`, 2 `files/*` from tests, and the big test's images (~190 MB).
+
+## (earlier) UPDATE 2026-12-22: storage is Backblaze B2, NOT R2 (the user wants no card)
+- **Decided:** Backblaze B2 free tier (10 GB, no card; over the limit it stops, never bills). R2 was dropped because it needs a card. ngrok was dropped (free: 1 endpoint, 1 GB/month). **Keep the free Cloudflare quick tunnel** for live sessions. The user hasn't tried it yet: no known problem. Test live editing on cloud files together before planning any reconnect work.
+- **Set up:** B2 account (work email, 2FA on, region EU Central). Bucket `lumen-files` (Private, encryption on, Keep all versions). Endpoint `s3.eu-central-003.backblazeb2.com`. Key `lumen-app` for that bucket only: listBuckets,readBuckets,listFiles,readFiles,writeFiles,readBucketEncryption (**no delete**). Saved in `D:\91Ninjas work projects\design system\lumen-b2-keys.txt` (endpoint/bucket/key_id/application_key). Never print it. The master key is not saved anywhere. Tool: `.toolchain/b2/b2.exe` v5.0.4.
+- **Tested with the key:** upload, download and versions work; delete is refused (403); an S3 plain DELETE only adds a *hide* marker, so the data stays. **Conditional writes (If-Match/If-None-Match) return 501 Not Implemented.** So the design must be: GitHub keeps the small, safe-write things (list, claims/notes with the live URL, version index, quick-save pointers); B2 keeps the design data and images stored under content-hash names (never overwritten). Leftover test files: `_test/a.txt` and `_test/b.txt` (bytes; deletable only from the website).
+- **Open questions for the design:** whether Lumen encrypts files with the team password before upload (not answered); moving existing files; visible errors; size-based upload timeout; the 64 MB collab limit; the B2 key inside the locked `LUMEN2-` team code.
+- **Installer work (2026-12-22):** Inno Setup installer `packaging/windows/lumen.iss`, the updater on `Lumen-Setup.exe`, a Mac .dmg, a Linux AppImage, and workflow changes. The user tested the Windows installer: About showed 1.1, and the desktop icon worked. Not committed. The README is not yet updated for the installers. Mac/Linux steps are unverified (needs a GitHub test run).
+
+## (older) NEXT (decided 2026-12-21): move cloud file storage from GitHub to Cloudflare R2. Plan it with the user on 2026-12-22, then build only after their go-ahead
+- **Why:** a brand file imported from a ~100 MB Figma `.fig` became **241 MB** as `.lumen`, almost all of it photos. GitHub refuses single files over 100 MB, so it never uploaded. Today that failure is silent: the last cloud save was 15:50 UTC, and the file only exists in `%APPDATA%\Lumen\Recovery`. Every version is also a full copy, so 5 GB of GitHub storage would fill within days.
+- **User's decision:** skip GitHub for files and use **Cloudflare R2, 10 GB free**. Not started; plan it tomorrow.
+- **To discuss tomorrow (the options were not chosen yet):**
+  1. Designers must stay zero-setup. The R2 keys travel inside the team code (locked `LUMEN2-`, as now). Who creates the R2 account? The user, once. Does R2 need a card for the free tier?
+  2. Store photos once by content hash (`images/<hash>`), separate from the design (layers only, a few MB). Versions then upload only the new photos plus the small design. Pairs well with R2.
+  3. What replaces GitHub's other jobs: the brand/file list, live-branch claims and heartbeat (who is hosting), and version history. R2 is plain object storage (S3 API) with no commits or atomic refs. Conditional writes (If-Match/If-None-Match) can do the claim.
+  4. Moving existing files over from `lumen-files`.
+  5. An upload failure must be shown to the designer (it is silent now).
+- Free R2 tier figures to re-check tomorrow: 10 GB storage, 1M writes/month, 10M reads/month, no egress fees.
+- Also found 2026-12-21: `2025.svg` (64.8 MB) is refused by the SVG importer's 64 MiB limit, with no clear message to the user. `2026.svg` (48 MB) imports in 1.6 s at 0.3 GB and draws in 0.5 s (tested with `.build-tmp/svgprobe`). The ~5 min freeze plus memory climb happened after importing an SVG into a **cloud** file; its cause was not found yet. A `.fig` import of the same brand worked, with a 2–3 s pause.
+- **SVG limit raised to 160 MB, NOT COMMITTED YET (2026-12-21 night, user approved).**
+  - Code: `crates/svg/src/import.rs` gains `MAX_SVG_BYTES = 160 << 20`, used by `import_svg_with_notes`. Over the limit, the person gets a clear message ("this SVG is N MB, and Lumen opens SVGs up to 160 MB. Export the frames as separate SVGs, or… Save local copy (.fig)").
+  - Checked: `cargo test -p lumen-svg` passes (137). With the probe, 2025.svg imports in 11.6 s at 0.5 GB, and a 170 MB SVG gives the message. The release build as `LUMEN_RELEASE=1.1` is OK (in `target/release`).
+  - **Open:** one crash (0xc0000409, fast-fail code 7, i.e. a Rust abort; probably a stack overflow) while zooming out on 2025.svg in the 1.1 test copy. It was not reproduced on the second try (stderr captured: empty, no crash). Decide with the user whether to push v1.1 now or investigate first. Then: secret check, commit, tag v1.1.
+  - The collab live-session messages are also capped at 64 MB (`crates/collab/src/lib.rs` `max_message_bytes`). Joining a huge file live may fail: handle this in the R2 work.
+- **Cloud upload timeout:** `cloud/github.rs` has a 60 s global timeout. A 40 MB file (2026.svg imported) at ~0.2 MB/s upload never finishes, so it retries forever, and only a short toast "Not saved to the cloud yet" shows. Fix in the R2 work: a size-based timeout, small design + separate photos, and a persistent "not in the cloud" mark.
+- **Test leftovers to clean up (ask the user first):**
+  - In `lumen-files`: `Test Brand/svg test.lumen` and its live branch `lumen-live/7b0342732cc9c2a8`, plus the old stale `lumen-live/6f2c2b752e912472`.
+  - Locally: `.build-tmp/svgtest2` (test copy and its config), `.build-tmp/svgprobe` + `svgprobe-target`, `.build-tmp/svgtest`, `.lumen-test`, `.build-tmp/locktest`, `lockgen`, `lockgen-target`.
+- The user's installed Lumen is at `D:\Apps\Lumen` (v1.0 from Releases).
+- `lumen-cli` doesn't build on its own: craft-control's `agents` feature is off, and clap is missing its `env` feature. Upstream gaps, not fixed.
+
 ## CURRENT WORK QUEUE (2026-12-18). If the user says "continue", resume at the first unchecked item
 User's request, in order:
 1. [x] **One project. Done 2026-12-18 17:10.** Copied both folders in. Verified: the MCP smoke test passes, the exe and toolchain are found, uv sync is done, the Claude config is repointed (backup `claude_desktop_config.json.bak-move`), and `.gitignore` is extended.

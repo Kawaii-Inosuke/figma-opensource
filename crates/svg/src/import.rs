@@ -786,12 +786,30 @@ pub fn import_svg(doc: &mut Document, data: &[u8], parent: NodeId, x: f64, y: f6
 
 /// [`import_svg`], with notes on what couldn't be represented.
 pub fn import_svg_with_notes(doc: &mut Document, data: &[u8], parent: NodeId, x: f64, y: f64, name: &str) -> Result<Imported, ImportError> {
-    import_within(doc, data, parent, x, y, name, tree::Limits::default())
+    import_within(doc, data, parent, x, y, name, tree::Limits { bytes: MAX_SVG_BYTES, ..tree::Limits::default() })
+}
+
+/// The largest SVG Lumen imports (unpacked, for SVGZ). Whole Figma pages exported as one SVG run
+/// to 50-70 MB, past the library's 64 MB default. A 48 MB export takes about 1.2 GB of memory
+/// in the app, so 160 MB stays within reach of a 16 GB computer.
+pub const MAX_SVG_BYTES: usize = 160 << 20;
+
+/// What the person is told when an SVG is over [`MAX_SVG_BYTES`].
+fn too_large(file_bytes: usize) -> ImportError {
+    let mb = |b: usize| b as f64 / f64::from(1u32 << 20);
+    let size = if file_bytes > MAX_SVG_BYTES { format!("this SVG is {:.0} MB", mb(file_bytes)) } else { "this SVG unpacks to too much".to_string() };
+    ImportError(format!(
+        "{size}, and Lumen opens SVGs up to {:.0} MB. Export the frames as separate SVGs, or in Figma use File → Save local copy (.fig) and open that instead",
+        mb(MAX_SVG_BYTES)
+    ))
 }
 
 fn import_within(doc: &mut Document, data: &[u8], parent: NodeId, x: f64, y: f64, name: &str, limits: tree::Limits) -> Result<Imported, ImportError> {
     // SVGZ is unpacked here, within a budget, so every check below sees the real document.
-    let text = craft_svg::svgz::text(data, limits.bytes).map_err(|e| ImportError(e.to_string()))?;
+    let text = craft_svg::svgz::text(data, limits.bytes).map_err(|e| match e {
+        craft_svg::svgz::Error::TooLarge(_) if limits.bytes == MAX_SVG_BYTES => too_large(data.len()),
+        e => ImportError(e.to_string()),
+    })?;
     // usvg reads neither `color()` nor `color-mix()`: they are resolved first.
     let (data, color_notes) = match css_color::resolve(text.as_bytes(), doc.color_profile) {
         Some((resolved, notes)) => (resolved, notes),

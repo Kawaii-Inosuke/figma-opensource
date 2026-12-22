@@ -1,0 +1,93 @@
+; Lumen's Windows installer (Inno Setup 6).
+;
+; Build: ISCC.exe /DAppVersion=1.2 /DSourceDir=<folder with lumen.exe, team.key, tools\> /O<out> lumen.iss
+;
+; - Installs for the current user only (no admin password). The person picks the folder, on any
+;   drive (C:, D:, ...). Lumen updates itself by replacing its own files, so the folder must be one
+;   they can write to; a protected folder such as C:\Program Files is refused with a message.
+; - Start menu shortcut always; desktop shortcut ticked by default.
+; - Listed in Settings > Apps, so it uninstalls the usual way.
+; - Lumen's own updater runs this installer with /VERYSILENT /DIR="<the current folder>".
+
+#ifndef AppVersion
+  #define AppVersion "0.0"
+#endif
+#ifndef SourceDir
+  #define SourceDir "..\..\dist\Lumen"
+#endif
+
+[Setup]
+; Never change AppId: it is how an update finds the installed copy.
+AppId={{7C3F2A9E-4B1D-4E8A-9C55-2F6D8B1A0E47}
+AppName=Lumen
+AppVersion={#AppVersion}
+AppVerName=Lumen {#AppVersion}
+AppPublisher=Lumen
+VersionInfoVersion={#AppVersion}
+DefaultDirName={autopf}\Lumen
+DefaultGroupName=Lumen
+DisableProgramGroupPage=yes
+; Always ask where to install (an update run from Lumen passes /DIR and is silent).
+DisableDirPage=no
+UsePreviousAppDir=yes
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+OutputBaseFilename=Lumen-Setup
+SetupIconFile=..\..\assets\app-icon\lumen.ico
+UninstallDisplayIcon={app}\lumen.exe
+UninstallDisplayName=Lumen
+WizardStyle=modern
+Compression=lzma2/max
+SolidCompression=yes
+; Lumen is closed by the updater before this runs; a by-hand install asks to close it.
+CloseApplications=yes
+RestartApplications=no
+
+[Tasks]
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
+
+[Files]
+Source: "{#SourceDir}\lumen.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\team.key"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "{#SourceDir}\tools\*"; DestDir: "{app}\tools"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
+
+[Icons]
+Name: "{autoprograms}\Lumen"; Filename: "{app}\lumen.exe"
+Name: "{autodesktop}\Lumen"; Filename: "{app}\lumen.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\lumen.exe"; Description: "Open Lumen"; Flags: nowait postinstall skipifsilent
+
+[UninstallDelete]
+; What Lumen itself leaves beside the program (update leftovers). Settings in %APPDATA%\Lumen stay.
+Type: filesandordirs; Name: "{app}\.lumen-update"
+Type: files; Name: "{app}\.lumen.exe.old"
+
+[Code]
+// Lumen must be able to write to its own folder to update itself.
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Probe: String;
+begin
+  Result := True;
+  if CurPageID = wpSelectDir then
+  begin
+    if not DirExists(WizardDirValue) then
+      if not ForceDirectories(WizardDirValue) then
+      begin
+        MsgBox('Lumen can''t be installed in this folder: you don''t have permission to write there.' #13#10 #13#10 'Choose a folder of your own, for example D:\Lumen.', mbError, MB_OK);
+        Result := False;
+        Exit;
+      end;
+    Probe := AddBackslash(WizardDirValue) + '.lumen-write-test';
+    if SaveStringToFile(Probe, 'x', False) then
+      DeleteFile(Probe)
+    else
+    begin
+      MsgBox('Lumen can''t be installed in this folder: you don''t have permission to write there, and Lumen needs to update its own files.' #13#10 #13#10 'Choose a folder of your own, for example D:\Lumen.', mbError, MB_OK);
+      Result := False;
+    end;
+  end;
+end;

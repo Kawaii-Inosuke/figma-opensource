@@ -262,16 +262,19 @@ fn settings(app: &mut FigApp, ctx: &Context) {
     }
     if check {
         match &parsed {
-            Ok((repo, token)) => cloud::check(app, cloud::Config { repo: repo.clone(), token: token.clone(), ..Default::default() }, ctx),
+            Ok(team) => {
+                let mut c = cloud::Config::default();
+                team.clone().apply(&mut c);
+                cloud::check(app, c, ctx)
+            }
             Err(e) => app.ui.cloud.check = Some(Err(e.clone())),
         }
     }
     if save {
         match parsed {
-            Ok((repo, token)) => {
+            Ok(team) => {
                 let mut c = cloud::config(app);
-                c.repo = repo;
-                c.token = token;
+                team.apply(&mut c);
                 c.named = true;
                 // A code typed here stands in for the locked one beside the app.
                 if let Some(text) = cloud::locked(app) {

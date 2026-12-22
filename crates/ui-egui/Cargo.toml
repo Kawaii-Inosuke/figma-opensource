@@ -60,6 +60,8 @@ lumen-agent = { workspace = true }
 ureq = { workspace = true }
 # The team code locked with the team password (`src/cloud/lock.rs`): PBKDF2 + AES-256-GCM.
 ring = "0.17"
+# Cloud files in the team's file storage (`src/cloud/store.rs`): a file's images are kept apart.
+zip = { workspace = true }
 # Agents in the open window (`src/agents.rs`): the control server the launcher's switch turns
 # on and off, and the Agents page of Preferences (desktop only).
 craft-automation = { workspace = true, features = ["agents", "ui"] }

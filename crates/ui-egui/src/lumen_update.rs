@@ -3,11 +3,16 @@
 //! A release build knows its version from the tag it was built from (`LUMEN_RELEASE`, set by the
 //! build workflow); builds without one ("dev") never check. On start and every few hours it reads
 //! the latest release. When that is newer it asks: Update now, or Later (asked again at the next
-//! start). Update now downloads the archive for this system, unpacks it next to the app, swaps the
-//! program in (the running one is renamed out of the way, which every system allows), then closes
-//! Lumen the usual way, so open cloud files upload first, and a small waiter starts the new
-//! version once this one has gone. The release's locked `team.key` replaces the one here (a new
-//! team password reaches everyone that way); the `tools` folder stays as it is.
+//! start). Update now downloads this system's file, then closes Lumen the usual way, so open cloud
+//! files upload first, and a small waiter finishes once this process has gone:
+//! - Windows: the waiter runs the new `Lumen-Setup.exe` silently into this same folder (shortcuts,
+//!   Settings > Apps and the locked `team.key` come with it), then starts Lumen.
+//! - Mac: the new `Lumen.app` from the zip is swapped in (the running one is renamed out of the
+//!   way, which the system allows) and started.
+//! - Linux AppImage: the new AppImage file replaces this one and is started. A copy unpacked from
+//!   the older tar.gz swaps its program file the same way.
+//!
+//! On Linux an AppImage also adds itself to the app menu ([`register_app_menu`]).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -37,14 +42,22 @@ pub fn version() -> Option<&'static str> {
 /// The release asset for this system.
 fn asset_name() -> Option<&'static str> {
     if cfg!(windows) {
-        Some("Lumen-windows.zip")
+        Some("Lumen-Setup.exe")
     } else if cfg!(target_os = "macos") {
         Some("Lumen-mac.zip")
     } else if cfg!(target_os = "linux") {
-        Some("Lumen-linux.tar.gz")
+        Some(if appimage().is_some() { "Lumen-x86_64.AppImage" } else { "Lumen-linux.tar.gz" })
     } else {
         None
     }
+}
+
+/// The AppImage file this Lumen runs from (its runtime sets `APPIMAGE`), on Linux.
+fn appimage() -> Option<PathBuf> {
+    if !cfg!(target_os = "linux") {
+        return None;
+    }
+    std::env::var_os("APPIMAGE").map(PathBuf::from).filter(|p| p.is_file())
 }
 
 #[derive(Clone, Debug)]
@@ -82,7 +95,10 @@ pub fn tick(_app: &mut FigApp, ctx: &Context) {
     let Ok(mut s) = state().lock() else { return };
     if !s.started {
         s.started = true;
-        std::thread::spawn(remove_leftovers);
+        std::thread::spawn(|| {
+            remove_leftovers();
+            register_app_menu();
+        });
         s.next_check = Some(Instant::now() + Duration::from_secs(5));
     }
     if let Some(rx) = &s.checking
@@ -259,8 +275,12 @@ fn is_newer(new: &str, old: &str) -> bool {
     }
 }
 
-/// Where the swap happens: the program file on Windows and Linux, the Lumen.app bundle on a Mac.
+/// Where the swap happens: the program file on Windows and Linux (the AppImage file itself when
+/// Lumen runs from one), the Lumen.app bundle on a Mac.
 fn target() -> Result<PathBuf, String> {
+    if let Some(image) = appimage() {
+        return Ok(image);
+    }
     let exe = std::env::current_exe().map_err(|e| format!("Lumen's own file wasn't found: {e}"))?;
     let exe = exe.canonicalize().unwrap_or(exe);
     if cfg!(target_os = "macos") {
@@ -309,6 +329,29 @@ fn install(r: &Release, done: &AtomicU64) -> Result<(), String> {
     drop(file);
     if r.size > 0 && std::fs::metadata(&archive).map(|m| m.len()).unwrap_or(0) != r.size {
         return Err("the download arrived incomplete".into());
+    }
+
+    // Windows: the installer does the rest once Lumen has closed, into this same folder.
+    if cfg!(windows) {
+        return install_after_exit(&archive, &dir, &target);
+    }
+
+    // AppImage: the new file takes this one's place.
+    if appimage().is_some() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            std::fs::set_permissions(&archive, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+        }
+        let old = old_of(&target);
+        let _ = std::fs::remove_file(&old);
+        std::fs::rename(&target, &old).map_err(|e| format!("Lumen couldn't move itself aside ({e})"))?;
+        if let Err(e) = std::fs::rename(&archive, &target) {
+            let _ = std::fs::rename(&old, &target);
+            return Err(format!("the new version couldn't be put in place ({e})"));
+        }
+        let _ = std::fs::remove_dir_all(&work);
+        return relaunch_after_exit(&target);
     }
 
     // Unpack
@@ -380,18 +423,84 @@ fn unpack(archive: &Path, out: &Path) -> Result<(), String> {
     }
 }
 
+/// Windows: a small waiter that, once this process has ended, runs the new installer silently into
+/// `dir` (the folder Lumen runs from, whether it was installed or unzipped there), then starts
+/// Lumen. If the installer fails, the old Lumen is still in place and starts.
+fn install_after_exit(setup: &Path, dir: &Path, exe: &Path) -> Result<(), String> {
+    let pid = std::process::id();
+    let q = |p: &Path| p.to_string_lossy().replace('\'', "''");
+    let script = format!(
+        "Wait-Process -Id {pid} -ErrorAction SilentlyContinue; \
+         Start-Process -FilePath '{setup}' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=\"{dir}\"' -Wait; \
+         Start-Process -FilePath '{exe}'",
+        setup = q(setup),
+        dir = q(dir),
+        exe = q(exe),
+    );
+    powershell(&script)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("the installer couldn't be started ({e})"))
+}
+
+/// Linux AppImage: add Lumen to the app menu (with its icon), pointing at this AppImage file.
+/// Named after the window's app id (`local.lumen`), so the taskbar matches the window to it.
+/// Rewritten when the file has moved; nothing happens outside an AppImage.
+fn register_app_menu() {
+    let Some(image) = appimage() else { return };
+    let Some(data) = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share"))) else {
+        return;
+    };
+    // The icon ships inside the AppImage, at the top of its unpacked folder.
+    if let Some(appdir) = std::env::var_os("APPDIR").map(PathBuf::from) {
+        let icon = data.join("icons/hicolor/256x256/apps/local.lumen.png");
+        if !icon.is_file()
+            && let Some(parent) = icon.parent()
+            && std::fs::create_dir_all(parent).is_ok()
+        {
+            let _ = std::fs::copy(appdir.join("local.lumen.png"), &icon);
+        }
+    }
+    // Desktop entry quoting: the path in double quotes, with ", `, $ and \ escaped.
+    let path = image.to_string_lossy().replace('\\', "\\\\\\\\").replace('"', "\\\\\"").replace('`', "\\\\`").replace('$', "\\\\$");
+    let entry = format!(
+        "[Desktop Entry]\nType=Application\nName=Lumen\nComment=Design app\nExec=\"{path}\" %F\nIcon=local.lumen\nTerminal=false\nCategories=Graphics;2DGraphics;VectorGraphics;\nStartupWMClass=local.lumen\n"
+    );
+    let file = data.join("applications/local.lumen.desktop");
+    if std::fs::read_to_string(&file).is_ok_and(|old| old == entry) {
+        return;
+    }
+    if let Some(parent) = file.parent()
+        && std::fs::create_dir_all(parent).is_ok()
+    {
+        let _ = std::fs::write(&file, entry);
+    }
+}
+
 /// A small waiter that starts the new version once this process has ended.
 fn relaunch_after_exit(target: &Path) -> Result<(), String> {
     let pid = std::process::id();
     let p = target.to_string_lossy().into_owned();
     let spawned = if cfg!(windows) {
         let script = format!("Wait-Process -Id {pid} -ErrorAction SilentlyContinue; Start-Process -FilePath '{}'", p.replace('\'', "''"));
-        hidden(Command::new("powershell").args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])).spawn()
+        powershell(&script).spawn()
     } else {
         let start = if cfg!(target_os = "macos") { format!("open -n '{}'", p.replace('\'', "'\\''")) } else { format!("'{}' &", p.replace('\'', "'\\''")) };
         Command::new("sh").arg("-c").arg(format!("while kill -0 {pid} 2>/dev/null; do sleep 1; done; {start}")).spawn()
     };
     spawned.map(|_| ()).map_err(|e| format!("the new version is in place but couldn't be started; open Lumen again ({e})"))
+}
+
+/// PowerShell running `script`, with no window. The script goes in encoded (UTF-16LE, base64), so
+/// quotes and spaces in paths reach it exactly as written.
+fn powershell(script: &str) -> Command {
+    use base64::Engine as _;
+    let utf16: Vec<u8> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let encoded = base64::engine::general_purpose::STANDARD.encode(utf16);
+    let mut cmd = Command::new("powershell");
+    cmd.args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", &encoded]);
+    hidden(&mut cmd);
+    cmd
 }
 
 #[allow(unused_mut)]

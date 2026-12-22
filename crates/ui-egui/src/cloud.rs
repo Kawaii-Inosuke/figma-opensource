@@ -11,11 +11,17 @@
 //! - When the host leaves (or its note goes 90 seconds without a sign of life), the next app to
 //!   notice takes the file over and hosts it; the others join it again.
 //!
-//! The token (repository + token, `cloud.json` beside the agents' settings) never leaves this
-//! computer except to GitHub.
+//! - With the team's file storage in the team code, a file's images go to a Backblaze B2 bucket
+//!   (once each, named by their content) and GitHub keeps the rest (see [`store`]): files of any
+//!   size, and nothing sent twice.
+//!
+//! The settings (repository, token, storage key: `cloud.json` beside the agents' settings) never
+//! leave this computer except to GitHub and the storage.
 
+pub mod b2;
 pub mod github;
 pub mod lock;
+pub mod store;
 pub mod tunnel;
 
 use std::collections::VecDeque;
@@ -29,6 +35,7 @@ use serde_json::{Value, json};
 use crate::FigApp;
 use crate::i18n::{tr, trf};
 use github::{GitHub, Note};
+use store::Store;
 
 /// A quick save this long after a change (the person asked for 10 seconds or less).
 const QUICK_SECS: f64 = 10.0;
@@ -53,6 +60,9 @@ pub struct Config {
     pub repo: String,
     /// A fine-grained token with Contents: Read and write on that repository.
     pub token: String,
+    /// The team's file storage (files and images, see `store`); without it files go to GitHub
+    /// whole.
+    pub storage: Option<b2::Storage>,
     /// Tells this install from another (two copies of the app on one computer, say).
     pub install: String,
     /// The person said their name (asked once, on the first run).
@@ -79,22 +89,48 @@ pub struct Draft {
     pub name: String,
 }
 
-/// A team code: the repository and a token in one line to paste (`LUMEN1-…`). Whoever has it
-/// can open the team's files, so it is passed on privately, like a password.
+/// What a team code holds: the repository, its token and the file storage, if any.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TeamCode {
+    pub repo: String,
+    pub token: String,
+    pub storage: Option<b2::Storage>,
+}
+
+impl TeamCode {
+    /// Put it in the settings.
+    pub fn apply(self, c: &mut Config) {
+        c.repo = self.repo;
+        c.token = self.token;
+        c.storage = self.storage;
+    }
+}
+
+/// A team code: the repository, a token and the file storage in one line to paste
+/// (`LUMEN1-…`). Whoever has it can open the team's files, so it is passed on privately, like a
+/// password (public downloads carry it locked with the team password).
 pub fn team_code(c: &Config) -> String {
-    let json = serde_json::to_vec(&json!({"r": c.repo, "t": c.token})).unwrap_or_default();
+    let mut v = json!({"r": c.repo, "t": c.token});
+    if let Some(s) = c.storage.as_ref().filter(|s| s.ready()) {
+        v["s"] = serde_json::to_value(s).unwrap_or(Value::Null);
+    }
+    let json = serde_json::to_vec(&v).unwrap_or_default();
     format!("{CODE_PREFIX}{}", base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(json))
 }
 
-/// The repository and token in a team code.
-pub fn read_team_code(code: &str) -> Result<(String, String), String> {
+/// What a team code holds.
+pub fn read_team_code(code: &str) -> Result<TeamCode, String> {
     let code: String = code.chars().filter(|c| !c.is_whitespace()).collect();
     let body = code.strip_prefix(CODE_PREFIX).ok_or_else(|| tr("That isn't a Lumen team code (it starts with LUMEN1-)").to_string())?;
     let bad = || tr("The team code is cut short or mistyped: copy it again").to_string();
     let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(body).map_err(|_| bad())?;
     let v: Value = serde_json::from_slice(&bytes).map_err(|_| bad())?;
+    let storage = match v.get("s") {
+        None | Some(Value::Null) => None,
+        Some(s) => Some(serde_json::from_value::<b2::Storage>(s.clone()).ok().filter(b2::Storage::ready).ok_or_else(bad)?),
+    };
     match (v["r"].as_str(), v["t"].as_str()) {
-        (Some(r), Some(t)) if !r.is_empty() && !t.is_empty() => Ok((r.to_string(), t.to_string())),
+        (Some(r), Some(t)) if !r.is_empty() && !t.is_empty() => Ok(TeamCode { repo: r.to_string(), token: t.to_string(), storage }),
         _ => Err(bad()),
     }
 }
@@ -138,8 +174,14 @@ pub struct OpenFile {
     /// When the next sign of life and the next version are due.
     next_beat: f64,
     next_version: f64,
-    /// An upload of this file is under way.
+    /// An upload of this file is under way, since when.
     busy: bool,
+    busy_since: f64,
+    /// No upload before this: after a save that took a while (a big file on a slow line), as
+    /// long again, so the line isn't busy all the time.
+    pace_until: f64,
+    /// Why the last save to the cloud failed (shown on the canvas until a save gets through).
+    save_error: Option<String>,
     tunnel: Option<tunnel::Tunnel>,
     tunnel_starting: bool,
     /// The join address in the note ("" until the tunnel is up).
@@ -251,10 +293,7 @@ impl Cloud {
             let mut c: Config = app_path.and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
             // The team's code that comes with the app (`team.key` beside it) needs no setup.
             match bundled_team_code() {
-                Some(Bundled::Open(repo, token)) => {
-                    c.repo = repo;
-                    c.token = token;
-                }
+                Some(Bundled::Open(code)) => code.apply(&mut c),
                 // Locked with the team password: the token unlocked before stays while the
                 // locked code is the same one; otherwise the password is asked for.
                 Some(Bundled::Locked(text)) => {
@@ -294,8 +333,8 @@ impl Cloud {
 
 /// What `team.key` beside the app holds.
 enum Bundled {
-    /// A plain team code: repository and token.
-    Open(String, String),
+    /// A plain team code.
+    Open(TeamCode),
     /// A team code locked with the team password (`LUMEN2-…`), as public downloads carry it.
     Locked(String),
 }
@@ -309,7 +348,7 @@ fn bundled_team_code() -> Option<Bundled> {
     if lock::is_locked(&text) {
         return Some(Bundled::Locked(text));
     }
-    read_team_code(&text).ok().map(|(r, t)| Bundled::Open(r, t))
+    read_team_code(&text).ok().map(Bundled::Open)
 }
 
 /// The locked team code waiting for the team password, if any.
@@ -330,10 +369,9 @@ pub fn unlock(app: &mut FigApp, password: &str) -> Result<(), String> {
         lock::Unlock::WrongPassword => tr("That password isn't right").to_string(),
         lock::Unlock::Damaged => tr("The team code that came with Lumen is damaged. Ask for a fresh download.").to_string(),
     })?;
-    let (repo, token) = read_team_code(&code)?;
+    let team = read_team_code(&code)?;
     let mut c = config(app);
-    c.repo = repo;
-    c.token = token;
+    team.apply(&mut c);
     c.lock = lock::fingerprint(&text);
     save_config(app, c)?;
     app.ui.cloud.locked = None;
@@ -379,12 +417,13 @@ fn send(app: &mut FigApp, job: Job) {
         let (jobs_tx, jobs_rx) = channel::<Job>();
         let (reply_tx, reply_rx) = channel::<Reply>();
         let gh = GitHub::new(&c.repo, &c.token);
+        let store = Store::new(c.storage.as_ref(), config_path(app).and_then(|p| p.parent().map(|d| d.join("cloud-images"))));
         let me = Me { install: c.install.clone(), name: who(app) };
         let tx = reply_tx.clone();
         let ctx2 = ctx;
         let spawned = std::thread::Builder::new().name("lumen-cloud".into()).stack_size(lumen_render::RENDER_STACK).spawn(move || {
             for job in jobs_rx {
-                let reply = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&gh, &me, job)))
+                let reply = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&gh, &store, &me, job)))
                     .unwrap_or_else(|_| Reply::Failed { path: String::new(), error: "the cloud worker stopped unexpectedly".into() });
                 if tx.send(reply).is_err() {
                     break;
@@ -408,11 +447,12 @@ struct Me {
     name: String,
 }
 
-/// The worker's side of each job (blocking calls to GitHub).
-fn work(gh: &GitHub, me: &Me, job: Job) -> Reply {
+/// The worker's side of each job (blocking calls to GitHub and the file storage). Every save
+/// goes through [`Store::pack`]: the file's parts to the storage, a pointer to GitHub.
+fn work(gh: &GitHub, store: &Store, me: &Me, job: Job) -> Reply {
     match job {
         Job::List => Reply::Listed(gh.list()),
-        Job::Open { path } => open_job(gh, me, path),
+        Job::Open { path } => open_job(gh, store, me, path),
         Job::Create { path: asked, snapshot, uid } => {
             let mut path = asked.clone();
             let result = (|| {
@@ -424,7 +464,7 @@ fn work(gh: &GitHub, me: &Me, job: Job) -> Reply {
                 if files.iter().any(|f| f.eq_ignore_ascii_case(&path)) {
                     return Err(format!("{} is there already: open it, or pick another name", display_name(&path)));
                 }
-                let bytes = snapshot.encode().map_err(|e| e.to_string())?;
+                let bytes = store.pack(snapshot.encode().map_err(|e| e.to_string())?)?;
                 gh.commit_version(&path, &bytes, &format!("New file: {path}"))?;
                 let note = Note { path: path.clone(), host: me.name.clone(), install: me.install.clone(), url: String::new() };
                 gh.claim(&github::key_of(&path), &note, &bytes, None)?.ok_or_else(|| "someone opened it at the same moment; open it from the list".to_string())
@@ -432,12 +472,16 @@ fn work(gh: &GitHub, me: &Me, job: Job) -> Reply {
             Reply::Created { uid, asked, path, result }
         }
         Job::Quick { uid, key, note, snapshot, blob, rev } => {
-            let result = snapshot.encode().map_err(|e| e.to_string()).and_then(|bytes| gh.quick_save(&key, &note, &bytes, &blob));
+            let result = snapshot
+                .encode()
+                .map_err(|e| e.to_string())
+                .and_then(|full| store.pack(full))
+                .and_then(|bytes| gh.quick_save(&key, &note, &bytes, &blob));
             Reply::Quick { uid, rev, result }
         }
         Job::Version { uid, key, path, note, snapshot, rev, end } => {
             let result = (|| {
-                let bytes = snapshot.encode().map_err(|e| e.to_string())?;
+                let bytes = store.pack(snapshot.encode().map_err(|e| e.to_string())?)?;
                 gh.commit_version(&path, &bytes, &format!("{}: saved by {}", display_name(&path), me.name))?;
                 if end {
                     gh.end_live(&key)?;
@@ -452,7 +496,7 @@ fn work(gh: &GitHub, me: &Me, job: Job) -> Reply {
             let result = (|| {
                 let note = Note { path: path.clone(), host: me.name.clone(), install: me.install.clone(), url: String::new() };
                 let claim = |after: Option<&str>| -> Result<Taken, String> {
-                    let bytes = snapshot.encode().map_err(|e| e.to_string())?;
+                    let bytes = store.pack(snapshot.encode().map_err(|e| e.to_string())?)?;
                     Ok(gh.claim(&key, &note, &bytes, after)?.map_or(Taken::Rejoin, Taken::Mine))
                 };
                 match gh.live(&key)? {
@@ -484,7 +528,7 @@ fn work(gh: &GitHub, me: &Me, job: Job) -> Reply {
 }
 
 /// Open `path`: join its host, or become its host.
-fn open_job(gh: &GitHub, me: &Me, path: String) -> Reply {
+fn open_job(gh: &GitHub, store: &Store, me: &Me, path: String) -> Reply {
     let key = github::key_of(&path);
     let p = path.clone();
     let attempt = move || -> Result<Reply, String> {
@@ -502,15 +546,19 @@ fn open_job(gh: &GitHub, me: &Me, path: String) -> Reply {
                 }
             }
             // Nobody is on it (or its host is gone): the newest copy is the last quick save, if any.
-            let (bytes, from_quick_save) = match &live {
-                Some(_) => match gh.read_live_file(&key) {
-                    Ok(b) => (b, true),
-                    Err(_) => (gh.read_main(&path)?, false),
-                },
-                None => (gh.read_main(&path)?, false),
+            // `raw` is what GitHub holds (a pointer to the storage, or a whole file), `bytes` the file.
+            let from_live = live.as_ref().and_then(|_| gh.read_live_file(&key).ok()).and_then(|raw| store.unpack(raw.clone()).ok().map(|b| (raw, b)));
+            let ((raw, bytes), from_quick_save) = match from_live {
+                Some(both) => (both, true),
+                None => {
+                    let raw = gh.read_main(&path)?;
+                    ((raw.clone(), store.unpack(raw)?), false)
+                }
             };
             let note = Note { path: path.clone(), host: me.name.clone(), install: me.install.clone(), url: String::new() };
-            if let Some(blob) = gh.claim(&key, &note, &bytes, live.as_ref().map(|l| l.head.as_str()))? {
+            // The live branch starts from the same copy: a pointer is claimed as it is (nothing sent
+            // again).
+            if let Some(blob) = gh.claim(&key, &note, &raw, live.as_ref().map(|l| l.head.as_str()))? {
                 return Ok(Reply::Opened { path, bytes, blob, from_quick_save });
             }
             // Someone claimed it a moment ago: look again.
@@ -583,7 +631,11 @@ pub fn check(app: &mut FigApp, c: Config, ctx: &egui::Context) {
     let (tx, rx) = channel();
     let ctx2 = ctx.clone();
     std::thread::spawn(move || {
-        let _ = tx.send(GitHub::new(&c.repo, &c.token).check());
+        let result = GitHub::new(&c.repo, &c.token).check().and_then(|()| match c.storage.as_ref().filter(|s| s.ready()) {
+            Some(s) => b2::B2::new(s).check(),
+            None => Ok(()),
+        });
+        let _ = tx.send(result);
         ctx2.request_repaint();
     });
     app.ui.cloud.pending_check = Some(rx);
@@ -754,6 +806,9 @@ fn replies(app: &mut FigApp, ctx: &egui::Context, now: f64) {
                             next_beat: now + BEAT_SECS,
                             next_version: now + VERSION_SECS,
                             busy: false,
+                            busy_since: 0.0,
+                            pace_until: 0.0,
+                            save_error: None,
                             tunnel: None,
                             tunnel_starting: false,
                             url: String::new(),
@@ -783,9 +838,11 @@ fn replies(app: &mut FigApp, ctx: &egui::Context, now: f64) {
                 app.ui.cloud.wrote(now, 1);
                 let Some(f) = app.ui.cloud.open.iter_mut().find(|f| f.uid == uid) else { continue };
                 f.busy = false;
+                f.pace_until = now + (now - f.busy_since - QUICK_SECS).max(0.0);
                 match result {
                     Ok(Some(blob)) => {
                         f.blob = blob;
+                        f.save_error = None;
                         f.uploaded_rev = f.uploaded_rev.max(rev);
                         if revision(app, uid) == rev {
                             mark_saved(app, uid);
@@ -794,7 +851,7 @@ fn replies(app: &mut FigApp, ctx: &egui::Context, now: f64) {
                     Ok(None) => lost(app, uid),
                     Err(e) => {
                         f.next_beat = now + 30.0;
-                        app.toast(trf("Not saved to the cloud yet: {why}", &[("why", &e)]));
+                        f.save_error = Some(e);
                     }
                 }
             }
@@ -802,6 +859,7 @@ fn replies(app: &mut FigApp, ctx: &egui::Context, now: f64) {
                 app.ui.cloud.wrote(now, 8);
                 let Some(f) = app.ui.cloud.open.iter_mut().find(|f| f.uid == uid) else { continue };
                 f.busy = false;
+                f.pace_until = now + (now - f.busy_since - QUICK_SECS).max(0.0);
                 match result {
                     Ok(blob) if end => {
                         let _ = blob;
@@ -809,6 +867,7 @@ fn replies(app: &mut FigApp, ctx: &egui::Context, now: f64) {
                     }
                     Ok(blob) => {
                         f.blob = blob;
+                        f.save_error = None;
                         f.versioned_rev = rev;
                         f.uploaded_rev = f.uploaded_rev.max(rev);
                         f.next_version = now + VERSION_SECS;
@@ -816,9 +875,13 @@ fn replies(app: &mut FigApp, ctx: &egui::Context, now: f64) {
                     Err(e) => {
                         f.next_version = now + 60.0;
                         if end {
+                            // The tab is gone: say so where it can't be missed.
                             app.ui.cloud.open.retain(|f| f.uid != uid);
+                            app.show_error(trf("A version wasn't saved to the cloud: {why}", &[("why", &e)]));
+                        } else {
+                            // The banner on the canvas says it until a save gets through.
+                            f.save_error = Some(e);
                         }
-                        app.show_error(trf("A version wasn't saved to the cloud: {why}", &[("why", &e)]));
                     }
                 }
             }
@@ -892,6 +955,9 @@ fn host_file(uid: u64, path: String, key: String, blob: String, rev: u64, now: f
         next_beat: now + BEAT_SECS,
         next_version: now + VERSION_SECS,
         busy: false,
+        busy_since: 0.0,
+        pace_until: 0.0,
+        save_error: None,
         tunnel: None,
         tunnel_starting: false,
         url: String::new(),
@@ -1051,6 +1117,11 @@ fn files(app: &mut FigApp, ctx: &egui::Context, now: f64) {
         if f.uid == 0 || f.uid & CLOSED != 0 || f.busy {
             continue;
         }
+        // A big file's last save took long: the next waits as long (closing still saves at once).
+        if now < f.pace_until {
+            next_wake = next_wake.min(f.pace_until);
+            continue;
+        }
         if let Some(t) = &mut f.tunnel {
             if f.url.is_empty() {
                 if let Some(addr) = t.address() {
@@ -1079,6 +1150,7 @@ fn files(app: &mut FigApp, ctx: &egui::Context, now: f64) {
         if rev != f.versioned_rev && now >= f.next_version {
             let job = Job::Version { uid: f.uid, key: f.key.clone(), path: f.path.clone(), note, snapshot: FileSnapshot::of(ds), rev, end: false };
             f.busy = true;
+            f.busy_since = now;
             f.note_changed = false;
             f.next_beat = now + quick;
             send(app, job);
@@ -1089,6 +1161,7 @@ fn files(app: &mut FigApp, ctx: &egui::Context, now: f64) {
         if due {
             let job = Job::Quick { uid: f.uid, key: f.key.clone(), note, snapshot: FileSnapshot::of(ds), blob: f.blob.clone(), rev };
             f.busy = true;
+            f.busy_since = now;
             f.note_changed = false;
             f.next_beat = now + BEAT_SECS;
             send(app, job);
@@ -1105,6 +1178,41 @@ fn files(app: &mut FigApp, ctx: &egui::Context, now: f64) {
     if app.ui.cloud.open.iter().any(|f| f.role == Role::Guest) {
         crate::clock::repaint_in(ctx, 1.0);
     }
+}
+
+/// An upload taking longer than this shows on the canvas (a big file on a slow line).
+const SLOW_SAVE_SECS: f64 = 8.0;
+
+/// A strip on the canvas of a cloud file this app keeps while its saves don't get through (or a
+/// long upload goes on): the toast said it once and was gone. Its height (0 when not shown).
+pub fn save_banner(app: &mut FigApp, ctx: &egui::Context, canvas: egui::Rect) -> f32 {
+    use egui::{Rect, vec2};
+    const H: f32 = 28.0;
+    let Some(uid) = app.session.docs.get(app.session.active).map(|d| d.uid) else { return 0.0 };
+    let now = app.now_secs();
+    let Some(f) = app.ui.cloud.open.iter().find(|f| f.uid == uid && f.role == Role::Host) else { return 0.0 };
+    let (text, bad) = match &f.save_error {
+        Some(why) => (trf("Not saved to the cloud: {why}. Your work is safe in this tab; Lumen keeps trying.", &[("why", why)]), true),
+        None if f.busy && now - f.busy_since > SLOW_SAVE_SECS => (tr("Saving to the cloud… (a big file can take a few minutes; keep working)").to_string(), false),
+        None => return 0.0,
+    };
+    if f.busy {
+        crate::clock::repaint_in(ctx, 1.0);
+    }
+    let t = crate::theme::Tokens::get(ctx);
+    let fill = if bad { t.danger } else { t.panel };
+    let ink = if bad { crate::live::text_on(t.danger) } else { t.text };
+    let strip = Rect::from_min_size(canvas.min, vec2(canvas.width(), H));
+    egui::Area::new(egui::Id::unique("cloud_save_banner")).order(egui::Order::Foreground).fixed_pos(strip.min).show(ctx, |ui| {
+        ui.set_min_size(strip.size());
+        ui.set_max_size(strip.size());
+        ui.painter().rect_filled(strip, egui::CornerRadius::ZERO, fill);
+        let inner = strip.shrink2(vec2(12.0, 0.0));
+        ui.scope_builder(egui::UiBuilder::new().max_rect(inner).layout(egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+            ui.add(egui::Label::new(egui::RichText::new(text).font(crate::theme::regular(11.0)).color(ink)).truncate());
+        });
+    });
+    H
 }
 
 /// Set on the `uid` of a file whose tab closed while its last upload goes on.
