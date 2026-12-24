@@ -141,7 +141,15 @@ pub(crate) fn file_row(ui: &Ui, t: &Tokens, r: Rect, resp: &Response, row: &File
 /// A row of Recents' own lists: laid out in place, named for screen readers, ringed with the
 /// keyboard on it; true when chosen.
 fn listed(ui: &mut Ui, t: &Tokens, id: Id, height: f32, row: &FileRow) -> bool {
+    listed_response(ui, t, id, height, row, false).clicked()
+}
+
+/// [`listed`], shown picked when `picked`, giving the whole response (right-clicks, modifier keys).
+fn listed_response(ui: &mut Ui, t: &Tokens, id: Id, height: f32, row: &FileRow, picked: bool) -> egui::Response {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width().min(640.0), height), Sense::hover());
+    if picked {
+        ui.painter().rect_filled(r, egui::CornerRadius::same(5), t.selected_row);
+    }
     let mut resp = ui.interact(r, id, Sense::click());
     a11y::button(&resp, row.name);
     if file_row(ui, t, r, &resp, row) {
@@ -149,7 +157,7 @@ fn listed(ui: &mut Ui, t: &Tokens, id: Id, height: f32, row: &FileRow) -> bool {
         resp = resp.on_hover_text(format!("{}\n{}", row.name, row.detail));
     }
     focus_ring(ui, t, r, &resp, 5);
-    resp.clicked()
+    resp
 }
 
 pub fn show(app: &mut FigApp, ui: &mut Ui) {

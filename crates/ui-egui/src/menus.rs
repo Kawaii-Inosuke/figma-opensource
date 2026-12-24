@@ -231,7 +231,7 @@ pub fn invoke(app: &mut FigApp, id: &str) {
                 .and_then(|d| d.vector_edit.as_ref())
                 .is_some_and(|ve| ve.parts().iter().any(|p| !p.vertices.is_empty() || !p.segments.is_empty()));
             let rich = doc.filter(|_| !partial).and_then(|d| lumen_engine::textedit::layers_rich_text(d, &ids));
-            let mirror = doc.filter(|_| !partial).and_then(|d| text_layers_text(d, &ids).or_else(|| lumen_svg_export(d, &ids)));
+            let mirror = doc.filter(|_| !partial).and_then(|d| text_layers_text(d, &ids).or_else(|| clipboard::svg_with_text(d, &ids)));
             let ran = app.run(id, json!({}));
             // A partial copy put temporary layers on the engine clipboard; mirror their SVG.
             let refused = partial && ran.is_none();
@@ -242,9 +242,18 @@ pub fn invoke(app: &mut FigApp, id: &str) {
             // invalidates the old mirror because it no longer describes the engine clipboard.
             if !app.control_synthetic && !refused {
                 let text = mirror.unwrap_or_else(|| format!("lumen://clipboard/{}", ids.len()));
-                app.clipboard_set_text(&text);
+                // Lumen's own layers go beside it, so another Lumen (another window, or this one
+                // after a restart) pastes them exactly: text stays text, auto layout stays.
+                let generation = app.session.clipboard.layers_generation;
+                let tag = lumen_engine::cmd::edit::own_tag(generation);
+                let html = (!partial).then(|| lumen_engine::cmd::edit::own_clipboard_html(&app.session, &tag)).flatten();
+                let with_layers = html.is_some_and(|h| app.clipboard_set_html(&h, &text));
+                if !with_layers {
+                    app.clipboard_set_text(&text);
+                }
+                app.ui.last_own_tag = with_layers.then_some(tag);
                 app.ui.last_copy = Some(text);
-                app.ui.last_copy_generation = app.session.clipboard.layers_generation;
+                app.ui.last_copy_generation = generation;
                 app.ui.text_copy = rich;
             }
         }
@@ -558,6 +567,16 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                 });
                 let crop = images && sel.len() == 1;
                 let copy_link = i18n::command("edit.copyLink", "Copy link to selection");
+                // Pages (frames and sections on the board) can be marked ready for development,
+                // one or many at once; when all already are, the entry takes the mark off.
+                let dev_ready = app.session.doc().ok().and_then(|doc| {
+                    let all_pages = !ids.is_empty()
+                        && ids.iter().all(|i| {
+                            lumen_engine::devinspect::has_status(doc, *i)
+                                && doc.node(*i).is_some_and(|n| matches!(n.kind, lumen_doc::NodeKind::Frame | lumen_doc::NodeKind::Section { .. }))
+                        });
+                    all_pages.then(|| ids.iter().all(|i| doc.node(*i).is_some_and(|n| n.dev_status == lumen_doc::DevStatus::ReadyForDev)))
+                });
                 let mut entries: Vec<(&str, &str)> = if has_sel {
                     vec![
                         (tr("Copy"), "edit.copy"),
@@ -643,6 +662,20 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                 if app.session.doc().ok().is_some_and(|doc| !lumen_engine::cmd::component::can_create(doc, &ids)) {
                     entries.retain(|e| e.1 != "component.create");
                 }
+                if let Some(ready) = dev_ready {
+                    let entry = if ready { (tr("Remove ready for development"), DEV_UNREADY) } else { (tr("Mark ready for development"), DEV_READY) };
+                    let mut dev = vec![entry];
+                    #[cfg(not(target_arch = "wasm32"))]
+                    {
+                        // A page built on this computer has its website's actions in a submenu.
+                        dev.push((tr("Build website…"), DEV_BUILD));
+                        if ids.len() == 1 && crate::devbuild::built_site(app, ids[0]).is_some() {
+                            dev.push((tr("Website"), DEV_SITE));
+                        }
+                    }
+                    dev.push(("-", ""));
+                    entries.splice(0..0, dev);
+                }
                 // A right-clicked ruler guide (selected, with no layers) can be removed.
                 if !has_sel && app.session.ds().is_ok_and(|d| d.selected_guide().is_some()) {
                     entries.splice(0..0, [(tr("Remove guide"), "guide.remove"), ("-", "")]);
@@ -671,6 +704,40 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                         });
                         if let Some(id) = picked {
                             invoke(app, id);
+                            close = true;
+                        }
+                        continue;
+                    }
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if *id == DEV_SITE {
+                        let site_items = [(tr("Open website"), "open"), (tr("Check phone, tablet and desktop"), "sizes")];
+                        let picked = submenu(ui, DEV_SITE, label, &t, |ui| {
+                            let mut picked = None;
+                            for (label, what) in site_items {
+                                if item(ui, label, "", true, false, &t) {
+                                    picked = Some(what);
+                                }
+                            }
+                            picked
+                        });
+                        if let Some(what) = picked {
+                            site_action(app, what, &ids);
+                            close = true;
+                        }
+                        continue;
+                    }
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if *id == DEV_BUILD {
+                        if item(ui, label, "", true, false, &t) {
+                            crate::devbuild::build(app, ids.clone());
+                            close = true;
+                        }
+                        continue;
+                    }
+                    if *id == DEV_READY || *id == DEV_UNREADY {
+                        if item(ui, label, "", true, false, &t) {
+                            let status = if *id == DEV_READY { "readyForDev" } else { "none" };
+                            app.set_props(&ids, serde_json::json!({"devStatus": status}));
                             close = true;
                         }
                         continue;
@@ -704,6 +771,28 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
 
 /// The context menu's Copy as submenu: its key in the tree, and the marker row in the entries.
 const COPY_AS: &str = "Copy as";
+/// Context-menu entries that mark the selected pages ready for development, or take the mark off.
+const DEV_READY: &str = "dev.markReady";
+const DEV_UNREADY: &str = "dev.unmarkReady";
+/// Context-menu entries that build the selected pages' website, and open the one built here.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+const DEV_BUILD: &str = "dev.buildSite";
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+const DEV_SITE: &str = "Website";
+
+/// One of the Website submenu's actions on the page `ids[0]`.
+#[cfg(not(target_arch = "wasm32"))]
+fn site_action(app: &mut FigApp, what: &str, ids: &[lumen_doc::NodeId]) {
+    use crate::devbuild;
+    let Some(id) = ids.first().copied() else { return };
+    let r = match what {
+        "open" => devbuild::built_site(app, id).ok_or_else(|| tr("the website isn't built yet").to_string()).and_then(|site| devbuild::open_with_system(&site.to_string_lossy())),
+        _ => devbuild::open_check_sizes(app, id),
+    };
+    if let Err(e) = r {
+        app.show_error(i18n::trf("That didn't work: {why}", &[("why", &e)]));
+    }
+}
 
 #[cfg(test)]
 mod plugin_gate_tests {

@@ -48,6 +48,11 @@ pub trait Services {
         Box::pin(std::future::ready(None))
     }
     fn clipboard_set_text(&mut self, _s: &str) {}
+    /// Put `html` and its plain-text form `text` on the system clipboard together. False where the
+    /// platform can't: the caller then puts the text alone.
+    fn clipboard_set_html(&mut self, _html: &str, _text: &str) -> bool {
+        false
+    }
     /// Give native services access to the window context for platform clipboard output.
     fn set_egui_context(&mut self, _ctx: &egui::Context) {}
     fn clipboard_get_text(&mut self) -> Option<String> {

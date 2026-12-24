@@ -254,13 +254,23 @@ pub struct Cloud {
     pub quit_without_asking: bool,
     /// When this app wrote to GitHub in the last hour.
     writes: VecDeque<f64>,
+    /// Files picked on the Cloud files page (Ctrl+click), for marking several at once.
+    pub picked: Vec<String>,
+    /// Files to mark ready for development once their tab is open here.
+    mark_ready: Vec<String>,
+    /// The Build website window, while open.
+    pub build: Option<crate::devbuild::Dialog>,
+    /// Each open file's development folder: when it was last brought up to date (by tab uid),
+    /// and the tabs already looked at for one.
+    pub dev_sync: std::collections::HashMap<u64, crate::devbuild::Synced>,
+    pub dev_sync_checked: std::collections::HashSet<u64>,
 }
 
 enum Job {
     List,
     Open { path: String },
     Create { path: String, snapshot: FileSnapshot, uid: u64 },
-    Quick { uid: u64, key: String, note: Note, snapshot: FileSnapshot, blob: String, rev: u64 },
+    Quick { uid: u64, key: String, path: String, note: Note, snapshot: FileSnapshot, blob: String, rev: u64 },
     Version { uid: u64, key: String, path: String, note: Note, snapshot: FileSnapshot, rev: u64, end: bool },
     Takeover { uid: u64, key: String, path: String, snapshot: FileSnapshot, host_install: String, seen_head: Option<String> },
 }
@@ -409,6 +419,21 @@ fn who(app: &FigApp) -> String {
     if n.is_empty() { tr("Someone").to_string() } else { n.to_string() }
 }
 
+/// Keep the whole file `bytes` of the cloud file `path` on this computer too, in
+/// `<settings>/local-copies/<brand>/<name>.lumen` (one copy, replaced on each save). Written to a
+/// temporary file first, so a copy is never half written; a failure only goes to the log.
+fn keep_copy(me: &Me, path: &str, bytes: &[u8]) {
+    let Some(dir) = &me.copies else { return };
+    let safe = |s: &str| s.chars().map(|c| if c.is_alphanumeric() || " -_.()".contains(c) { c } else { '_' }).collect::<String>();
+    let folder = dir.join(safe(brand_of(path)));
+    let file = folder.join(format!("{}{}", safe(&display_name(path)), github::FILE_EXT));
+    let tmp = folder.join(".saving.tmp");
+    let r = std::fs::create_dir_all(&folder).and_then(|_| std::fs::write(&tmp, bytes)).and_then(|_| std::fs::rename(&tmp, &file));
+    if let Err(e) = r {
+        log::warn!("local copy of {path}: {e}");
+    }
+}
+
 /// Send `job` to the worker (started with the current settings when needed).
 fn send(app: &mut FigApp, job: Job) {
     let c = config(app);
@@ -418,7 +443,8 @@ fn send(app: &mut FigApp, job: Job) {
         let (reply_tx, reply_rx) = channel::<Reply>();
         let gh = GitHub::new(&c.repo, &c.token);
         let store = Store::new(c.storage.as_ref(), config_path(app).and_then(|p| p.parent().map(|d| d.join("cloud-images"))));
-        let me = Me { install: c.install.clone(), name: who(app) };
+        let copies = config_path(app).and_then(|p| p.parent().map(|d| d.join("local-copies")));
+        let me = Me { install: c.install.clone(), name: who(app), copies };
         let tx = reply_tx.clone();
         let ctx2 = ctx;
         let spawned = std::thread::Builder::new().name("lumen-cloud".into()).stack_size(lumen_render::RENDER_STACK).spawn(move || {
@@ -445,6 +471,8 @@ fn send(app: &mut FigApp, job: Job) {
 struct Me {
     install: String,
     name: String,
+    /// `<settings>/local-copies`: every cloud file is also kept here, whole, as last saved.
+    copies: Option<PathBuf>,
 }
 
 /// The worker's side of each job (blocking calls to GitHub and the file storage). Every save
@@ -471,17 +499,20 @@ fn work(gh: &GitHub, store: &Store, me: &Me, job: Job) -> Reply {
             })();
             Reply::Created { uid, asked, path, result }
         }
-        Job::Quick { uid, key, note, snapshot, blob, rev } => {
+        Job::Quick { uid, key, path, note, snapshot, blob, rev } => {
             let result = snapshot
                 .encode()
                 .map_err(|e| e.to_string())
+                .inspect(|full| keep_copy(me, &path, full))
                 .and_then(|full| store.pack(full))
                 .and_then(|bytes| gh.quick_save(&key, &note, &bytes, &blob));
             Reply::Quick { uid, rev, result }
         }
         Job::Version { uid, key, path, note, snapshot, rev, end } => {
             let result = (|| {
-                let bytes = store.pack(snapshot.encode().map_err(|e| e.to_string())?)?;
+                let full = snapshot.encode().map_err(|e| e.to_string())?;
+                keep_copy(me, &path, &full);
+                let bytes = store.pack(full)?;
                 gh.commit_version(&path, &bytes, &format!("{}: saved by {}", display_name(&path), me.name))?;
                 if end {
                     gh.end_live(&key)?;
@@ -659,6 +690,51 @@ pub fn open(app: &mut FigApp, path: &str, ctx: &egui::Context) {
     send(app, Job::Open { path: path.to_string() });
 }
 
+/// Mark every page of the files at `paths` ready for development: each opens (or comes to the
+/// front, when open already), and its pages are marked once it is here; saving does the rest.
+pub fn mark_ready(app: &mut FigApp, paths: &[String], ctx: &egui::Context) {
+    for path in paths {
+        if !app.ui.cloud.mark_ready.contains(path) {
+            app.ui.cloud.mark_ready.push(path.clone());
+        }
+        open(app, path, ctx);
+    }
+    marks(app);
+}
+
+/// The pages of a file: frames on a page or in a section (each is one page of the site).
+pub fn pages_of(doc: &lumen_doc::Document) -> Vec<lumen_doc::NodeId> {
+    doc.nodes()
+        .filter(|n| matches!(n.kind, lumen_doc::NodeKind::Frame) && lumen_engine::devinspect::has_status(doc, n.id))
+        .map(|n| n.id)
+        .collect()
+}
+
+/// Mark the pages of each file waiting to be marked whose tab is here (brought to the front for it).
+fn marks(app: &mut FigApp) {
+    for path in app.ui.cloud.mark_ready.clone() {
+        let Some(uid) = app.ui.cloud.open.iter().find(|f| f.path == path && f.uid != 0 && f.uid & CLOSED == 0).map(|f| f.uid) else { continue };
+        let Some(index) = app.session.docs.iter().position(|d| d.uid == uid) else { continue };
+        if app.session.ds().ok().map(|d| d.uid) != Some(uid) {
+            app.run("doc.switch", json!({"index": index}));
+        }
+        if app.session.ds().ok().map(|d| d.uid) != Some(uid) {
+            continue;
+        }
+        app.ui.cloud.mark_ready.retain(|p| *p != path);
+        let ids = app.session.doc().map(pages_of).unwrap_or_default();
+        let name = display_name(&path);
+        match ids.len() {
+            0 => app.toast(trf("{name} has no pages yet: draw a frame for each page, then mark it", &[("name", &name)])),
+            n => {
+                app.set_props(&ids, json!({"devStatus": "readyForDev"}));
+                let msg = if n == 1 { trf("{name}: its page is marked ready for development", &[("name", &name)]) } else { trf("{name}: {n} pages marked ready for development", &[("name", &name), ("n", &n.to_string())]) };
+                app.toast(msg);
+            }
+        }
+    }
+}
+
 /// Open the new cloud file dialog (brand and name) when cloud files are set up: true when asked.
 pub fn ask_new_file(app: &mut FigApp) -> bool {
     if !config(app).ready() {
@@ -727,6 +803,7 @@ pub fn tick(app: &mut FigApp, ctx: &egui::Context) {
         }
     }
     retries(app, ctx, now);
+    marks(app);
     files(app, ctx, now);
     quitting(app, ctx, now);
 }
@@ -1159,7 +1236,7 @@ fn files(app: &mut FigApp, ctx: &egui::Context, now: f64) {
         let changed = rev != f.uploaded_rev;
         let due = f.note_changed || (changed && now >= f.next_beat - (BEAT_SECS - quick)) || now >= f.next_beat;
         if due {
-            let job = Job::Quick { uid: f.uid, key: f.key.clone(), note, snapshot: FileSnapshot::of(ds), blob: f.blob.clone(), rev };
+            let job = Job::Quick { uid: f.uid, key: f.key.clone(), path: f.path.clone(), note, snapshot: FileSnapshot::of(ds), blob: f.blob.clone(), rev };
             f.busy = true;
             f.busy_since = now;
             f.note_changed = false;
@@ -1275,4 +1352,38 @@ fn quitting(app: &mut FigApp, ctx: &egui::Context, now: f64) {
         app.ui.quit = true;
     }
     ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
+}
+
+#[cfg(test)]
+mod tests {
+    use lumen_engine::Session;
+    use serde_json::json;
+
+    use crate::present_tests::id;
+
+    #[test]
+    fn every_saved_cloud_file_is_kept_on_this_computer() {
+        let dir = std::env::temp_dir().join(format!("lumen-copies-{}", std::process::id()));
+        let me = super::Me { install: String::new(), name: String::new(), copies: Some(dir.clone()) };
+        super::keep_copy(&me, "Test Brand/aptiva test.lumen", b"one");
+        super::keep_copy(&me, "Test Brand/aptiva test.lumen", b"two");
+        let file = dir.join("Test Brand").join("aptiva test.lumen");
+        assert_eq!(std::fs::read(&file).unwrap(), b"two", "one copy, replaced on each save");
+        assert!(!dir.join("Test Brand").join(".saving.tmp").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn pages_are_frames_on_the_board() {
+        // Frames on a page or in a section are pages; a frame inside a frame and the section itself
+        // are not.
+        let mut s = Session::new();
+        let home = id(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 1440, "height": 900, "name": "Home"})).unwrap());
+        id(&s.execute("frame.create", &json!({"x": 10, "y": 10, "width": 100, "height": 60, "parent": home})).unwrap());
+        let about = id(&s.execute("frame.create", &json!({"x": 2000, "y": 0, "width": 1440, "height": 900, "name": "About"})).unwrap());
+        let section = id(&s.execute("object.wrapInSection", &json!({"ids": [about]})).unwrap());
+        let pages = super::pages_of(s.doc().unwrap());
+        assert_eq!(pages.len(), 2, "{pages:?}");
+        assert!(pages.contains(&home) && pages.contains(&about) && !pages.contains(&section));
+    }
 }

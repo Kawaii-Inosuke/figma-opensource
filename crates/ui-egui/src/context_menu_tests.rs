@@ -32,6 +32,8 @@ fn the_context_menu_groups_the_copy_commands_under_copy_as() {
     u.app.services = Box::new(Copied(copied.clone()));
     u.frame(vec![]);
     u.app.ui.context_menu = Some((Pos2::new(700.0, 300.0), vec![f]));
+    // A menu taller than the window settles (moves up to fit) over its first frames.
+    u.frame(vec![]);
     u.frame(vec![]);
     let shapes = flat(&u.frame_output(vec![]).shapes);
     // A row under Paste to replace; the items are in its submenu, not in the menu itself.
@@ -94,6 +96,43 @@ fn the_context_menu_leaves_out_create_component_for_a_component_or_set() {
         u.app.ui.context_menu = None;
         u.frame(vec![]);
     }
+}
+
+#[test]
+fn the_context_menu_marks_pages_ready_for_development() {
+    // Frames on the page are pages: right-clicking several marks them all ready, and when all are
+    // the entry takes the mark off. A layer inside a frame isn't a page and isn't offered it.
+    let mut s = Session::new();
+    let home = id(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 1440, "height": 900, "name": "Home"})).unwrap());
+    let about = id(&s.execute("frame.create", &json!({"x": 1600, "y": 0, "width": 1440, "height": 900, "name": "About"})).unwrap());
+    let inner = id(&s.execute("frame.create", &json!({"x": 10, "y": 10, "width": 100, "height": 60, "parent": home, "name": "Card"})).unwrap());
+    let mut u = Ui::new(s);
+    u.frame(vec![]);
+    let status = |u: &Ui, n| u.app.session.doc().unwrap().node(n).unwrap().dev_status;
+    u.app.ui.context_menu = Some((Pos2::new(700.0, 300.0), vec![home, about]));
+    u.frame(vec![]);
+    let shapes = flat(&u.frame_output(vec![]).shapes);
+    let at = text_center(&shapes, "Mark ready for development");
+    u.button(at, true);
+    u.button(at, false);
+    assert_eq!(status(&u, home), lumen_doc::DevStatus::ReadyForDev);
+    assert_eq!(status(&u, about), lumen_doc::DevStatus::ReadyForDev);
+    assert!(u.app.ui.context_menu.is_none(), "the menu closes");
+    u.frame(vec![]);
+    u.app.ui.context_menu = Some((Pos2::new(700.0, 300.0), vec![home, about]));
+    u.frame(vec![]);
+    let shapes = flat(&u.frame_output(vec![]).shapes);
+    assert!(!has_text(&shapes, "Mark ready for development"), "both are ready already");
+    let at = text_center(&shapes, "Remove ready for development");
+    u.button(at, true);
+    u.button(at, false);
+    assert_eq!(status(&u, home), lumen_doc::DevStatus::None);
+    u.frame(vec![]);
+    u.app.ui.context_menu = Some((Pos2::new(700.0, 300.0), vec![inner]));
+    u.frame(vec![]);
+    let shapes = flat(&u.frame_output(vec![]).shapes);
+    assert!(has_text(&shapes, "Copy"), "the menu is open");
+    assert!(!has_text(&shapes, "Mark ready for development"), "a layer in a page isn't a page");
 }
 
 /// Press Cmd/Ctrl+L on the canvas.

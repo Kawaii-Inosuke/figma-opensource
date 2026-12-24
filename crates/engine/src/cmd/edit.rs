@@ -14,6 +14,10 @@ use crate::params::{
 use crate::{BatchStep, EngineError, Result, Session, bad, spec};
 
 mod clipboard;
+mod own_clipboard;
+#[cfg(test)]
+mod own_clipboard_tests;
+pub use own_clipboard::{own_clipboard_html, own_clipboard_tag, own_tag};
 mod props;
 pub(crate) use props::font_warnings;
 pub(crate) use props::{edit_region_fills, fill_regions};
@@ -160,6 +164,13 @@ pub fn specs() -> Vec<CommandSpec> {
             "{html (the clipboard's HTML) | data (base64 of the clipboard's design data, at most 256 MB), fileKey? (the Figma file the copy came from, with `data`; `html` carries it in its metadata; without one only a library key links instances to mains pasted earlier), parent?, x?, y?}  layers copied from another design app (a .fig canvas in the clipboard's HTML), read like a .fig file (best effort, with `warnings`), pasted as edit.paste pastes; `missingImages`: the names of pasted layers whose image the clipboard didn't carry (they show the missing-image placeholder)",
             true,
             paste_design_layers
+        ),
+        spec!(
+            "edit.pasteLumenLayers",
+            "Paste Lumen layers",
+            "{html (the clipboard's HTML, as Copy in another Lumen wrote it), parent?, x?, y?}  layers copied in another Lumen window, or before Lumen restarted, pasted exactly as edit.paste pastes a copy from another file: text stays text; auto layout, components, styles and variables come along",
+            true,
+            own_clipboard::paste_own_layers
         ),
         spec!("edit.pasteOver", "Paste over selection", "{}", true, paste_over),
         spec!(

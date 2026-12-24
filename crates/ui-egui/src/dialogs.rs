@@ -455,6 +455,8 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
     #[cfg(not(target_arch = "wasm32"))]
     crate::home::cloud_files::windows(app, ctx);
     #[cfg(not(target_arch = "wasm32"))]
+    crate::devbuild::window(app, ctx);
+    #[cfg(not(target_arch = "wasm32"))]
     crate::lumen_update::window_ui(app, ctx);
     color_profile_dialog(app, ctx);
     crate::plugins_ui::show(app, ctx);

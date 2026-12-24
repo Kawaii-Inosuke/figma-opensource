@@ -747,6 +747,9 @@ impl Services for Desktop {
             ctx.copy_text(s.to_string());
         }
     }
+    fn clipboard_set_html(&mut self, html: &str, text: &str) -> bool {
+        self.clipboard.as_mut().is_some_and(|c| c.set().html(html, Some(text)).is_ok())
+    }
     fn set_egui_context(&mut self, ctx: &egui::Context) {
         self.egui_ctx = Some(ctx.clone());
     }

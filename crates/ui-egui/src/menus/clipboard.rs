@@ -21,8 +21,36 @@ pub fn paste(app: &mut FigApp, event_text: Option<&str>, at: Option<(f64, f64)>)
         }
         return;
     }
+    let html = app.services.clipboard_get_html();
+    // Layers another Lumen copied (another window, or this one before a restart): exact layers.
+    // This Lumen's own copy is still in the engine clipboard and pastes from there below.
+    if let Some(html) = &html
+        && let Some(tag) = lumen_engine::cmd::edit::own_clipboard_tag(html)
+    {
+        let held = app.ui.last_own_tag.as_deref() == Some(tag) && app.ui.last_copy_generation == app.session.clipboard.layers_generation;
+        if !held {
+            if dev_mode_refuses(app, "edit.paste") {
+                return;
+            }
+            let tag = tag.to_string();
+            let mut params = json!({"html": html});
+            if let Some((x, y)) = at {
+                params["x"] = json!(x);
+                params["y"] = json!(y);
+            }
+            if app.run_user("edit.pasteLumenLayers", params).is_some() {
+                // Held now: the next paste of the same copy comes from the engine clipboard.
+                app.ui.last_own_tag = Some(tag);
+                app.ui.last_copy = Some(app.services.clipboard_get_text().unwrap_or_default());
+                app.ui.last_copy_generation = app.session.clipboard.layers_generation;
+                return;
+            }
+            // Unreadable: what else the clipboard holds (its SVG) pastes below.
+        }
+        // Held: the text below is ours, so the engine clipboard pastes.
+    }
     // Only HTML that holds readable design data takes this path; other HTML pastes as before.
-    if let Some(html) = app.services.clipboard_get_html().filter(|h| lumen_engine::cmd::edit::design_clipboard_buffer(h).is_some()) {
+    if let Some(html) = html.filter(|h| lumen_engine::cmd::edit::design_clipboard_buffer(h).is_some()) {
         if dev_mode_refuses(app, "edit.paste") {
             return;
         }
@@ -294,6 +322,14 @@ pub(super) fn text_layers_text(doc: &lumen_doc::Document, ids: &[lumen_doc::Node
 }
 
 /// The layers as SVG text for other apps (None when the export fails).
+/// The SVG Copy puts on the clipboard for other apps: text stays text there (a design pasted into
+/// another app, or into another Lumen that reads only SVG, keeps its words editable).
+pub(super) fn svg_with_text(doc: &lumen_doc::Document, ids: &[lumen_doc::NodeId]) -> Option<String> {
+    let setting = lumen_doc::ExportSetting { format: lumen_doc::ExportFormat::Svg, svg_outline_text: false, ..Default::default() };
+    let bytes = lumen_engine::cmd::file::export_bytes_with(doc, ids, &setting, 1.0).ok()?;
+    String::from_utf8(bytes).ok()
+}
+
 pub(super) fn lumen_svg_export(doc: &lumen_doc::Document, ids: &[lumen_doc::NodeId]) -> Option<String> {
     let bytes = lumen_engine::cmd::file::export_bytes(doc, ids, lumen_doc::ExportFormat::Svg, 1.0).ok()?;
     String::from_utf8(bytes).ok()

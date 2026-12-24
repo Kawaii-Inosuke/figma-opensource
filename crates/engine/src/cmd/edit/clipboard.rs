@@ -44,7 +44,7 @@ pub(super) fn store_clipboard(
 
 type Copied = (Vec<(NodeId, Vec<Node>)>, BTreeMap<String, ImageData>, Option<lumen_geom::Rect>);
 
-fn copied(doc: &Document, ids: &[NodeId]) -> Copied {
+pub(super) fn copied(doc: &Document, ids: &[NodeId]) -> Copied {
     let ids = z_sorted(doc, &roots(doc, ids));
     let mut nodes = Vec::new();
     let mut images = BTreeMap::new();

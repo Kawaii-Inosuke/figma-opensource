@@ -28,6 +28,8 @@ mod claude_desktop;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod cloud;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod devbuild;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod lumen_update;
 pub mod cjk;
 mod combo_menu;
@@ -834,6 +836,9 @@ pub struct UiState {
     /// copy changes the engine clipboard without writing the OS clipboard; the generation then
     /// no longer matches, so the stale mirror is not mistaken for the user's own copy.
     pub last_copy_generation: u64,
+    /// The tag of the Lumen copy (layers in the clipboard's HTML) that the engine clipboard holds:
+    /// this Lumen's own copy, or one from another Lumen already pasted once.
+    pub last_own_tag: Option<String>,
     /// The formatting of the characters last copied as text: a paste into a text edit of those
     /// same characters keeps it.
     pub text_copy: Option<lumen_engine::textedit::RichText>,
@@ -1015,6 +1020,7 @@ impl Default for UiState {
 
             last_copy: None,
             last_copy_generation: 0,
+            last_own_tag: None,
             text_copy: None,
             property_row: None,
             property_copy: None,

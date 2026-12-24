@@ -10,6 +10,15 @@ impl FigApp {
         self.services.clipboard_set_text(text);
     }
 
+    /// [`Self::clipboard_set_text`] with `html` beside the text (Lumen's own layers for another
+    /// Lumen). False when nothing was written (the caller puts the text alone).
+    pub(crate) fn clipboard_set_html(&mut self, html: &str, text: &str) -> bool {
+        if self.control_synthetic {
+            return false;
+        }
+        self.services.clipboard_set_html(html, text)
+    }
+
     /// [`Self::clipboard_set_text`] for an image (straight RGBA).
     pub(crate) fn clipboard_set_png(&mut self, width: u32, height: u32, rgba: &[u8]) {
         if self.control_synthetic {

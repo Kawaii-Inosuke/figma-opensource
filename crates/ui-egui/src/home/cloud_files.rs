@@ -3,7 +3,7 @@
 
 use egui::{Context, Id, Ui};
 
-use super::{FileRow, action_card, heading, listed, subheading};
+use super::{FileRow, action_card, heading, listed_response, subheading};
 use crate::FigApp;
 use crate::cloud::{self, Listing, NewFile, Role};
 use crate::dialogs::window;
@@ -70,6 +70,7 @@ pub(super) fn page(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
         note(ui, t, tr("No files yet: make the first one with New cloud file."));
     }
     let mut chosen = None;
+    let mut mark: Option<Vec<String>> = None;
     for brand in &brands {
         subheading(ui, t, brand);
         let mine: Vec<&String> = files.iter().filter(|f| cloud::brand_of(f) == brand).collect();
@@ -84,12 +85,48 @@ pub(super) fn page(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
                 None => String::new(),
             };
             let row = FileRow { mark: Some((Icon::PenNib, t.icon_secondary)), name: &name, ink: t.text, detail: &detail, detail_size: 11.0, detail_ink: t.text_secondary };
-            if listed(ui, t, Id::unique(("cloud-file", path.as_str())), 36.0, &row) {
+            let picked = app.ui.cloud.picked.contains(path);
+            let resp = listed_response(ui, t, Id::unique(("cloud-file", path.as_str())), 36.0, &row, picked);
+            // A click opens; Ctrl (⌘ on a Mac) or Shift and a click picks several files.
+            let several = ui.input(|i| i.modifiers.command || i.modifiers.shift);
+            if resp.clicked() && several {
+                if picked {
+                    app.ui.cloud.picked.retain(|p| p != path);
+                } else {
+                    app.ui.cloud.picked.push(path.clone());
+                }
+            } else if resp.clicked() {
+                app.ui.cloud.picked.clear();
                 chosen = Some(path.clone());
+            } else if resp.secondary_clicked() && !picked {
+                // Right-clicking a file that isn't picked acts on it alone.
+                app.ui.cloud.picked = vec![path.clone()];
             }
+            crate::right::context_popup(&resp).show(|ui| {
+                if crate::right::menu_item(ui, tr("Open"), "") {
+                    chosen = Some(path.clone());
+                    ui.close();
+                }
+                ui.separator();
+                let label = match app.ui.cloud.picked.len() {
+                    0 | 1 => tr("Mark ready for development").to_string(),
+                    n => trf("Mark {n} files ready for development", &[("n", &n.to_string())]),
+                };
+                if crate::right::menu_item(ui, &label, "") {
+                    mark = Some(if app.ui.cloud.picked.is_empty() { vec![path.clone()] } else { app.ui.cloud.picked.clone() });
+                    ui.close();
+                }
+            });
         }
     }
-    if let Some(path) = chosen {
+    if !app.ui.cloud.picked.is_empty() {
+        ui.add_space(8.0);
+        note(ui, t, &trf("{n} picked: right-click one of them to mark them ready for development", &[("n", &app.ui.cloud.picked.len().to_string())]));
+    }
+    if let Some(paths) = mark {
+        app.ui.cloud.picked.clear();
+        cloud::mark_ready(app, &paths, &ctx);
+    } else if let Some(path) = chosen {
         cloud::open(app, &path, &ctx);
     }
 }

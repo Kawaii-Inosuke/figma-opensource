@@ -2,6 +2,30 @@
 
 **2026-12-18: done on Windows.** The app is built at `figma-opensource/target/release/lumen.exe` (152 MB, self-contained). The live MCP test passes: it opens a file, installs FCC, places two designs side by side and edits one. The status list below is from the pause and is kept for the Linux steps.
 
+## 1.2 IN PROGRESS 2026-12-22 (not committed): designers build websites from pages
+Agreed with the user (final, after changes):
+- Designer marks pages (frames) Ready for development (canvas right-click, or Home → Cloud files right-click; Ctrl/Shift+click picks several files). Lumen never marks pages built: no "built"/approved status (user's decision, step 4 dropped; no canvas-mcp tools).
+- Right-click → Build website…: the FIRST time for a design file Lumen asks for a folder (remembered per file in `<settings>/websites.json`, keyed `cloud:<path>` / `file:<path>` / `name:<name>`); never asked again for that file.
+- The folder (`devbuild::sync`): `<File>.lumen` copy, `BUILD.md`, `prototype.json` (every interaction; BUILD.md lists them in plain sentences), `design/<page>/` (desktop|design.png, mobile/tablet.png when drawn, design-context.json, reference.html, check-sizes.html), `assets/<page>/`, `site/` (AI writes `site/<page>.html`, index.html; Lumen never touches it). Updated automatically 4 s after the designer pauses (at most every 10 s): `devbuild::tick`, state `Cloud.dev_sync`.
+- Lumen copies `devbuild::PROMPT` and opens the Claude desktop app (`claude://code/new?folder=…`); the window tells the designer: Code tab → choose this folder → paste → write which pages and how they connect, by frame names. Without the app: "open your AI app…". Buttons: Open Claude, Open the folder, Copy the instructions again, Done.
+- Right-click a page whose `site/<page>.html` exists → Website ▸ Open website / Check phone, tablet and desktop.
+- Every cloud file is also kept on the laptop: `<settings>/local-copies/<brand>/<name>.lumen`, one copy replaced on each quick save/version (`cloud::keep_copy`, in the worker).
+- Tests pass: `devbuild::tests::*`, `cloud::tests::*`, `context_menu_tests::the_context_menu_marks_pages_ready_for_development`. Failing BEFORE this work (not ours): `variants_discovery_tests::the_context_menu_lists_combine_for_two_selected_components`, PhotoCraft tests in `vectorize_menu_tests`.
+- User's laptop: Claude desktop app installed as a package (HKCR\claude exists; detection works). Still to confirm: what the claude://code/new link does in their app version.
+- Mac/Linux paths: read only. Mac: /Applications/<App>.app + `open -a` (editors with the folder). Linux: editor commands on PATH; no Claude/Codex desktop → "open your AI app".
+- LATER CHANGES (same day): the pop-up offers every AI app found (`devbuild::AiApp`: Claude, Codex via their links; Cursor, VS Code, Windsurf, Antigravity started with the folder open; Windows finds them via `HKCR\<scheme>`); last used app first (`websites.json` "lastApp"); steps change per app. check-sizes.html is now one view with a Phone | Tablet | Desktop switch. BUILD.md tells the AI to compare with the pictures if it can't open the check page.
+- USER TESTED OK (2026-12-22): mark ready, Build website + folder once, all 6 apps open (Claude opens on its normal screen: the link's folder isn't used, the steps cover it), Codex built "Post 0: Series Intro Post" from BUILD.md, Open website, the switch.
+
+### 2026-12-24: 1.1 RELEASED (tag v1.1; Mac needed re-runs, GitHub macOS arm64 capacity). User tests of 1.2 all OK: folder updates, Mark ready from Home, local copies (automatic every 30 s, no Ctrl+S).
+### ADDED 2026-12-24 (1.2, not committed): copy between Lumens keeps exact layers
+- Cause found: Claude's designs had real text; copying into another Lumen (other window / after restart) pasted the SVG mirror with text outlined → "Group/Vector".
+- Fix: `crates/engine/src/cmd/edit/own_clipboard.rs` (+ `own_clipboard_tests.rs`): Copy also writes clipboard HTML with the source file as a `.lumen` archive (images trimmed to copied layers + components) and root ids/tag; new command `edit.pasteLumenLayers`. `Services::clipboard_set_html` (arboard `set().html`), `FigApp::clipboard_set_html`, `ui.last_own_tag`; `menus.rs` copy, `menus/clipboard.rs` paste (own copy still in engine clipboard → normal paste). Ctrl+C SVG mirror now keeps live text (`svg_with_text`); "Copy as SVG" still outlines.
+- User tested: copy/paste between Lumens exact.
+### NEXT
+1. 1.2 pre-push checks (CLAUDE.md rule 4): read Mac/Linux paths in devbuild.rs and the clipboard HTML path (arboard on mac/linux), re-read build-lumen.yml, secret check, README section for websites, release build with LUMEN_RELEASE=1.2, About shows 1.2. Then give commit commands (user runs them; no Claude co-author).
+2. If Mac runner capacity keeps cancelling: option B (Intel runner cross-compiling arm64) needs user go-ahead.
+3. After every build, delete old build leftovers (memory: delete-old-builds). User to delete `.build-tmp\ci-check` (blocked for me).
+
 ## BUILT 2026-12-22 (not committed): images in Backblaze B2, the rest on GitHub
 - Code: `crates/ui-egui/src/cloud/b2.rs` (S3 SigV4 client, retries, size-based timeouts) and `cloud/store.rs`. `pack`: every `images/<key>` goes to B2 `images/<sha256>`; the file without images, plus `cloud-images.json` (`{images:[{n,h,s}]}`), goes to GitHub. A design part over 40 MB goes to B2 `files/<sha256>.lumen`, with a JSON pointer `{"lumen-cloud":1,…}` on GitHub. `unpack` reverses it; images are cached in `<settings>/cloud-images`, trimmed to 2 GB. The team code `LUMEN1` JSON gains `"s":{e,b,i,k}` (`TeamCode`). Without `s`, files go whole to GitHub as before.
 - Also changed: a red/grey save banner on the canvas (`cloud::save_banner`); GitHub requests get a size-based timeout; big files are paced (`pace_until`). `strokeWidth` is accepted as `strokeWeight` (engine `props.rs`). canvas-mcp `server.js` now tells Claude to use strokeWeight.
