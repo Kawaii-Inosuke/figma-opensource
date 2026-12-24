@@ -96,7 +96,8 @@ end;
 
 // A silent update (run by Lumen's updater once Lumen has closed): wait until nothing runs from
 // Lumen's folder any more, closing the tunnel helper (tools\cloudflared.exe) if it outlived Lumen,
-// so every file can be replaced. Up to a minute.
+// so every file can be replaced. Up to a minute. The update folder is left out: this installer runs
+// from it (1.4 waited the whole minute for itself).
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
@@ -107,7 +108,8 @@ begin
     Exit;
   Script := '$d = ''' + AddBackslash(ExpandConstant('{app}')) + '''; ' +
     'for ($i = 0; $i -lt 60; $i++) { ' +
-    '$p = @(Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($d, [StringComparison]::OrdinalIgnoreCase) }); ' +
+    '$p = @(Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($d, [StringComparison]::OrdinalIgnoreCase) ' +
+    '-and -not $_.Path.StartsWith($d + ''.lumen-update\'', [StringComparison]::OrdinalIgnoreCase) }); ' +
     'if ($p.Count -eq 0) { break }; ' +
     '$p | Where-Object { $_.ProcessName -eq ''cloudflared'' } | Stop-Process -Force -ErrorAction SilentlyContinue; ' +
     'Start-Sleep -Seconds 1 }; Start-Sleep -Seconds 1';

@@ -148,7 +148,15 @@ mod platform {
             return;
         }
         let [l, t, r, b] = fit;
-        let _ = hwnd.SetWindowPos(HwndPlace::None, POINT::with(l, t), SIZE::with(r - l, b - t), co::SWP::NOZORDER | co::SWP::NOACTIVATE);
+        // FRAMECHANGED too: a window that starts maximized was drawn for its first placement
+        // (8 px right and down, with the restored window's edge line) until something resized it;
+        // recalculating the frame here has it drawn for the work area at once.
+        let _ = hwnd.SetWindowPos(
+            HwndPlace::None,
+            POINT::with(l, t),
+            SIZE::with(r - l, b - t),
+            co::SWP::NOZORDER | co::SWP::NOACTIVATE | co::SWP::FRAMECHANGED,
+        );
     }
 }
 

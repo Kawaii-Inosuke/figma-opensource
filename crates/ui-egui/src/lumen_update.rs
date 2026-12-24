@@ -361,7 +361,7 @@ fn install(r: &Release, done: &AtomicU64) -> Result<(), String> {
 
     // Windows: the installer does the rest once Lumen has closed, into this same folder.
     if cfg!(windows) {
-        return install_after_exit(&archive, &dir, &target);
+        return install_after_exit(&archive, &dir, &target, &r.version);
     }
 
     // AppImage: the new file takes this one's place.
@@ -462,37 +462,67 @@ fn update_result(dir: &Path) -> PathBuf {
 
 /// Windows: a small waiter that, once this process has ended, runs the new installer silently into
 /// `dir` (the folder Lumen runs from, whether it was installed or unzipped there), then starts
-/// Lumen. It first waits until nothing runs from `dir` (the tunnel helper is closed if it outlived
-/// Lumen), and tries the installer up to three times. Its exit code goes in [`update_result`], so
-/// the next start says when the update didn't finish; the old Lumen is then still in place.
-fn install_after_exit(setup: &Path, dir: &Path, exe: &Path) -> Result<(), String> {
-    let pid = std::process::id();
+/// Lumen. Meanwhile a small window says Lumen is updating to `version` and opens again by itself, so
+/// the closed window doesn't look like a crash. It first waits until nothing runs from `dir` (the
+/// tunnel helper is closed if it outlived Lumen; the update folder, which holds the installer, is
+/// left out), and tries the installer up to three times. Its exit code goes in [`update_result`],
+/// so the next start says when the update didn't finish; the old Lumen is then still in place.
+fn install_after_exit(setup: &Path, dir: &Path, exe: &Path, version: &str) -> Result<(), String> {
+    powershell(&waiter_script(std::process::id(), setup, dir, exe, version))
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("the installer couldn't be started ({e})"))
+}
+
+/// The waiter's PowerShell script (see [`install_after_exit`]), waiting for process `pid`.
+fn waiter_script(pid: u32, setup: &Path, dir: &Path, exe: &Path, version: &str) -> String {
     let q = |p: &Path| p.to_string_lossy().replace('\'', "''");
+    let quote = |s: &str| s.replace('\'', "''");
     let prefix = format!("{}\\", dir.to_string_lossy().trim_end_matches('\\'));
+    let work = format!("{prefix}.lumen-update\\");
+    let line1 = trf("Updating Lumen to {version}…", &[("version", &version)]);
+    let line2 = tr("It opens again by itself in a moment.");
     let script = format!(
         "Wait-Process -Id {pid} -ErrorAction SilentlyContinue; \
+         $f = $null; \
+         try {{ \
+           Add-Type -AssemblyName System.Windows.Forms, System.Drawing; \
+           [Windows.Forms.Application]::EnableVisualStyles(); \
+           $f = New-Object Windows.Forms.Form; $f.Text = 'Lumen'; $f.StartPosition = 'CenterScreen'; \
+           $f.FormBorderStyle = 'FixedDialog'; $f.ControlBox = $false; $f.TopMost = $true; \
+           $f.AutoScaleMode = 'Font'; $f.ClientSize = New-Object Drawing.Size(380, 110); \
+           $l = New-Object Windows.Forms.Label; $l.Dock = 'Fill'; $l.TextAlign = 'MiddleCenter'; \
+           $l.Font = New-Object Drawing.Font('Segoe UI', 10); \
+           $l.Text = '{line1}' + [Environment]::NewLine + '{line2}'; $f.Controls.Add($l); \
+           $f.Show(); [Windows.Forms.Application]::DoEvents() \
+         }} catch {{ $f = $null }}; \
+         function Pump($ms) {{ $end = (Get-Date).AddMilliseconds($ms); \
+           do {{ if ($f) {{ [Windows.Forms.Application]::DoEvents() }}; Start-Sleep -Milliseconds 100 }} while ((Get-Date) -lt $end) }}; \
          for ($i = 0; $i -lt 60; $i++) {{ \
-           $p = @(Get-Process | Where-Object {{ $_.Path -and $_.Path.StartsWith('{prefix}', [StringComparison]::OrdinalIgnoreCase) }}); \
+           $p = @(Get-Process | Where-Object {{ $_.Path -and $_.Path.StartsWith('{prefix}', [StringComparison]::OrdinalIgnoreCase) \
+             -and -not $_.Path.StartsWith('{work}', [StringComparison]::OrdinalIgnoreCase) }}); \
            if ($p.Count -eq 0) {{ break }}; \
            $p | Where-Object {{ $_.ProcessName -eq 'cloudflared' }} | Stop-Process -Force -ErrorAction SilentlyContinue; \
-           Start-Sleep -Seconds 1 }}; \
+           Pump 1000 }}; \
          $code = -1; \
          for ($t = 0; $t -lt 3; $t++) {{ \
-           $s = Start-Process -FilePath '{setup}' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=\"{dir}\"','/LOG=\"{log}\"' -Wait -PassThru; \
-           $code = $s.ExitCode; if ($code -eq 0) {{ break }}; Start-Sleep -Seconds 5 }}; \
+           $s = Start-Process -FilePath '{setup}' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=\"{dir}\"','/LOG=\"{log}\"' -PassThru; \
+           $null = $s.Handle; while (-not $s.HasExited) {{ Pump 200 }}; \
+           $code = $s.ExitCode; if ($code -eq 0) {{ break }}; Pump 5000 }}; \
          Set-Content -LiteralPath '{result}' -Value $code; \
+         if ($f) {{ $f.Close() }}; \
          Start-Process -FilePath '{exe}'",
-        prefix = prefix.replace('\'', "''"),
+        line1 = quote(&line1),
+        line2 = quote(line2),
+        prefix = quote(&prefix),
+        work = quote(&work),
         setup = q(setup),
         dir = q(dir),
         log = q(&update_log(dir)),
         result = q(&update_result(dir)),
         exe = q(exe),
     );
-    powershell(&script)
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| format!("the installer couldn't be started ({e})"))
+    script
 }
 
 /// Linux AppImage: add Lumen to the app menu (with its icon), pointing at this AppImage file.
@@ -592,6 +622,30 @@ mod tests {
         assert_eq!(super::plain_path(PathBuf::from(r"\\?\D:\Apps\Lumen\lumen.exe")), PathBuf::from(r"D:\Apps\Lumen\lumen.exe"));
         assert_eq!(super::plain_path(PathBuf::from(r"\\?\UNC\server\share\lumen.exe")), PathBuf::from(r"\\server\share\lumen.exe"));
         assert_eq!(super::plain_path(PathBuf::from("/Applications/Lumen.app")), PathBuf::from("/Applications/Lumen.app"));
+    }
+
+    /// The waiter as Lumen runs it, with stand-ins: a short process for Lumen, an "installer" that
+    /// fails (so all three tries and the result file are exercised) and a harmless program to
+    /// reopen. It shows the updating window for a moment. Run by hand on Windows:
+    /// `cargo test --release -p lumen-ui-egui --lib -- --ignored the_waiter_runs`.
+    #[cfg(windows)]
+    #[test]
+    #[ignore]
+    fn the_waiter_runs_the_installer_and_writes_its_result() {
+        use std::path::PathBuf;
+        let dir = std::env::temp_dir().join(format!("lumen waiter test {}", std::process::id()));
+        std::fs::create_dir_all(dir.join(".lumen-update")).unwrap();
+        let stand_in = std::process::Command::new("ping").args(["-n", "2", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+        let whoami = PathBuf::from(r"C:\Windows\System32\whoami.exe");
+        let script = super::waiter_script(stand_in.id(), &whoami, &dir, &whoami, "9.9");
+        let started = std::time::Instant::now();
+        let status = super::powershell(&script).status().unwrap();
+        assert!(status.success(), "the script ran");
+        let result = std::fs::read_to_string(super::update_result(&dir)).unwrap();
+        assert_ne!(result.trim(), "0", "the failing installer's code is kept");
+        // Three tries, five seconds apart, and no minute spent waiting on the folder.
+        assert!(started.elapsed().as_secs() < 40, "took {:?}", started.elapsed());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
