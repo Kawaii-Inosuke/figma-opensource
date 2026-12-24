@@ -41,9 +41,12 @@ UninstallDisplayName=Lumen
 WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes
-; Lumen is closed by the updater before this runs; a by-hand install asks to close it.
-CloseApplications=yes
+; Lumen is closed by the updater before this runs; a by-hand install asks to close it. A silent
+; update closes what still holds Lumen's files (force) instead of giving up.
+CloseApplications=force
 RestartApplications=no
+; Always a log (%TEMP%\Setup Log <date> #nnn.txt), so a failed update can be looked into.
+SetupLogging=yes
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
@@ -64,8 +67,30 @@ Filename: "{app}\lumen.exe"; Description: "Open Lumen"; Flags: nowait postinstal
 ; What Lumen itself leaves beside the program (update leftovers). Settings in %APPDATA%\Lumen stay.
 Type: filesandordirs; Name: "{app}\.lumen-update"
 Type: files; Name: "{app}\.lumen.exe.old"
+Type: files; Name: "{app}\.lumen-update.log"
+Type: files; Name: "{app}\.lumen-update-result.txt"
 
 [Code]
+// A silent update (run by Lumen's updater once Lumen has closed): wait until nothing runs from
+// Lumen's folder any more, closing the tunnel helper (tools\cloudflared.exe) if it outlived Lumen,
+// so every file can be replaced. Up to a minute.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+  Script: String;
+begin
+  Result := '';
+  if not WizardSilent then
+    Exit;
+  Script := '$d = ''' + AddBackslash(ExpandConstant('{app}')) + '''; ' +
+    'for ($i = 0; $i -lt 60; $i++) { ' +
+    '$p = @(Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($d, [StringComparison]::OrdinalIgnoreCase) }); ' +
+    'if ($p.Count -eq 0) { break }; ' +
+    '$p | Where-Object { $_.ProcessName -eq ''cloudflared'' } | Stop-Process -Force -ErrorAction SilentlyContinue; ' +
+    'Start-Sleep -Seconds 1 }; Start-Sleep -Seconds 1';
+  Exec('powershell.exe', '-NoProfile -NonInteractive -WindowStyle Hidden -Command "' + Script + '"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
 // Lumen must be able to write to its own folder to update itself.
 function NextButtonClick(CurPageID: Integer): Boolean;
 var

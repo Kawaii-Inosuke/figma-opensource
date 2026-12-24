@@ -95,6 +95,18 @@ pub fn tick(_app: &mut FigApp, ctx: &Context) {
     let Ok(mut s) = state().lock() else { return };
     if !s.started {
         s.started = true;
+        // Windows: the last update's installer didn't finish (its exit code, written by the waiter):
+        // say so once, instead of offering the same update again as if nothing happened.
+        if cfg!(windows)
+            && let Some(dir) = target().ok().and_then(|t| t.parent().map(Path::to_path_buf))
+            && let Ok(code) = std::fs::read_to_string(update_result(&dir))
+        {
+            let _ = std::fs::remove_file(update_result(&dir));
+            if code.trim() != "0" {
+                log::warn!("update: the installer ended with {} (log: {})", code.trim(), update_log(&dir).display());
+                s.phase = Phase::Failed(tr("Lumen's files couldn't be replaced").to_string());
+            }
+        }
         std::thread::spawn(|| {
             remove_leftovers();
             register_app_menu();
@@ -423,18 +435,42 @@ fn unpack(archive: &Path, out: &Path) -> Result<(), String> {
     }
 }
 
+/// Windows: the installer's log and its exit code, beside the program (kept at the next start).
+fn update_log(dir: &Path) -> PathBuf {
+    dir.join(".lumen-update.log")
+}
+
+fn update_result(dir: &Path) -> PathBuf {
+    dir.join(".lumen-update-result.txt")
+}
+
 /// Windows: a small waiter that, once this process has ended, runs the new installer silently into
 /// `dir` (the folder Lumen runs from, whether it was installed or unzipped there), then starts
-/// Lumen. If the installer fails, the old Lumen is still in place and starts.
+/// Lumen. It first waits until nothing runs from `dir` (the tunnel helper is closed if it outlived
+/// Lumen), and tries the installer up to three times. Its exit code goes in [`update_result`], so
+/// the next start says when the update didn't finish; the old Lumen is then still in place.
 fn install_after_exit(setup: &Path, dir: &Path, exe: &Path) -> Result<(), String> {
     let pid = std::process::id();
     let q = |p: &Path| p.to_string_lossy().replace('\'', "''");
+    let prefix = format!("{}\\", dir.to_string_lossy().trim_end_matches('\\'));
     let script = format!(
         "Wait-Process -Id {pid} -ErrorAction SilentlyContinue; \
-         Start-Process -FilePath '{setup}' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=\"{dir}\"' -Wait; \
+         for ($i = 0; $i -lt 60; $i++) {{ \
+           $p = @(Get-Process | Where-Object {{ $_.Path -and $_.Path.StartsWith('{prefix}', [StringComparison]::OrdinalIgnoreCase) }}); \
+           if ($p.Count -eq 0) {{ break }}; \
+           $p | Where-Object {{ $_.ProcessName -eq 'cloudflared' }} | Stop-Process -Force -ErrorAction SilentlyContinue; \
+           Start-Sleep -Seconds 1 }}; \
+         $code = -1; \
+         for ($t = 0; $t -lt 3; $t++) {{ \
+           $s = Start-Process -FilePath '{setup}' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=\"{dir}\"','/LOG=\"{log}\"' -Wait -PassThru; \
+           $code = $s.ExitCode; if ($code -eq 0) {{ break }}; Start-Sleep -Seconds 5 }}; \
+         Set-Content -LiteralPath '{result}' -Value $code; \
          Start-Process -FilePath '{exe}'",
+        prefix = prefix.replace('\'', "''"),
         setup = q(setup),
         dir = q(dir),
+        log = q(&update_log(dir)),
+        result = q(&update_result(dir)),
         exe = q(exe),
     );
     powershell(&script)

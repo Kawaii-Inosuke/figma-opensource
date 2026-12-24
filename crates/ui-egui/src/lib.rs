@@ -45,6 +45,7 @@ pub mod live;
 pub mod menus;
 pub mod motion;
 pub mod notices;
+mod account;
 mod packed;
 pub mod pending_open;
 pub mod popover;

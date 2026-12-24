@@ -131,8 +131,9 @@ pub fn tab_bar(app: &mut FigApp, ui: &mut Ui) {
             motion.opening.clone()
         });
         let preferred: Vec<f32> = document_tabs.iter().map(|&i| preferred_width(app, i)).collect();
-        // Leave the new-tab button, bell, theme toggle, window controls and a draggable gap free.
-        let room = (rect.max.x - buttons_w - 70.0 - x - 34.0 - BELL_ROOM).max(0.0);
+        // Leave the new-tab button, your badge, bell, theme toggle, window controls and a
+        // draggable gap free.
+        let room = (rect.max.x - buttons_w - 70.0 - x - 34.0 - 2.0 * BELL_ROOM).max(0.0);
         let present_pref: Vec<f32> = app.ui.presents.iter().map(present_tab_width).collect();
         let present_on = app.ui.present.as_ref().and(app.ui.present_active);
         let active_present = present_on.and_then(|id| app.ui.presents.iter().position(|p| p.id == id));
@@ -264,8 +265,9 @@ pub fn tab_bar(app: &mut FigApp, ui: &mut Ui) {
         }
         let theme_r = theme_toggle(app, ui, &t, rect, buttons_w);
         let bell_r = crate::notices::bell(app, ui, &t, theme_r.center() - vec2(BELL_ROOM, 0.0), BAR_BUTTON, BAR_ICON);
+        let account_r = crate::account::badge(app, ui, &t, bell_r.center() - vec2(BELL_ROOM, 0.0), BAR_BUTTON);
         if app.ui.title_bar != TitleBar::Native {
-            drag_free_space(ui, rect, nr.max.x, bell_r.min.x);
+            drag_free_space(ui, rect, nr.max.x, account_r.min.x);
         }
         if let Some(i) = switch {
             pause_present(app);

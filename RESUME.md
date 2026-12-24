@@ -21,6 +21,10 @@ Agreed with the user (final, after changes):
 - Cause found: Claude's designs had real text; copying into another Lumen (other window / after restart) pasted the SVG mirror with text outlined → "Group/Vector".
 - Fix: `crates/engine/src/cmd/edit/own_clipboard.rs` (+ `own_clipboard_tests.rs`): Copy also writes clipboard HTML with the source file as a `.lumen` archive (images trimmed to copied layers + components) and root ids/tag; new command `edit.pasteLumenLayers`. `Services::clipboard_set_html` (arboard `set().html`), `FigApp::clipboard_set_html`, `ui.last_own_tag`; `menus.rs` copy, `menus/clipboard.rs` paste (own copy still in engine clipboard → normal paste). Ctrl+C SVG mirror now keeps live text (`svg_with_text`); "Copy as SVG" still outlines.
 - User tested: copy/paste between Lumens exact.
+### 2026-12-24 evening: 1.2 RELEASED. Built for 1.3 (not committed yet when written):
+- Update fix: installed 1.1's "Update now" closed and reopened still 1.1 (installer works alone; run by hand it updated D:\Apps\Lumen\Lumen to 1.2). Cause not captured (no log). Fix: `lumen.iss` CloseApplications=force, SetupLogging=yes, PrepareToInstall waits for processes from {app} (kills cloudflared); `lumen_update.rs` waiter waits the same, 3 tries with /LOG `.lumen-update.log`, writes `.lumen-update-result.txt`; next start shows Failed once if code != 0. Verify on the real 1.2 -> 1.3 update.
+- Option A: `crates/ui-egui/src/account.rs` initials badge left of the bell (tabs.rs): name field, About Lumen + version, Preferences. User tested OK.
+- Window gap at left/top seen once on the 1.3 test copy; gone after re-maximizing; not reproduced (window measured 0,0,1920,1020). Watch for it.
 ### NEXT
 1. 1.2 pre-push checks (CLAUDE.md rule 4): read Mac/Linux paths in devbuild.rs and the clipboard HTML path (arboard on mac/linux), re-read build-lumen.yml, secret check, README section for websites, release build with LUMEN_RELEASE=1.2, About shows 1.2. Then give commit commands (user runs them; no Claude co-author).
 2. If Mac runner capacity keeps cancelling: option B (Intel runner cross-compiling arm64) needs user go-ahead.
