@@ -71,6 +71,29 @@ Type: files; Name: "{app}\.lumen-update.log"
 Type: files; Name: "{app}\.lumen-update-result.txt"
 
 [Code]
+// Lumen 1.1 to 1.3 passed their folder in Windows' long form (/DIR="\\?\D:\...", "\\?\UNC\..."),
+// which the folder check refuses ("?"), so their updates never installed. The usual form instead,
+// before the folder is checked.
+function PlainDir(Dir: String): String;
+begin
+  Result := Dir;
+  if Copy(Result, 1, 8) = '\\?\UNC\' then
+    Result := '\\' + Copy(Result, 9, Length(Result))
+  else if Copy(Result, 1, 4) = '\\?\' then
+    Result := Copy(Result, 5, Length(Result));
+end;
+
+procedure InitializeWizard;
+begin
+  WizardForm.DirEdit.Text := PlainDir(WizardForm.DirEdit.Text);
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpSelectDir then
+    WizardForm.DirEdit.Text := PlainDir(WizardForm.DirEdit.Text);
+end;
+
 // A silent update (run by Lumen's updater once Lumen has closed): wait until nothing runs from
 // Lumen's folder any more, closing the tunnel helper (tools\cloudflared.exe) if it outlived Lumen,
 // so every file can be replaced. Up to a minute.

@@ -295,6 +295,10 @@ fn target() -> Result<PathBuf, String> {
     }
     let exe = std::env::current_exe().map_err(|e| format!("Lumen's own file wasn't found: {e}"))?;
     let exe = exe.canonicalize().unwrap_or(exe);
+    // Windows writes a canonical path in its long form (`\\?\D:\…`, `\\?\UNC\server\…`): the
+    // installer refuses a folder with `?` in it, so it gets the usual form (Lumen 1.1 to 1.3 sent the
+    // long form, and their updates never installed).
+    let exe = plain_path(exe);
     if cfg!(target_os = "macos") {
         // …/Lumen.app/Contents/MacOS/Lumen
         exe.parent()
@@ -305,6 +309,18 @@ fn target() -> Result<PathBuf, String> {
             .ok_or_else(|| "Lumen isn't running from Lumen.app".to_string())
     } else {
         Ok(exe)
+    }
+}
+
+/// `path` without Windows' long-path prefix: `\\?\D:\x` → `D:\x`, `\\?\UNC\s\x` → `\\s\x`.
+fn plain_path(path: PathBuf) -> PathBuf {
+    let s = path.to_string_lossy();
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        PathBuf::from(format!(r"\\{rest}"))
+    } else if let Some(rest) = s.strip_prefix(r"\\?\") {
+        PathBuf::from(rest)
+    } else {
+        path
     }
 }
 
@@ -569,6 +585,14 @@ fn remove_leftovers() {
 #[cfg(test)]
 mod tests {
     use super::is_newer;
+
+    #[test]
+    fn the_installer_gets_the_usual_form_of_a_folder() {
+        use std::path::PathBuf;
+        assert_eq!(super::plain_path(PathBuf::from(r"\\?\D:\Apps\Lumen\lumen.exe")), PathBuf::from(r"D:\Apps\Lumen\lumen.exe"));
+        assert_eq!(super::plain_path(PathBuf::from(r"\\?\UNC\server\share\lumen.exe")), PathBuf::from(r"\\server\share\lumen.exe"));
+        assert_eq!(super::plain_path(PathBuf::from("/Applications/Lumen.app")), PathBuf::from("/Applications/Lumen.app"));
+    }
 
     #[test]
     fn compares_versions() {
